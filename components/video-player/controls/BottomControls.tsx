@@ -1,4 +1,3 @@
-import { Ionicons } from "@expo/vector-icons";
 import type {
   BaseItemDto,
   ChapterInfo,
@@ -158,23 +157,19 @@ export const BottomControls: FC<BottomControlsProps> = ({
           {item?.Type === "Audio" && (
             <Text className='text-xs opacity-50'>{item?.Album}</Text>
           )}
-          {currentChapterName ? (
-            <Text className='text-xs opacity-70 mt-1' numberOfLines={1}>
-              {currentChapterName}
-            </Text>
-          ) : null}
-        </View>
-        <View className='flex flex-row items-end space-x-2 shrink-0 pr-2 pb-1'>
           {hasChapters && (
             <Pressable
               onPress={() => setChapterListVisible(true)}
-              hitSlop={10}
-              // mb centers the bare 24px icon on the taller skip/next buttons
-              className='justify-center ml-4 mb-1'
+              hitSlop={6}
               accessibilityRole='button'
               accessibilityLabel={t("chapters.open")}
             >
-              <Ionicons name='bookmarks' size={24} color='white' />
+              <Text
+                className='text-xs opacity-70 mt-1 underline'
+                numberOfLines={1}
+              >
+                {currentChapterName ?? t("chapters.title")}
+              </Text>
             </Pressable>
           )}
         </View>

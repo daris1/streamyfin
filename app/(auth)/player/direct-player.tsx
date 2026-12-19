@@ -1981,6 +1981,7 @@ export default function DirectPlayerPage() {
         downloadedItem={downloadedItem}
       >
         <VideoProvider
+          getSessionPositionTicks={getSessionPositionTicks}
           getSubtitleDelay={getSubtitleDelay}
           onTvSubtitleSelect={
             Platform.isTV ? handleTvSubtitleSelection : undefined

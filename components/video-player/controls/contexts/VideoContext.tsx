@@ -87,6 +87,7 @@ import { usePlayerContext, usePlayerControls } from "./PlayerContext";
 interface VideoContextProps {
   subtitleTracks: Track[] | null;
   audioTracks: Track[] | null;
+  getSessionPositionTicks?: () => number;
   getSubtitleDelay?: () => number;
 }
 
@@ -94,9 +95,15 @@ const VideoContext = createContext<VideoContextProps | undefined>(undefined);
 
 export const VideoProvider: React.FC<{
   children: ReactNode;
+  getSessionPositionTicks?: () => number;
   getSubtitleDelay?: () => number;
   onTvSubtitleSelect?: (index: number, localPath?: string) => void;
-}> = ({ children, getSubtitleDelay, onTvSubtitleSelect }) => {
+}> = ({
+  children,
+  getSessionPositionTicks,
+  getSubtitleDelay,
+  onTvSubtitleSelect,
+}) => {
   const [subtitleTracks, setSubtitleTracks] = useState<Track[] | null>(null);
   const [audioTracks, setAudioTracks] = useState<Track[] | null>(null);
 
@@ -194,7 +201,8 @@ export const VideoProvider: React.FC<{
       subtitleIndex: params.subtitleIndex ?? fallbackSubtitleIndex,
       mediaSourceId: mediaSource?.Id ?? "",
       bitrateValue: bitrateValue,
-      playbackPosition: playbackPosition,
+      playbackPosition:
+        getSessionPositionTicks?.().toString() ?? playbackPosition,
       ...subtitleDelayQuery(getSubtitleDelay?.() ?? 0),
     }).toString();
     router.replace(`player/direct-player?${queryParams}` as any);
@@ -415,13 +423,19 @@ export const VideoProvider: React.FC<{
     currentSubtitleIndex,
     currentAudioIndex,
     originalAudioLabel,
+    getSessionPositionTicks,
     getSubtitleDelay,
     onTvSubtitleSelect,
   ]);
 
   const value = useMemo<VideoContextProps>(
-    () => ({ subtitleTracks, audioTracks, getSubtitleDelay }),
-    [subtitleTracks, audioTracks, getSubtitleDelay],
+    () => ({
+      subtitleTracks,
+      audioTracks,
+      getSessionPositionTicks,
+      getSubtitleDelay,
+    }),
+    [subtitleTracks, audioTracks, getSessionPositionTicks, getSubtitleDelay],
   );
 
   return (
