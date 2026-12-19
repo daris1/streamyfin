@@ -4,6 +4,7 @@ import { ScrollView, View } from "react-native";
 import { Button } from "@/components/Button";
 import { Text } from "@/components/common/Text";
 import { TVCustomHeaderEditor } from "@/components/tv/settings";
+import { SHOW_SERVER_EXTRAS } from "@/constants/Jellyfin";
 import { useScaledTVTypography } from "@/constants/TVTypography";
 import { useTVBackPress } from "@/hooks/useTVBackPress";
 import { type CustomHeader, usableCustomHeaders } from "@/utils/customHeaders";
@@ -11,7 +12,11 @@ import { scaleSize } from "@/utils/scaleSize";
 import { TVInput } from "./TVInput";
 
 interface TVAddServerFormProps {
-  onConnect: (url: string, headers?: CustomHeader[]) => Promise<void>;
+  onConnect: (
+    url: string,
+    headers?: CustomHeader[],
+    tailscale?: string,
+  ) => Promise<void>;
   onBack: () => void;
   loading?: boolean;
   disabled?: boolean;
@@ -25,6 +30,8 @@ export const TVAddServerForm: React.FC<TVAddServerFormProps> = ({
 }) => {
   const typography = useScaledTVTypography();
   const [serverURL, setServerURL] = useState("");
+  const [tailscale, setTailscale] = useState("");
+  const hasAddress = Boolean(serverURL.trim() || tailscale.trim());
   // An editor with nothing usable in it passes `undefined` so it keeps whatever
   // is already saved for the server instead of clearing it (see
   // checkJellyfinServer).
@@ -32,11 +39,12 @@ export const TVAddServerForm: React.FC<TVAddServerFormProps> = ({
   const [pendingHeaders, setPendingHeaders] = useState<CustomHeader[]>([]);
 
   const handleConnect = async () => {
-    if (serverURL.trim()) {
+    if (hasAddress) {
       const usableHeaders = usableCustomHeaders(pendingHeaders);
       await onConnect(
         serverURL.trim(),
         usableHeaders.length > 0 ? usableHeaders : undefined,
+        tailscale,
       );
     }
   };
@@ -91,7 +99,7 @@ export const TVAddServerForm: React.FC<TVAddServerFormProps> = ({
           }}
         >
           <TVInput
-            placeholder={t("server.server_url_placeholder")}
+            placeholder={t("server.local_server_url")}
             value={serverURL}
             onChangeText={setServerURL}
             keyboardType='url'
@@ -103,37 +111,57 @@ export const TVAddServerForm: React.FC<TVAddServerFormProps> = ({
           />
         </View>
 
+        <View
+          style={{
+            marginBottom: scaleSize(24),
+            paddingHorizontal: scaleSize(8),
+          }}
+        >
+          <TVInput
+            placeholder={t("server.tailscale_server_url")}
+            value={tailscale}
+            onChangeText={setTailscale}
+            keyboardType='url'
+            autoCapitalize='none'
+            textContentType='URL'
+            returnKeyType='done'
+            disabled={isDisabled}
+          />
+        </View>
+
         {/* Connect Button */}
         <View style={{ marginBottom: scaleSize(24) }}>
           <Button
             onPress={handleConnect}
             loading={loading}
-            disabled={loading || !serverURL.trim()}
+            disabled={isDisabled || !hasAddress}
             color='white'
           >
             {t("server.connect_button")}
           </Button>
         </View>
 
-        {/* Custom proxy auth headers, needed before the first request when the
-            server sits behind an access gateway. */}
-        <View style={{ marginBottom: scaleSize(24) }}>
-          <Button
-            onPress={() => setShowAdvanced(!showAdvanced)}
-            disabled={isDisabled}
-            className='bg-neutral-800 border border-neutral-700'
-          >
-            {`${showAdvanced ? "▼" : "▶"} ${t("custom_headers.advanced_title")}`}
-          </Button>
-        </View>
+        {SHOW_SERVER_EXTRAS && (
+          <>
+            <View style={{ marginBottom: scaleSize(24) }}>
+              <Button
+                onPress={() => setShowAdvanced(!showAdvanced)}
+                disabled={isDisabled}
+                className='bg-neutral-800 border border-neutral-700'
+              >
+                {`${showAdvanced ? "▼" : "▶"} ${t("custom_headers.advanced_title")}`}
+              </Button>
+            </View>
 
-        {showAdvanced && (
-          <TVCustomHeaderEditor
-            serviceLabel={t("custom_headers.title")}
-            headers={pendingHeaders}
-            onHeadersChange={setPendingHeaders}
-            disabled={isDisabled}
-          />
+            {showAdvanced && (
+              <TVCustomHeaderEditor
+                serviceLabel={t("custom_headers.title")}
+                headers={pendingHeaders}
+                onHeadersChange={setPendingHeaders}
+                disabled={isDisabled}
+              />
+            )}
+          </>
         )}
       </View>
     </ScrollView>

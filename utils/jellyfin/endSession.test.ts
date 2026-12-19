@@ -85,6 +85,22 @@ describe("sessionEndsSettled", () => {
     },
   );
 
+  it("waits for sign-out across the two routes of a paired server", async () => {
+    addServerToList(HOME, "Media", {
+      local: "10.0.0.5:8096",
+      tailscale: HOME,
+      id: "media",
+    });
+    const end = Promise.withResolvers<void>();
+    endOn(LOCAL, end.promise);
+    try {
+      expect(await statesOf(HOME)).toEqual(["pending"]);
+    } finally {
+      end.resolve();
+      await sessionEndsSettled(HOME);
+    }
+  });
+
   // A sign-out during a switch of account files a second end while the switch
   // waits on the first: the next account must not go live before both.
   it("waits for an end filed while it waits", async () => {

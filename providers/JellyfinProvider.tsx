@@ -50,6 +50,11 @@ import {
   hasLegacyRoutePrefix,
   migrateLegacyServerAddress,
 } from "@/utils/jellyfin/legacyServerAddress";
+import {
+  resolveServer,
+  type ServerAddresses,
+  savedAddresses,
+} from "@/utils/jellyfin/serverAddresses";
 import { endsSession } from "@/utils/jellyfin/sessionExpiry";
 import {
   logAndCaptureError,
@@ -88,6 +93,8 @@ import { clearTVDiscoverySafely } from "@/utils/tvDiscovery/sync";
 import { APP_VERSION } from "@/utils/version";
 
 interface Server {
+  addresses?: ServerAddresses;
+  name?: string;
   address: string;
 }
 
@@ -199,6 +206,22 @@ export const JellyfinProvider: React.FC<{ children: ReactNode }> = ({
   });
 
   const { t } = useTranslation();
+
+  async function reachableAddress(address: string) {
+    const resolved = await resolveServer(address);
+    if (!resolved)
+      throw markExpectedError(new Error(t("home.server_unreachable")));
+    return resolved;
+  }
+
+  async function persistLogin(credential: ServerCredential) {
+    try {
+      await saveAccountCredential(credential);
+    } catch {
+      writeErrorLog("Failed to save signed-in account");
+      toast.error(t("save_account.not_saved"));
+    }
+  }
 
   const [api, setApi] = useAtom(apiAtom);
   const [user, setUser] = useAtom(userAtom);
@@ -394,6 +417,18 @@ export const JellyfinProvider: React.FC<{ children: ReactNode }> = ({
       );
       storage.set("token", AccessToken);
       storage.set("user", JSON.stringify(User));
+      if (User.Id && User.Name) {
+        await persistLogin({
+          serverUrl: storage.getString("serverUrl") || sourceApi.basePath,
+          serverName: "",
+          token: AccessToken,
+          userId: User.Id,
+          username: User.Name,
+          savedAt: Date.now(),
+          securityType: "none",
+          primaryImageTag: User.PrimaryImageTag ?? undefined,
+        });
+      }
       // As every other sign-in does: without it the plugin's locks and
       // Seerr address waited for the next return to the foreground.
       await refreshStreamyfinPluginSettings();
@@ -425,9 +460,13 @@ export const JellyfinProvider: React.FC<{ children: ReactNode }> = ({
 
   const setServerMutation = useMutation({
     mutationFn: async (server: Server) => {
+      const address =
+        !server.addresses && savedAddresses(server.address)
+          ? await reachableAddress(server.address)
+          : server.address;
       clearTVDiscoverySafely();
       const apiInstance =
-        jellyfin && createApiWithCustomHeaders(jellyfin, server.address);
+        jellyfin && createApiWithCustomHeaders(jellyfin, address);
 
       if (!apiInstance?.basePath) throw new Error("Failed to connect");
 
@@ -437,7 +476,7 @@ export const JellyfinProvider: React.FC<{ children: ReactNode }> = ({
     },
     onSuccess: async (_, server) => {
       // Add server to the list (will update existing or add new)
-      addServerToList(server.address);
+      addServerToList(server.address, server.name, server.addresses);
     },
     onError: (error) => {
       console.error("Failed to set server:", error);
@@ -494,7 +533,7 @@ export const JellyfinProvider: React.FC<{ children: ReactNode }> = ({
       username,
       password,
       serverName,
-      options,
+      options = { saveAccount: true, securityType: "none" },
     }: {
       username: string;
       password: string;
@@ -577,12 +616,12 @@ export const JellyfinProvider: React.FC<{ children: ReactNode }> = ({
                 writeErrorLog("Account save skipped: PIN required but missing");
                 toast.error(t("save_account.not_saved"));
               } else {
-                await saveAccountCredential({
-                  serverUrl: api.basePath,
+                await persistLogin({
+                  serverUrl: selectedServer || api.basePath,
                   serverName: serverName || "",
                   token: auth.data.AccessToken,
                   userId: auth.data.User.Id || "",
-                  username,
+                  username: auth.data.User.Name || username,
                   savedAt: Date.now(),
                   securityType,
                   pinHash,
@@ -834,7 +873,7 @@ export const JellyfinProvider: React.FC<{ children: ReactNode }> = ({
       // Create API instance with saved token
       const apiInstance = createApiWithCustomHeaders(
         jellyfin,
-        serverUrl,
+        await reachableAddress(serverUrl),
         credential.token,
       );
       if (!apiInstance) {
@@ -955,7 +994,8 @@ export const JellyfinProvider: React.FC<{ children: ReactNode }> = ({
       ]);
 
       // Create API instance for the server
-      const apiInstance = createApiWithCustomHeaders(jellyfin, serverUrl);
+      const activeUrl = await reachableAddress(serverUrl);
+      const apiInstance = createApiWithCustomHeaders(jellyfin, activeUrl);
       if (!apiInstance) {
         throw new Error("Failed to create API instance");
       }
@@ -1001,7 +1041,7 @@ export const JellyfinProvider: React.FC<{ children: ReactNode }> = ({
 
           setUser(user);
           storage.set("user", JSON.stringify(user));
-          setApi(createApiWithCustomHeaders(jellyfin, serverUrl, token));
+          setApi(createApiWithCustomHeaders(jellyfin, activeUrl, token));
           storage.set("serverUrl", serverUrl);
           storage.set("token", token);
         });
@@ -1101,19 +1141,20 @@ export const JellyfinProvider: React.FC<{ children: ReactNode }> = ({
 
   const switchServerUrl = useCallback(
     (newUrl: string) => {
-      if (!jellyfin || !api?.accessToken) return;
+      // After an offline launch a cached user has no API until a paired
+      // address actually answers with the saved server ID.
+      const token =
+        api?.accessToken ?? (!api && user?.Id ? getTokenFromStorage() : null);
+      if (!jellyfin || !token) return;
 
       clearTVDiscoverySafely();
-      const newApi = createApiWithCustomHeaders(
-        jellyfin,
-        newUrl,
-        api.accessToken,
-      );
+      const newApi = createApiWithCustomHeaders(jellyfin, newUrl, token);
+      refetchAfterAddressChangeRef.current = true;
       setApi(newApi);
       // Note: We don't update storage.set("serverUrl") here
       // because we want to keep the original remote URL as the "primary" URL
     },
-    [jellyfin, api?.accessToken],
+    [jellyfin, api, user?.Id],
   );
 
   // Set when the address the session runs on is replaced under it. The
@@ -1152,9 +1193,14 @@ export const JellyfinProvider: React.FC<{ children: ReactNode }> = ({
         const storedUser = getUserFromStorage();
 
         if (serverUrl && token) {
+          const activeUrl = await resolveServer(serverUrl);
+          if (!activeUrl) {
+            if (storedUser?.Id) setUser(storedUser);
+            return;
+          }
           const apiInstance = createApiWithCustomHeaders(
             jellyfin,
-            serverUrl,
+            activeUrl,
             token,
           );
           setApi(apiInstance);

@@ -2,7 +2,6 @@ import { act, fireEvent, render, screen } from "@testing-library/react-native";
 import { AxiosError, type AxiosResponse } from "axios";
 import { getDefaultStore } from "jotai";
 import { Alert, Pressable, StyleSheet, Text } from "react-native";
-import { toast } from "sonner-native";
 import { TVLogin } from "@/components/login/TVLogin";
 import {
   QUICK_CONNECT_CODE_LIFETIME_MS,
@@ -14,7 +13,6 @@ import { pressTVBack } from "@/test-utils/tvBackPress";
 
 const mockInitiateQuickConnect = jest.fn(async () => "123456");
 const mockStopQuickConnectPolling = jest.fn();
-const mockSaveCurrentAccount = jest.fn(async (_options: unknown) => {});
 type PublicInfoResponse = { data: { Id?: string } | null };
 const mockPublicInfo = jest.fn(
   async (_options?: unknown): Promise<PublicInfoResponse> => ({
@@ -45,7 +43,6 @@ const mockJellyfin = {
   },
   loginWithSavedCredential: jest.fn(),
   loginWithPassword: jest.fn(),
-  saveCurrentAccount: (options: unknown) => mockSaveCurrentAccount(options),
 };
 jest.mock("@/providers/JellyfinProvider", () => {
   const { atom } = jest.requireActual("jotai");
@@ -75,39 +72,15 @@ jest.mock("react-native-qrcode-svg", () => ({
   default: (props: { value: string }) => MockQRCode(props),
 }));
 const MockQRCode = (props: { value: string }) => <Text>{props.value}</Text>;
-/** The form's "save account" switch, read when Quick Connect is pressed. */
-let mockSaveAccount = false;
 jest.mock("@/components/login/TVAddUserForm", () => ({
-  TVAddUserForm: (props: { onQuickConnect: (saveAccount: boolean) => void }) =>
+  TVAddUserForm: (props: { onQuickConnect: () => void }) =>
     MockAddUserForm(props),
 }));
-const MockAddUserForm = (props: {
-  onQuickConnect: (saveAccount: boolean) => void;
-}) => (
-  <Pressable onPress={() => props.onQuickConnect(mockSaveAccount)}>
+const MockAddUserForm = (props: { onQuickConnect: () => void }) => (
+  <Pressable onPress={() => props.onQuickConnect()}>
     <Text>add user form</Text>
   </Pressable>
 );
-type SaveModalProps = {
-  visible: boolean;
-  username: string;
-  allowPassword?: boolean;
-  onSave: (securityType: string, pinCode?: string) => void;
-};
-const mockToastError = jest.mocked(toast.error);
-jest.mock("@/components/login/TVSaveAccountModal", () => ({
-  TVSaveAccountModal: (props: SaveModalProps) => MockSaveAccountModal(props),
-}));
-const MockSaveAccountModal = (props: SaveModalProps) =>
-  props.visible ? (
-    <>
-      <Text>{props.username}</Text>
-      {props.allowPassword === false && <Text>no password option</Text>}
-      <Pressable onPress={() => props.onSave("pin", "1234")}>
-        <Text>protect with a PIN</Text>
-      </Pressable>
-    </>
-  ) : null;
 jest.mock("@/components/login/TVPINEntryModal", () => ({
   TVPINEntryModal: () => null,
 }));
@@ -128,19 +101,15 @@ describe("TVLogin", () => {
   beforeEach(() => {
     mockInitiateQuickConnect.mockImplementation(async () => "123456");
     mockStopQuickConnectPolling.mockReset();
-    mockSaveCurrentAccount.mockReset();
-    mockSaveCurrentAccount.mockImplementation(async () => {});
     mockPublicInfo.mockReset();
     mockPublicInfo.mockImplementation(async () => ({
       data: { Id: "server-1" },
     }));
-    mockToastError.mockClear();
     mockJellyfin.quickConnectStatus = "waiting";
     getDefaultStore().set(
       apiAtom as never,
       { basePath: "http://jellyfin.local:8096" } as never,
     );
-    mockSaveAccount = false;
     getDefaultStore().set(userAtom as never, null as never);
   });
 
@@ -333,96 +302,18 @@ describe("TVLogin", () => {
     },
   );
 
-  // With "save account" on, the TV asks how to protect the account first, as
-  // the password sign-in does, and saves it once the phone has approved.
-  test("asks how to protect the account first, and saves it once signed in", async () => {
-    mockSaveAccount = true;
+  test("starts Quick Connect without a protection picker", async () => {
     await render(<TVLogin />);
     await startQuickConnect();
-    expect(mockInitiateQuickConnect).not.toHaveBeenCalled();
-
-    await act(async () => {
-      await fireEvent.press(screen.getByText("protect with a PIN"));
-    });
     expect(mockInitiateQuickConnect).toHaveBeenCalledTimes(1);
-    expect(mockSaveCurrentAccount).not.toHaveBeenCalled();
-
-    await act(async () => {
-      getDefaultStore().set(userAtom as never, { Id: "user-1" } as never);
-    });
-    expect(mockSaveCurrentAccount).toHaveBeenCalledWith({
-      securityType: "pin",
-      pinCode: "1234",
-      serverName: "",
-    });
+    expect(screen.getByText("123456")).toBeTruthy();
   });
 
-  // Going back from the code drops the protection chosen for it: a password
-  // sign-in afterwards follows its own "save account" switch.
-  test("forgets the protection chosen for Quick Connect after going back", async () => {
-    mockSaveAccount = true;
-    await render(<TVLogin />);
-    await startQuickConnect();
-    await act(async () => {
-      await fireEvent.press(screen.getByText("protect with a PIN"));
-    });
-
-    await act(async () => {
-      pressTVBack();
-    });
-    await act(async () => {
-      getDefaultStore().set(userAtom as never, { Id: "user-1" } as never);
-    });
-    expect(mockSaveCurrentAccount).not.toHaveBeenCalled();
-  });
-
-  test("forgets the protection chosen when Quick Connect cannot start", async () => {
-    const alert = jest.spyOn(Alert, "alert").mockImplementation(() => {});
-    mockInitiateQuickConnect.mockImplementation(async () => {
-      throw new Error("403");
-    });
-    mockSaveAccount = true;
-    await render(<TVLogin />);
-    await startQuickConnect();
-    await act(async () => {
-      await fireEvent.press(screen.getByText("protect with a PIN"));
-    });
-
-    await act(async () => {
-      getDefaultStore().set(userAtom as never, { Id: "user-1" } as never);
-    });
-    expect(mockSaveCurrentAccount).not.toHaveBeenCalled();
-    alert.mockRestore();
-  });
-
-  test("saves nothing after a start that brought no code", async () => {
-    mockInitiateQuickConnect.mockImplementation(
-      async () => undefined as unknown as string,
-    );
-    mockSaveAccount = true;
-    await render(<TVLogin />);
-    await startQuickConnect();
-    await act(async () => {
-      await fireEvent.press(screen.getByText("protect with a PIN"));
-    });
-    await act(async () => {
-      getDefaultStore().set(userAtom as never, { Id: "user-1" } as never);
-    });
-
-    expect(mockSaveCurrentAccount).not.toHaveBeenCalled();
-  });
-
-  // Getting a new code is the same sign-in: a failed attempt keeps the
-  // protection chosen for it.
-  test("keeps the protection when getting a new code fails once", async () => {
+  test("can retry after getting a new code fails once", async () => {
     jest.useFakeTimers();
     jest.spyOn(Alert, "alert").mockImplementation(() => {});
-    mockSaveAccount = true;
     await render(<TVLogin />);
     await startQuickConnect();
-    await act(async () => {
-      await fireEvent.press(screen.getByText("protect with a PIN"));
-    });
     await act(async () => {
       jest.advanceTimersByTime(QUICK_CONNECT_CODE_LIFETIME_MS);
     });
@@ -438,13 +329,6 @@ describe("TVLogin", () => {
       await fireEvent.press(screen.getByText("pairing.get_new_code"));
     });
     expect(screen.getByText("654321")).toBeTruthy();
-
-    await act(async () => {
-      getDefaultStore().set(userAtom as never, { Id: "user-1" } as never);
-    });
-    expect(mockSaveCurrentAccount).toHaveBeenCalledWith(
-      expect.objectContaining({ securityType: "pin", pinCode: "1234" }),
-    );
   });
 
   // The provider starts polling as soon as it has a code: a new code still on
@@ -542,36 +426,6 @@ describe("TVLogin", () => {
     ).toBe("#000000");
   });
 
-  // Nobody has approved the code yet, so the sheet says whose account it will
-  // be, and a password protection would lock out an account that signs in
-  // through single sign-on.
-  test("names the account the save is for, without a password protection", async () => {
-    mockSaveAccount = true;
-    await render(<TVLogin />);
-    await startQuickConnect();
-
-    expect(screen.getByText("pairing.account_that_approves")).toBeTruthy();
-    expect(screen.getByText("no password option")).toBeTruthy();
-  });
-
-  test("says the account was not saved when saving fails", async () => {
-    mockSaveCurrentAccount.mockImplementation(async () => {
-      throw new Error("keychain");
-    });
-    mockSaveAccount = true;
-    await render(<TVLogin />);
-    await startQuickConnect();
-    await act(async () => {
-      await fireEvent.press(screen.getByText("protect with a PIN"));
-    });
-    await act(async () => {
-      getDefaultStore().set(userAtom as never, { Id: "user-1" } as never);
-    });
-
-    expect(mockToastError).toHaveBeenCalledWith("save_account.not_saved");
-  });
-
-  // Jellyfin answers 401 to a start while Quick Connect is off.
   test("says Quick Connect is off when the server will not start it", async () => {
     const alert = jest.spyOn(Alert, "alert").mockImplementation(() => {});
     mockInitiateQuickConnect.mockImplementation(async () => {
@@ -607,16 +461,6 @@ describe("TVLogin", () => {
     await startQuickConnect();
 
     expect(screen.getByText("pairing.scan_quick_connect")).toBeTruthy();
-  });
-
-  test("saves nothing when the account is not to be saved", async () => {
-    await render(<TVLogin />);
-    await startQuickConnect();
-    await act(async () => {
-      getDefaultStore().set(userAtom as never, { Id: "user-1" } as never);
-    });
-
-    expect(mockSaveCurrentAccount).not.toHaveBeenCalled();
   });
 
   test("stops waiting for approval and returns to the form on back", async () => {

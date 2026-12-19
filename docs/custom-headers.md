@@ -12,7 +12,6 @@ attached to every request the app makes to that service, and to nothing else.
 
 | Surface | What it configures |
 | --- | --- |
-| Login → *Advanced: custom headers* (mobile and TV) | Jellyfin, before the first connection |
 | Settings → Network → *Custom headers* (mobile) | Jellyfin, for the connected server |
 | Settings → *Custom headers* (TV) | Jellyfin plus every integration |
 | Settings → Plugins → Seerr / Streamystats / Marlin (mobile) | That integration |

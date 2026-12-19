@@ -38,3 +38,8 @@ export const SERVER_INFO_STALE_TIME_MS = 12 * 60 * 60 * 1000;
  * went away would otherwise leave open.
  */
 export const SIGN_OUT_SESSION_END_TIMEOUT_MS = 15_000;
+
+// Limit the wait for each protocol on a LAN that may no longer be reachable.
+export const LOCAL_PROBE_TIMEOUT_MS = 2000;
+export const SERVER_RECHECK_INTERVAL_MS = 60_000;
+export const SHOW_SERVER_EXTRAS = false;

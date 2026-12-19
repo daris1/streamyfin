@@ -6,22 +6,17 @@ import { useAtom, useAtomValue } from "jotai";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Alert, View } from "react-native";
 import { useMMKVString } from "react-native-mmkv";
-import { toast } from "sonner-native";
 import { Text } from "@/components/common/Text";
 import { QUICK_CONNECT_REQUEST_TIMEOUT_MS } from "@/constants/QuickConnect";
 import { useScaledTVTypography } from "@/constants/TVTypography";
 import { useTVMenuKeyInterception } from "@/hooks/useTVBackPress";
-import { apiAtom, useJellyfin, userAtom } from "@/providers/JellyfinProvider";
+import { apiAtom, useJellyfin } from "@/providers/JellyfinProvider";
 import { selectedTVServerAtom } from "@/utils/atoms/selectedTVServer";
 import type { CustomHeader } from "@/utils/customHeaders";
-import {
-  checkJellyfinServer,
-  ServerTooOldError,
-} from "@/utils/jellyfin/checkServer";
-import { writeErrorLog } from "@/utils/log";
+import { ServerTooOldError } from "@/utils/jellyfin/checkServer";
+import { connectServer } from "@/utils/jellyfin/serverAddresses";
 import { scaleSize } from "@/utils/scaleSize";
 import {
-  type AccountSecurityType,
   getPreviousServers,
   type SavedServer,
   type SavedServerAccount,
@@ -31,7 +26,6 @@ import { TVAddUserForm } from "./TVAddUserForm";
 import { TVPasswordEntryModal } from "./TVPasswordEntryModal";
 import { TVPINEntryModal } from "./TVPINEntryModal";
 import { TVQRCodeDisplay } from "./TVQRCodeDisplay";
-import { TVSaveAccountModal } from "./TVSaveAccountModal";
 import { TVServerSelectionScreen } from "./TVServerSelectionScreen";
 import { TVUserSelectionScreen } from "./TVUserSelectionScreen";
 
@@ -46,7 +40,6 @@ type TVLoginScreen =
 export const TVLogin: React.FC = () => {
   const typography = useScaledTVTypography();
   const api = useAtomValue(apiAtom);
-  const user = useAtomValue(userAtom);
   const navigation = useNavigation();
   const params = useLocalSearchParams();
   const {
@@ -58,7 +51,6 @@ export const TVLogin: React.FC = () => {
     stopQuickConnectPolling,
     loginWithSavedCredential,
     loginWithPassword,
-    saveCurrentAccount,
     removeSavedServer,
   } = useJellyfin();
 
@@ -96,13 +88,6 @@ export const TVLogin: React.FC = () => {
   const [loadingServerCheck, setLoadingServerCheck] = useState<boolean>(false);
   const [loading, setLoading] = useState<boolean>(false);
 
-  // Save account state
-  const [showSaveModal, setShowSaveModal] = useState(false);
-  const [pendingLogin, setPendingLogin] = useState<{
-    username: string;
-    password: string;
-  } | null>(null);
-
   // PIN/Password entry for saved accounts
   const [pinModalVisible, setPinModalVisible] = useState(false);
   const [passwordModalVisible, setPasswordModalVisible] = useState(false);
@@ -110,8 +95,7 @@ export const TVLogin: React.FC = () => {
     useState<SavedServerAccount | null>(null);
 
   // Track if any modal is open to disable background focus
-  const isAnyModalOpen =
-    showSaveModal || pinModalVisible || passwordModalVisible;
+  const isAnyModalOpen = pinModalVisible || passwordModalVisible;
 
   // The Quick Connect code on screen while the server waits for a phone to
   // approve it.
@@ -119,17 +103,9 @@ export const TVLogin: React.FC = () => {
   const [quickConnectServerId, setQuickConnectServerId] = useState<string>();
   const [quickConnectServerIdPending, setQuickConnectServerIdPending] =
     useState(false);
-  // The save-account sheet was opened for Quick Connect, not for a password.
-  const [quickConnectSaveAsked, setQuickConnectSaveAsked] = useState(false);
   // A start on its way, and the number of the latest one.
   const startingRef = useRef(false);
   const startRef = useRef(0);
-  // How to protect the account once the phone has approved the code.
-  const [quickConnectSave, setQuickConnectSave] = useState<{
-    securityType: AccountSecurityType;
-    pinCode?: string;
-  } | null>(null);
-
   // Refresh servers list helper
   const refreshServers = () => {
     const servers = getPreviousServers();
@@ -153,22 +129,6 @@ export const TVLogin: React.FC = () => {
       }
     }
   }, []);
-
-  // The session only exists once the phone approves the code, so a Quick
-  // Connect sign-in that asked to be saved is saved then.
-  // Only a sign-in made from the code screen: the protection was chosen for
-  // that code, and a saved account opened later must keep its own.
-  useEffect(() => {
-    if (!user || !quickConnectSave || currentScreen !== "qr-code-display")
-      return;
-    saveCurrentAccount({ ...quickConnectSave, serverName }).catch((error) => {
-      writeErrorLog(
-        `Failed to save the Quick Connect account: ${error?.message ?? error}`,
-      );
-      toast.error(t("save_account.not_saved"));
-    });
-    setQuickConnectSave(null);
-  }, [user, quickConnectSave, currentScreen, saveCurrentAccount, serverName]);
 
   // Stop Quick Connect polling when leaving the login page
   useEffect(() => {
@@ -203,13 +163,10 @@ export const TVLogin: React.FC = () => {
 
   // Handle connecting to a new server
   const handleConnect = useCallback(
-    async (url: string, headers?: CustomHeader[]) => {
+    async (url: string, headers?: CustomHeader[], tailscale = "") => {
       setLoadingServerCheck(true);
       try {
-        const result = await checkJellyfinServer(
-          url.trim().replace(/\/$/, ""),
-          headers,
-        );
+        const result = await connectServer(url, tailscale, headers);
         if (!result) {
           Alert.alert(
             t("login.connection_failed"),
@@ -218,7 +175,11 @@ export const TVLogin: React.FC = () => {
           return;
         }
         setServerName(result.name);
-        await setServer({ address: result.url });
+        await setServer({
+          address: result.url,
+          addresses: result.addresses,
+          name: result.name,
+        });
 
         // Update server list and get the new server data
         refreshServers();
@@ -396,34 +357,10 @@ export const TVLogin: React.FC = () => {
   };
 
   // Handle login with credentials (from add user form)
-  const handleLogin = async (
-    username: string,
-    password: string,
-    saveAccount: boolean,
-  ) => {
-    if (!currentServer) return;
-    setQuickConnectSave(null);
-
-    if (saveAccount) {
-      setPendingLogin({ username, password });
-      setShowSaveModal(true);
-    } else {
-      await performLogin(username, password);
-    }
-  };
-
-  const performLogin = async (
-    username: string,
-    password: string,
-    options?: {
-      saveAccount?: boolean;
-      securityType?: AccountSecurityType;
-      pinCode?: string;
-    },
-  ) => {
+  const handleLogin = async (username: string, password: string) => {
     setLoading(true);
     try {
-      await login(username, password, serverName, options);
+      await login(username, password, serverName);
     } catch (error) {
       if (error instanceof Error) {
         Alert.alert(t("login.connection_failed"), error.message);
@@ -435,45 +372,6 @@ export const TVLogin: React.FC = () => {
       }
     } finally {
       setLoading(false);
-      setPendingLogin(null);
-    }
-  };
-
-  const handleSaveAccountConfirm = async (
-    securityType: AccountSecurityType,
-    pinCode?: string,
-  ) => {
-    setShowSaveModal(false);
-
-    if (quickConnectSaveAsked) {
-      setQuickConnectSaveAsked(false);
-      setQuickConnectSave({ securityType, pinCode });
-      await startQuickConnect();
-      return;
-    }
-
-    // Normal login flow
-    if (pendingLogin && currentServer) {
-      setLoading(true);
-      try {
-        await login(pendingLogin.username, pendingLogin.password, serverName, {
-          saveAccount: true,
-          securityType,
-          pinCode,
-        });
-      } catch (error) {
-        if (error instanceof Error) {
-          Alert.alert(t("login.connection_failed"), error.message);
-        } else {
-          Alert.alert(
-            t("login.connection_failed"),
-            t("login.an_unexpected_error_occurred"),
-          );
-        }
-      } finally {
-        setLoading(false);
-        setPendingLogin(null);
-      }
     }
   };
 
@@ -495,7 +393,6 @@ export const TVLogin: React.FC = () => {
         return;
       }
       if (!code) {
-        setQuickConnectSave(null);
         return;
       }
       setQuickConnectServerId(undefined);
@@ -534,18 +431,6 @@ export const TVLogin: React.FC = () => {
     }
   };
 
-  // With "save account" on, the protection is chosen first, as for the
-  // password sign-in.
-  const handleQuickConnect = async (saveAccount: boolean) => {
-    if (saveAccount) {
-      setQuickConnectSaveAsked(true);
-      setShowSaveModal(true);
-      return;
-    }
-    setQuickConnectSave(null);
-    await startQuickConnect();
-  };
-
   // Render current screen
   const renderScreen = () => {
     // If API is connected but we're on server/user selection,
@@ -562,7 +447,7 @@ export const TVLogin: React.FC = () => {
           serverName={serverName}
           serverAddress={api.basePath}
           onLogin={handleLogin}
-          onQuickConnect={handleQuickConnect}
+          onQuickConnect={startQuickConnect}
           onBack={handleChangeServer}
           loading={loading}
           disabled={isAnyModalOpen}
@@ -590,10 +475,19 @@ export const TVLogin: React.FC = () => {
           <TVUserSelectionScreen
             server={currentServer}
             onUserSelect={handleUserSelect}
-            onAddUser={() => {
-              // Set the server in JellyfinProvider and go to add-user
-              setServer({ address: currentServer.address });
-              setCurrentScreen("add-user");
+            onAddUser={async () => {
+              setLoading(true);
+              try {
+                await setServer({ address: currentServer.address });
+                setCurrentScreen("add-user");
+              } catch {
+                Alert.alert(
+                  t("login.connection_failed"),
+                  t("login.could_not_connect_to_server"),
+                );
+              } finally {
+                setLoading(false);
+              }
             }}
             onChangeServer={handleChangeServer}
             disabled={isAnyModalOpen || loading}
@@ -633,9 +527,6 @@ export const TVLogin: React.FC = () => {
               stopQuickConnectPolling();
               setQuickConnectCode(null);
               setQuickConnectServerIdPending(false);
-              // The protection was chosen for this code, not for whatever
-              // sign-in comes next.
-              setQuickConnectSave(null);
               setCurrentScreen("add-user");
             }}
           />
@@ -678,7 +569,7 @@ export const TVLogin: React.FC = () => {
             serverName={serverName}
             serverAddress={currentServer?.address || api?.basePath || ""}
             onLogin={handleLogin}
-            onQuickConnect={handleQuickConnect}
+            onQuickConnect={startQuickConnect}
             onBack={() => {
               removeServer();
               setCurrentScreen("user-selection");
@@ -696,23 +587,6 @@ export const TVLogin: React.FC = () => {
   return (
     <View style={{ flex: 1, backgroundColor: "#000000" }}>
       <View style={{ flex: 1 }}>{renderScreen()}</View>
-
-      {/* Save Account Modal */}
-      <TVSaveAccountModal
-        visible={showSaveModal}
-        onClose={() => {
-          setShowSaveModal(false);
-          setPendingLogin(null);
-          setQuickConnectSaveAsked(false);
-        }}
-        onSave={handleSaveAccountConfirm}
-        username={
-          quickConnectSaveAsked
-            ? t("pairing.account_that_approves")
-            : pendingLogin?.username || ""
-        }
-        allowPassword={!quickConnectSaveAsked}
-      />
 
       {/* PIN Entry Modal */}
       <TVPINEntryModal

@@ -40,11 +40,11 @@
   },
   "server": {
     "enter_url_to_jellyfin_server": "Enter the URL to your Jellyfin server",
-    "server_url_placeholder": "http(s)://your-server.com",
+    "local_server_url": "Local Server URL / IP",
+    "tailscale_server_url": "Tailscale Server URL / IP",
     "connect_button": "Connect",
     "previous_servers": "Previous servers",
     "clear_button": "Clear all",
-    "server_url": "Server URL",
     "swipe_to_remove": "Swipe to remove",
     "search_for_local_servers": "Search for local servers",
     "searching": "Searching...",
@@ -1618,7 +1618,6 @@
     "code_expired": "This code has expired.",
     "get_new_code": "Get a new code",
     "scan_with_app": "Scan the QR code with the Streamyfin app on your phone.",
-    "account_that_approves": "The account that approves the code",
     "logging_in": "Logging in...",
     "logging_in_description": "Connecting to your server"
   },

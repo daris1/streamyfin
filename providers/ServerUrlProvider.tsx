@@ -1,3 +1,4 @@
+import NetInfo from "@react-native-community/netinfo";
 import { useAtomValue } from "jotai";
 import type React from "react";
 import {
@@ -10,9 +11,15 @@ import {
   useRef,
   useState,
 } from "react";
+import { SERVER_RECHECK_INTERVAL_MS } from "@/constants/Jellyfin";
 import { useWifiSSID } from "@/hooks/useWifiSSID";
-import { apiAtom, useJellyfin } from "@/providers/JellyfinProvider";
+import { apiAtom, useJellyfin, userAtom } from "@/providers/JellyfinProvider";
+import {
+  connectServer,
+  savedAddresses,
+} from "@/utils/jellyfin/serverAddresses";
 import { storage } from "@/utils/mmkv";
+import { onAppForeground } from "@/utils/onAppForeground";
 import { getServerLocalConfig } from "@/utils/secureCredentials";
 import { isHttpUrl } from "@/utils/serverUrl/candidates";
 
@@ -34,6 +41,7 @@ interface Props {
 
 export function ServerUrlProvider({ children }: Props): React.ReactElement {
   const api = useAtomValue(apiAtom);
+  const user = useAtomValue(userAtom);
   const { switchServerUrl } = useJellyfin();
   const { ssid, connectedToWifi, permissionStatus } = useWifiSSID();
 
@@ -61,13 +69,52 @@ export function ServerUrlProvider({ children }: Props): React.ReactElement {
     }
   }, [api?.basePath, effectiveServerUrl]);
 
+  // Address pairs work without SSID access, including on cellular and TV.
+  useEffect(() => {
+    const key = storage.getString("serverUrl");
+    if (!key || !(api?.accessToken || (!api && user?.Id))) return;
+    const pair = savedAddresses(key);
+    if (!pair) return;
+    let generation = 0;
+    const refresh = async () => {
+      const current = ++generation;
+      const result = await connectServer(
+        pair.local,
+        pair.tailscale,
+        undefined,
+        pair.id,
+      );
+      if (
+        !result ||
+        current !== generation ||
+        storage.getString("serverUrl") !== key
+      )
+        return;
+      if (result.url !== api?.basePath) switchServerUrl(result.url);
+      setIsUsingLocalUrl(result.isLocal);
+      setEffectiveServerUrl(result.url);
+    };
+    const unsubscribe = NetInfo.addEventListener((state) => {
+      if (state.isConnected) void refresh();
+      else generation++;
+    });
+    const off = onAppForeground(refresh);
+    const timer = setInterval(refresh, SERVER_RECHECK_INTERVAL_MS);
+    return () => {
+      generation++;
+      unsubscribe();
+      off();
+      clearInterval(timer);
+    };
+  }, [api, user?.Id, switchServerUrl]);
+
   // Function to evaluate and switch URL based on current config and SSID
   const evaluateAndSwitchUrl = useCallback(() => {
     // Read now rather than when the api last changed: the remote address can
     // be replaced in storage while the app stays on the local one (a server
     // moved off a legacy route prefix), and the ref would still name the old.
     const remoteUrl = storage.getString("serverUrl") || remoteUrlRef.current;
-    if (!remoteUrl || !switchServerUrl) return;
+    if (!remoteUrl || !switchServerUrl || savedAddresses(remoteUrl)) return;
 
     const config = getServerLocalConfig(remoteUrl);
     // Installs hold local URLs saved before the settings field checked them,
