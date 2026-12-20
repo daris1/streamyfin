@@ -2,10 +2,13 @@ import { Ionicons } from "@expo/vector-icons";
 import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
-import { ActivityIndicator, FlatList, Pressable, View } from "react-native";
+import { Modal, FlatList, Pressable, View } from "react-native";
 import { Image } from "@/components/common/ServerImage";
 import { Text } from "@/components/common/Text";
-import { Segments } from "@/components/search/SearchTabButtons";
+import { LibraryTabs } from "@/components/library/LibraryTabs";
+import { CardRowSkeleton } from "@/components/cards/CardRowSkeleton";
+import { GAP, INSET, usePosterLayout } from "@/hooks/usePosterLayout";
+import { VIDEO_VIEWS, type VideoView } from "@/utils/library/libraryItemsQuery";
 import useRouter from "@/hooks/useAppRouter";
 import {
   useDiskovarr,
@@ -16,7 +19,6 @@ import {
 } from "@/hooks/useDiskovarr";
 import { useSeerr } from "@/hooks/useSeerr";
 import {
-  type Kind,
   keyOf,
   type PickItem,
   sections,
@@ -29,15 +31,62 @@ import {
 function Row({
   title,
   items,
+  all,
   captions = false,
 }: {
   title: string;
   items: PickItem[];
+  all?: PickItem[];
   captions?: boolean;
 }) {
   const router = useRouter();
+  const { t } = useTranslation();
   const { seerrApi } = useSeerr();
+  const { posterWidth, columns, insets } = usePosterLayout();
+  const [expanded, setExpanded] = useState(false);
   if (!items.length) return null;
+
+  function renderPoster({ item }: { item: PickItem }) {
+    const params = seerrParams(item);
+    const posterSrc = params.posterPath
+      ? seerrApi?.imageProxy(params.posterPath, "w342")
+      : undefined;
+    return (
+      <Pressable
+        accessibilityRole='button'
+        accessibilityLabel={item.title}
+        style={{ width: captions ? 112 : posterWidth }}
+        onPress={() => {
+          setExpanded(false);
+          router.push({
+            pathname: "/(auth)/(tabs)/(search)/seerr/page",
+            params: { ...params, posterSrc },
+          });
+        }}
+      >
+        <View
+          className='bg-neutral-900 overflow-hidden justify-center'
+          style={{ aspectRatio: 2 / 3, borderRadius: captions ? 12 : 7 }}
+        >
+          {posterSrc ? (
+            <Image
+              source={{ uri: posterSrc }}
+              contentFit='cover'
+              transition={180}
+              style={{ width: "100%", height: "100%" }}
+            />
+          ) : (
+            <Text className='px-2 text-center'>{item.title}</Text>
+          )}
+        </View>
+        {captions && posterSrc && (
+          <Text className='mt-2 text-sm' numberOfLines={2}>
+            {item.title}
+          </Text>
+        )}
+      </Pressable>
+    );
+  }
   return (
     <View>
       {captions ? (
@@ -45,54 +94,61 @@ function Row({
           <Text className='text-2xl'>{title}</Text>
         </View>
       ) : (
-        <Text className='font-bold text-lg mb-2 px-4'>{title}</Text>
+        <Pressable
+          accessibilityRole='button'
+          accessibilityLabel={`${title}, ${t("common.seeAll")}`}
+          className='px-4 min-h-12 flex-row items-center justify-between'
+          onPress={() => setExpanded(true)}
+        >
+          <Text className='text-xl font-medium flex-shrink'>{title}</Text>
+          <Ionicons name='chevron-forward' size={18} color='#aaa' />
+        </Pressable>
       )}
       <FlatList
         horizontal
         showsHorizontalScrollIndicator={false}
         data={items}
         keyExtractor={keyOf}
-        contentContainerStyle={{ paddingHorizontal: 16, gap: 10 }}
-        renderItem={({ item }) => {
-          const params = seerrParams(item);
-          const posterSrc = params.posterPath
-            ? seerrApi?.imageProxy(params.posterPath, "w342")
-            : undefined;
-          return (
-            <Pressable
-              accessibilityRole='button'
-              accessibilityLabel={item.title}
-              onPress={() =>
-                router.push({
-                  pathname: "/(auth)/(tabs)/(search)/seerr/page",
-                  params: { ...params, posterSrc },
-                })
-              }
-              className='w-28'
-            >
-              <View
-                className='rounded-xl bg-neutral-900 overflow-hidden justify-center'
-                style={captions ? { aspectRatio: 2 / 3 } : { height: 176 }}
-              >
-                {posterSrc ? (
-                  <Image
-                    source={{ uri: posterSrc }}
-                    contentFit='cover'
-                    style={{ width: "100%", height: "100%" }}
-                  />
-                ) : (
-                  <Text className='px-2 text-center'>{item.title}</Text>
-                )}
-              </View>
-              {captions && posterSrc && (
-                <Text className='mt-2 text-sm' numberOfLines={2}>
-                  {item.title}
-                </Text>
-              )}
-            </Pressable>
-          );
+        contentContainerStyle={{
+          paddingHorizontal: INSET,
+          gap: captions ? 10 : GAP,
         }}
+        renderItem={renderPoster}
       />
+      {expanded && all && (
+        <Modal animationType='slide' onRequestClose={() => setExpanded(false)}>
+          <View
+            className='flex-1 bg-black'
+            style={{
+              paddingTop: insets.top,
+              paddingLeft: insets.left + INSET,
+              paddingRight: insets.right + INSET,
+              paddingBottom: insets.bottom,
+            }}
+          >
+            <View className='flex-row items-center justify-between py-3'>
+              <Text className='flex-1 text-xl font-medium'>{title}</Text>
+              <Pressable
+                accessibilityRole='button'
+                accessibilityLabel={t("common.close")}
+                hitSlop={10}
+                onPress={() => setExpanded(false)}
+              >
+                <Ionicons name='close' color='white' size={26} />
+              </Pressable>
+            </View>
+            <FlatList
+              key={columns}
+              numColumns={columns}
+              columnWrapperStyle={{ gap: GAP }}
+              contentContainerStyle={{ gap: GAP }}
+              data={all}
+              keyExtractor={keyOf}
+              renderItem={renderPoster}
+            />
+          </View>
+        </Modal>
+      )}
     </View>
   );
 }
@@ -109,11 +165,13 @@ export function Connect() {
     </Pressable>
   );
 }
-const filters = ["all", "movie", "tv"] as const;
+const filters = { all: "all", movies: "movie", series: "tv" } as const;
 export function DiskovarrFeed() {
   const d = useDiskovarr();
   const { t } = useTranslation();
-  const [filter, setFilter] = useState<Kind | "all">("all");
+  const { posterWidth, columns } = usePosterLayout();
+  const [view, setView] = useState<VideoView>("all");
+  const filter = filters[view];
   const pool = useQuery({
     ...d.poolOptions,
     enabled: d.ready,
@@ -127,7 +185,16 @@ export function DiskovarrFeed() {
   const { seed, watched } = useHistory(d, filter);
   const similar = useSimilar(d, seed);
   if (!d.ready)
-    return d.session.isLoading ? <ActivityIndicator /> : <Connect />;
+    return d.session.isLoading ? (
+      <CardRowSkeleton
+        kind='portrait'
+        count={columns}
+        width={posterWidth}
+        gap={GAP}
+      />
+    ) : (
+      <Connect />
+    );
   if (pool.isError || taste.isError || hidden.isError)
     return (
       <View>
@@ -143,7 +210,12 @@ export function DiskovarrFeed() {
         <Text className='text-neutral-400'>{t("diskovarr.building")}</Text>
       </Pressable>
     ) : (
-      <ActivityIndicator />
+      <CardRowSkeleton
+        kind='portrait'
+        count={columns}
+        width={posterWidth}
+        gap={GAP}
+      />
     );
   const rows = sections(
     pool.data,
@@ -153,26 +225,32 @@ export function DiskovarrFeed() {
     filter,
   );
   return (
-    <View style={{ gap: 20 }}>
-      <View className='px-4'>
-        <Segments
-          labels={[t("diskovarr.all"), t("search.movies"), t("search.series")]}
-          index={filters.indexOf(filter)}
-          select={(i) => setFilter(filters[i])}
-        />
-      </View>
-      <Row title={t("diskovarr.for_you")} items={rows.best} />
+    <View style={{ gap: 12 }}>
+      <LibraryTabs tabs={VIDEO_VIEWS} activeTab={view} onSelect={setView} />
+      <Row
+        key={view}
+        title={t("diskovarr.for_you")}
+        items={rows.best}
+        all={rows.ranked}
+      />
       {seed && (
         <Row
           title={t("diskovarr.watched", { title: seed.title })}
+          key={keyOf(seed)}
           items={rows.watched}
+          all={rows.related}
         />
       )}
       {!!rows.grouped.length && (
         <Text className='px-4 text-xl font-bold'>{t("diskovarr.explore")}</Text>
       )}
       {rows.grouped.map((row) => (
-        <Row key={row.genre} title={row.genre} items={row.items} />
+        <Row
+          key={`${view}-${row.genre}`}
+          title={row.genre}
+          items={row.items}
+          all={row.all}
+        />
       ))}
       {!rows.best.length && !rows.watched.length && (
         <Text className='px-4 text-neutral-400'>{t("diskovarr.empty")}</Text>

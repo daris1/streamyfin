@@ -1222,7 +1222,9 @@
     "watch_trailer": "Watch trailer",
     "library_match_missing": "Could not find this title in your Jellyfin library.",
     "request_more": "Request more",
+    "movie": "Movie",
     "request_status": {
+      "completed": "Completed",
       "available": "Available",
       "partially_available": "Partially available",
       "requested": "Requested",

@@ -50,7 +50,7 @@ test("blocks excluded multi-genre titles, unknown genres, hidden, owned and watc
     ),
   ).toEqual([]);
 });
-test("preserves ranking, filters by type and assigns each title once across all rows", () => {
+test("preserves ranking, filters by type and keeps sparse rows while filtering duplicates within them", () => {
   const tv = item(1, { mediaType: "tv" });
   const pool = {
     topPicks: Array.from({ length: 16 }, (_, i) => item(i + 1)),
@@ -67,15 +67,15 @@ test("preserves ranking, filters by type and assigns each title once across all 
     "all",
   );
   expect(rows.best).toEqual(pool.topPicks);
-  expect(rows.watched).toEqual([item(17)]);
-  expect(rows.grouped.map((r) => r.genre)).toEqual(["Drama", "History"]);
+  expect(rows.watched).toEqual([item(17), item(1)]);
+  expect(rows.grouped.map((r) => r.genre)).toEqual(["History"]);
   const ids = [
     ...rows.best,
     ...rows.watched,
     ...rows.grouped.flatMap((r) => r.items),
   ].map(keyOf);
   expect(new Set(ids).size).toBe(19);
-  expect(sections(pool, similar, [], [], "tv")).toEqual({
+  expect(sections(pool, similar, [], [], "tv")).toMatchObject({
     best: [tv],
     watched: [],
     grouped: [],
@@ -93,4 +93,29 @@ test("Seerr receives the typed TMDB id and poster path only", () => {
       }),
     ),
   ).toMatchObject({ id: "23", mediaType: "tv", posterPath: "/a.jpg" });
+});
+
+test("genre previews require three unique picks and prioritize favorites", () => {
+  const genres = ["A", "B", "C", "D", "E", "F"];
+  const movies = [1, 2, 3].map((id) => item(id, { genres }));
+  const rows = sections(
+    {
+      movies: [...movies, item(4, { genres: ["Small", "Small"] })],
+      topPicks: [],
+      anime: [],
+      tvShows: [],
+    },
+    [],
+    [{ kind: "genre", sentiment: "love", entity_name: "F" }],
+    [],
+    "all",
+  );
+  expect(rows.grouped.map((row) => row.genre)).toEqual([
+    "F",
+    "A",
+    "B",
+    "C",
+    "D",
+  ]);
+  expect(rows.grouped[0].items).toEqual(movies);
 });

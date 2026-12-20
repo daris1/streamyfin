@@ -100,44 +100,51 @@ export function sections(
   hidden: string[],
   filter: Kind | "all",
 ) {
-  const allow = visible(entries, hidden, filter);
-  const top = pool.topPicks.filter(
-    (item) => item && (filter === "all" || filter === item.mediaType),
-  );
-  const best: PickItem[] = [];
-  for (const item of [...top, ...pool.movies, ...pool.tvShows, ...pool.anime]) {
-    if (allow(item)) best.push(item);
-    if (best.length === 16) break;
-  }
-  const watched: PickItem[] = [];
-  for (const item of similar) {
-    if (allow(item)) watched.push(item);
-    if (watched.length === 16) break;
-  }
-  const rest = [...top, ...pool.movies, ...pool.tvShows, ...pool.anime].filter(
-    allow,
-  );
-  // Preserve the backend's order, including its personalised top picks.
-  const genres = new Set([
-    ...entries
-      .filter((e) => e.kind === "genre" && e.sentiment === "love")
-      .map((e) => e.entity_name),
-    ...best.flatMap(names),
-    ...rest.flatMap(names),
-  ]);
-  const grouped: { genre: string; items: PickItem[] }[] = [];
-  const used = new Set<PickItem>();
-  for (const genre of genres) {
-    const items = rest
-      .filter((i) => !used.has(i) && names(i).includes(genre))
-      .slice(0, 12);
-    if (items.length) {
-      grouped.push({ genre, items });
-      for (const item of items) used.add(item);
+  const ranked = [
+    ...pool.topPicks,
+    ...pool.movies,
+    ...pool.tvShows,
+    ...pool.anime,
+  ].filter(visible(entries, hidden, filter));
+  const best = ranked.slice(0, 16);
+  const used = new Set(best.map(keyOf));
+  // Prefer unseen titles, but keep a sparse row useful. The full grids
+  // retain every eligible result in Diskovarr order.
+  function preview(items: PickItem[], limit: number) {
+    const fresh = items.filter((item) => !used.has(keyOf(item)));
+    const picks = fresh.slice(0, limit);
+    if (picks.length < 3) {
+      picks.push(
+        ...items
+          .filter((item) => used.has(keyOf(item)))
+          .slice(0, 3 - picks.length),
+      );
     }
-    if (grouped.length === 6) break;
+    for (const item of picks) used.add(keyOf(item));
+    return picks;
   }
-  return { best, watched, grouped };
+  const related = similar.filter(visible(entries, hidden, filter));
+  const watched = preview(related, 16);
+  const genres = new Map<string, PickItem[]>();
+  for (const entry of entries) {
+    if (entry.kind === "genre" && entry.sentiment === "love")
+      genres.set(entry.entity_name, []);
+  }
+  for (const item of ranked) {
+    for (const genre of new Set(names(item))) {
+      if (!genre.trim()) continue;
+      const list = genres.get(genre) ?? [];
+      list.push(item);
+      genres.set(genre, list);
+    }
+  }
+  const grouped: { genre: string; items: PickItem[]; all: PickItem[] }[] = [];
+  for (const [genre, all] of genres) {
+    if (all.length < 3) continue;
+    grouped.push({ genre, items: preview(all, 12), all });
+    if (grouped.length === 5) break;
+  }
+  return { best, watched, grouped, ranked, related };
 }
 
 export function seerrParams(item: PickItem) {
