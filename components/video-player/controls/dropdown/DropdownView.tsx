@@ -1,36 +1,27 @@
-import { Ionicons } from "@expo/vector-icons";
-import {
-  BottomSheetBackdrop,
-  type BottomSheetBackdropProps,
-  BottomSheetModal,
-} from "@gorhom/bottom-sheet";
+import { Ionicons, MaterialIcons } from "@expo/vector-icons";
 import { useLocalSearchParams } from "expo-router";
-import { useCallback, useEffect, useMemo, useRef } from "react";
+import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import {
-  Modal,
-  Platform,
+  BackHandler,
   Pressable,
+  ScrollView,
   StyleSheet,
-  TouchableOpacity,
+  useWindowDimensions,
   View,
 } from "react-native";
-import { Slider } from "react-native-awesome-slider";
-import { GestureHandlerRootView } from "react-native-gesture-handler";
-import { useSharedValue } from "react-native-reanimated";
+import Animated, { FadeInDown, FadeOutUp } from "react-native-reanimated";
 import { Text } from "@/components/common/Text";
 import { Stepper } from "@/components/inputs/Stepper";
-import {
-  type OptionGroup,
-  PlatformDropdown,
-} from "@/components/PlatformDropdown";
 import { PLAYBACK_SPEEDS } from "@/components/PlaybackSpeedSelector";
 import useRouter from "@/hooks/useAppRouter";
+import { useControlsSafeAreaInsets } from "@/hooks/useControlsSafeAreaInsets";
 import { useOfflineMode } from "@/providers/OfflineModeProvider";
 import { useSettings } from "@/utils/atoms/settings";
 import { playerQualityOptions } from "@/utils/bitrate";
 import { resolveRouteTrackIndexes } from "@/utils/directPlayer/routeTrackIndexes";
 import { subtitleDelayQuery } from "@/utils/directPlayer/subtitleDelayParam";
+import { HEADER_LAYOUT } from "../constants";
 import { usePlayerContext } from "../contexts/PlayerContext";
 import { useVideoContext } from "../contexts/VideoContext";
 import { PlaybackSpeedScope } from "../utils/playback-speed-settings";
@@ -38,175 +29,20 @@ import { PlaybackSpeedScope } from "../utils/playback-speed-settings";
 const SUBTITLE_SYNC_OFFSETS = [-5, -2, -1, -0.5, -0.25, 0, 0.25, 0.5, 1, 2, 5];
 const SUBTITLE_SCALE_MIN = 0.1;
 const SUBTITLE_SCALE_MAX = 3;
-const SUBTITLE_SCALE_STEPS = 29;
-const SUBTITLE_SCALE_TIMEOUT_MS = 5000;
 
-const SubtitleScaleControl = ({
-  onClose,
-  onInteraction,
-}: {
-  onClose?: () => void;
-  onInteraction?: () => void;
-}) => {
-  const { t } = useTranslation();
-  const { settings, updateSettings, pluginSettings } = useSettings();
-  const progress = useSharedValue(settings.subtitleSize);
-  const minimumValue = useSharedValue(SUBTITLE_SCALE_MIN);
-  const maximumValue = useSharedValue(SUBTITLE_SCALE_MAX);
-  const disabled = pluginSettings?.subtitleSize?.locked === true;
-
-  useEffect(() => {
-    progress.value = settings.subtitleSize;
-  }, [progress, settings.subtitleSize]);
-
-  const updateSubtitleScale = useCallback(
-    (value: number) => {
-      const subtitleSize = Math.round(value * 10) / 10;
-      progress.value = subtitleSize;
-      updateSettings({ subtitleSize });
-      onInteraction?.();
-    },
-    [onInteraction, progress, updateSettings],
-  );
-
-  return (
-    <View className='px-6 pt-4 pb-6'>
-      <View className='flex-row items-center justify-between mb-6'>
-        <Text className='text-xl font-bold'>
-          {t("player.menu.subtitle_scale")}
-        </Text>
-        <View className='flex-row items-center gap-3'>
-          {Platform.OS === "android" && (
-            <Text className='text-base text-neutral-300'>
-              {settings.subtitleSize.toFixed(1)}×
-            </Text>
-          )}
-          {onClose && (
-            <TouchableOpacity
-              onPress={onClose}
-              className='h-8 w-8 items-center justify-center'
-              accessibilityLabel={t("common.close")}
-            >
-              <Ionicons name='close-circle' size={24} color='#d4d4d4' />
-            </TouchableOpacity>
-          )}
-        </View>
-      </View>
-      {Platform.OS === "android" ? (
-        <View
-          className={`flex-row items-center${disabled ? " opacity-50" : ""}`}
-        >
-          <Text className='text-sm'>A</Text>
-          <View
-            className='flex-1 mx-4'
-            accessible
-            accessibilityRole='adjustable'
-            accessibilityLabel={t("player.menu.subtitle_scale")}
-            accessibilityState={{ disabled }}
-            accessibilityValue={{
-              min: SUBTITLE_SCALE_MIN,
-              max: SUBTITLE_SCALE_MAX,
-              now: settings.subtitleSize,
-              text: `${settings.subtitleSize.toFixed(1)}×`,
-            }}
-            accessibilityActions={[
-              { name: "decrement" },
-              { name: "increment" },
-            ]}
-            onAccessibilityAction={({ nativeEvent }) => {
-              if (disabled) return;
-              updateSubtitleScale(
-                nativeEvent.actionName === "increment"
-                  ? Math.min(SUBTITLE_SCALE_MAX, settings.subtitleSize + 0.1)
-                  : Math.max(SUBTITLE_SCALE_MIN, settings.subtitleSize - 0.1),
-              );
-            }}
-          >
-            <Slider
-              progress={progress}
-              minimumValue={minimumValue}
-              maximumValue={maximumValue}
-              steps={SUBTITLE_SCALE_STEPS}
-              forceSnapToStep
-              disable={disabled}
-              sliderHeight={6}
-              thumbWidth={24}
-              renderBubble={() => null}
-              renderMark={() => null}
-              onSlidingStart={onInteraction}
-              onValueChange={updateSubtitleScale}
-              containerStyle={{ borderRadius: 100 }}
-              theme={{
-                minimumTrackTintColor: "#fff",
-                maximumTrackTintColor: "rgba(255,255,255,0.2)",
-                disableMinTrackTintColor: "rgba(255,255,255,0.35)",
-              }}
-            />
-          </View>
-          <Text className='text-xl'>A</Text>
-        </View>
-      ) : (
-        <View className='items-center'>
-          <Stepper
-            value={settings.subtitleSize}
-            disabled={disabled}
-            step={0.1}
-            min={SUBTITLE_SCALE_MIN}
-            max={SUBTITLE_SCALE_MAX}
-            appendValue='×'
-            formatValue={(value) => value.toFixed(1)}
-            onUpdate={updateSubtitleScale}
-          />
-        </View>
-      )}
-    </View>
-  );
+const menus = ["speed", "audio", "subtitles", "quality"] as const;
+type Menu = (typeof menus)[number];
+const BUTTON_SIZE = 40;
+const GAP = 6;
+const STRIDE = BUTTON_SIZE + GAP;
+export const menuRowSize = {
+  width: STRIDE * menus.length - GAP,
+  height: BUTTON_SIZE,
 };
-
-export const AndroidSubtitleScaleOverlay = ({
-  visible,
-  onClose,
-  onBackgroundPress,
-}: {
-  visible: boolean;
-  onClose: () => void;
-  onBackgroundPress: () => void;
-}) => {
-  const timeoutRef = useRef<ReturnType<typeof setTimeout>>(undefined);
-  const resetTimeout = useCallback(() => {
-    clearTimeout(timeoutRef.current);
-    timeoutRef.current = setTimeout(onClose, SUBTITLE_SCALE_TIMEOUT_MS);
-  }, [onClose]);
-
-  useEffect(() => {
-    if (visible) resetTimeout();
-    return () => clearTimeout(timeoutRef.current);
-  }, [resetTimeout, visible]);
-
-  return (
-    <Modal
-      transparent
-      statusBarTranslucent
-      navigationBarTranslucent
-      visible={visible}
-      animationType='fade'
-      onRequestClose={onClose}
-    >
-      <GestureHandlerRootView style={styles.subtitleScaleModal}>
-        <Pressable
-          style={StyleSheet.absoluteFill}
-          onPress={onBackgroundPress}
-        />
-        <View style={styles.subtitleScaleOverlay}>
-          <SubtitleScaleControl
-            onClose={onClose}
-            onInteraction={resetTimeout}
-          />
-        </View>
-      </GestureHandlerRootView>
-    </Modal>
-  );
-};
+const PANEL_WIDTH = { speed: 164, audio: 260, subtitles: 260, quality: 232 };
+const PANEL_HEIGHT = 300;
+const enter = FadeInDown.duration(150);
+const exit = FadeOutUp.duration(110);
 
 interface DropdownViewProps {
   playbackSpeed?: number;
@@ -215,7 +51,6 @@ interface DropdownViewProps {
   onSubtitleDelayChange?: (seconds: number) => void;
   showTechnicalInfo?: boolean;
   onToggleTechnicalInfo?: () => void;
-  onOpenSubtitleScale?: () => void;
 }
 
 const DropdownView = ({
@@ -225,22 +60,23 @@ const DropdownView = ({
   onSubtitleDelayChange,
   showTechnicalInfo = false,
   onToggleTechnicalInfo,
-  onOpenSubtitleScale,
 }: DropdownViewProps) => {
-  const { subtitleTracks, audioTracks, getSubtitleDelay } = useVideoContext();
+  const {
+    subtitleTracks,
+    audioTracks,
+    getSessionPositionTicks,
+    getSubtitleDelay,
+  } = useVideoContext();
   const { item, mediaSource, downloadedItem } = usePlayerContext();
-  const { settings, pluginSettings } = useSettings();
-  const subtitleScaleModalRef = useRef<BottomSheetModal>(null);
+  const { settings, pluginSettings, updateSettings } = useSettings();
   const router = useRouter();
   const isOffline = useOfflineMode();
   const { t } = useTranslation();
 
   const { subtitleIndex, audioIndex, bitrateValue, playbackPosition } =
     useLocalSearchParams<{
-      itemId: string;
       audioIndex: string;
       subtitleIndex: string;
-      mediaSourceId: string;
       bitrateValue: string;
       playbackPosition: string;
     }>();
@@ -252,252 +88,287 @@ const DropdownView = ({
     downloaded: downloadedItem?.userData,
   });
 
-  // Use ref to track playbackPosition without causing re-renders
-  const playbackPositionRef = useRef(playbackPosition);
-  playbackPositionRef.current = playbackPosition;
-
-  // Stabilize IDs to prevent unnecessary recalculations
-  const itemIdRef = useRef(item.Id);
-  const mediaSourceIdRef = useRef(mediaSource?.Id);
-  itemIdRef.current = item.Id;
-  mediaSourceIdRef.current = mediaSource?.Id;
-
-  const changeBitrate = useCallback(
-    (bitrate: string) => {
-      const queryParams = new URLSearchParams({
-        itemId: itemIdRef.current ?? "",
-        audioIndex: audioIndex?.toString() ?? "",
-        subtitleIndex: subtitleIndex?.toString() ?? "",
-        mediaSourceId: mediaSourceIdRef.current ?? "",
-        bitrateValue: bitrate.toString(),
-        playbackPosition: playbackPositionRef.current,
-        ...subtitleDelayQuery(getSubtitleDelay?.() ?? subtitleDelay),
-      }).toString();
-      router.replace(`player/direct-player?${queryParams}` as any);
-    },
-    [audioIndex, subtitleIndex, getSubtitleDelay, subtitleDelay, router],
+  const [active, setActive] = useState<Menu | null>(null);
+  const insets = useControlsSafeAreaInsets();
+  const { width: windowWidth, height: windowHeight } = useWindowDimensions();
+  const padding = HEADER_LAYOUT.CONTAINER_PADDING;
+  const left = insets.left + padding;
+  const top = insets.top + padding;
+  const panelTop = top + STRIDE;
+  const available = Math.max(0, windowWidth - left - insets.right - padding);
+  const width = active ? Math.min(PANEL_WIDTH[active], available) : 0;
+  const maxHeight = Math.min(
+    PANEL_HEIGHT,
+    Math.max(0, windowHeight - panelTop - insets.bottom - padding),
   );
 
-  // Create stable identifiers for tracks
-  const subtitleTracksKey = useMemo(
-    () => subtitleTracks?.map((t) => `${t.index}-${t.name}`).join(",") ?? "",
-    [subtitleTracks],
+  useEffect(() => {
+    if (!active) return;
+    const subscription = BackHandler.addEventListener(
+      "hardwareBackPress",
+      () => {
+        setActive(null);
+        return true;
+      },
+    );
+    return () => subscription.remove();
+  }, [active]);
+
+  const changeBitrate = (bitrate: string) => {
+    const queryParams = new URLSearchParams({
+      itemId: item.Id ?? "",
+      audioIndex: audioIndex ?? "",
+      subtitleIndex: subtitleIndex ?? "",
+      mediaSourceId: mediaSource?.Id ?? "",
+      bitrateValue: bitrate,
+      // The route position is only refreshed periodically during playback.
+      playbackPosition:
+        getSessionPositionTicks?.().toString() ?? playbackPosition,
+      ...subtitleDelayQuery(getSubtitleDelay?.() ?? subtitleDelay),
+    }).toString();
+    router.replace(`player/direct-player?${queryParams}` as any);
+  };
+
+  const labels = {
+    speed: t("player.menu.speed"),
+    audio: t("player.menu.audio"),
+    subtitles: t("player.menu.subtitles"),
+    quality: t("player.menu.quality"),
+  };
+  const icons = {
+    audio: "volume-up",
+    subtitles: "closed-caption",
+    quality: "high-quality",
+  } as const;
+  const disabled = {
+    speed: !setPlaybackSpeed,
+    audio: !audioTracks?.length,
+    subtitles: false,
+    quality: isOffline && !onToggleTechnicalInfo,
+  };
+
+  const choice = (
+    key: number | string,
+    label: string,
+    checked: boolean,
+    apply: () => void,
+  ) => (
+    <Pressable
+      key={key}
+      accessibilityRole='radio'
+      accessibilityState={{ checked }}
+      accessibilityLabel={label}
+      style={[styles.row, checked && styles.selected]}
+      onPress={() => {
+        setActive(null);
+        if (!checked) apply();
+      }}
+    >
+      <Text style={{ flex: 1, fontWeight: checked ? "700" : "400" }}>
+        {label}
+      </Text>
+      {checked && <Ionicons name='checkmark' size={18} color='white' />}
+    </Pressable>
   );
-
-  const audioTracksKey = useMemo(
-    () => audioTracks?.map((t) => `${t.index}-${t.name}`).join(",") ?? "",
-    [audioTracks],
-  );
-
-  const openSubtitleScale = useCallback(() => {
-    if (Platform.OS === "android") {
-      onOpenSubtitleScale?.();
-    } else {
-      subtitleScaleModalRef.current?.present();
-    }
-  }, [onOpenSubtitleScale]);
-
-  const renderSubtitleScaleBackdrop = useCallback(
-    (props: BottomSheetBackdropProps) => (
-      <BottomSheetBackdrop
-        {...props}
-        disappearsOnIndex={-1}
-        appearsOnIndex={0}
-        pressBehavior='none'
-      />
-    ),
-    [],
-  );
-
-  // Transform sections into OptionGroup format
-  const optionGroups = useMemo<OptionGroup[]>(() => {
-    const groups: OptionGroup[] = [];
-
-    // Quality Section. A route that names no quality plays at the default
-    // one, marked as such.
-    if (!isOffline) {
-      groups.push({
-        title: t("player.menu.quality"),
-        options: playerQualityOptions(
-          t,
-          bitrateValue,
-          settings.defaultBitrate,
-          item,
-        ).map((option) => ({
-          type: "radio" as const,
-          ...option,
-          onPress: () => changeBitrate(option.value),
-        })),
-      });
-    }
-
-    // Subtitle Section
-    if (subtitleTracks && subtitleTracks.length > 0) {
-      groups.push({
-        title: t("player.menu.subtitles"),
-        options: subtitleTracks.map((sub) => ({
-          type: "radio" as const,
-          label: sub.name,
-          value: sub.index.toString(),
-          selected: selected.subtitleIndex === sub.index,
-          onPress: () => sub.setTrack(),
-        })),
-      });
-    }
-
-    // Subtitle Scale Section
-    groups.push({
-      title: t("player.menu.subtitle_scale"),
-      options: [
-        {
-          type: "action" as const,
-          label:
-            Platform.OS === "android"
-              ? `${settings.subtitleSize.toFixed(1)}×`
-              : `${t("player.menu.subtitle_scale")}: ${settings.subtitleSize.toFixed(1)}×`,
-          disabled: pluginSettings?.subtitleSize?.locked,
-          onPress: openSubtitleScale,
-        },
-      ],
-    });
-
-    if (onSubtitleDelayChange) {
-      groups.push({
-        title: t("player.subtitle_sync"),
-        options: SUBTITLE_SYNC_OFFSETS.map((seconds) => ({
-          type: "radio" as const,
-          label: `${seconds > 0 ? "+" : ""}${seconds} s`,
-          value: seconds.toString(),
-          selected: subtitleDelay === seconds,
-          onPress: () => onSubtitleDelayChange(seconds),
-        })),
-      });
-    }
-
-    // Audio Section
-    if (audioTracks && audioTracks.length > 0) {
-      groups.push({
-        title: t("player.menu.audio"),
-        options: audioTracks.map((track) => ({
-          type: "radio" as const,
-          label: track.name,
-          value: track.index.toString(),
-          selected: selected.audioIndex === track.index,
-          onPress: () => track.setTrack(),
-        })),
-      });
-    }
-
-    // Speed Section
-    if (setPlaybackSpeed) {
-      groups.push({
-        title: t("player.menu.speed"),
-        options: PLAYBACK_SPEEDS.map((speed) => ({
-          type: "radio" as const,
-          label: speed.label,
-          value: speed.value.toString(),
-          selected: playbackSpeed === speed.value,
-          onPress: () => setPlaybackSpeed(speed.value, PlaybackSpeedScope.All),
-        })),
-      });
-    }
-
-    // Technical Info (at bottom)
-    if (onToggleTechnicalInfo) {
-      groups.push({
-        options: [
-          {
-            type: "action" as const,
-            label: showTechnicalInfo
-              ? t("player.menu.hide_technical_info")
-              : t("player.menu.show_technical_info"),
-            onPress: onToggleTechnicalInfo,
-          },
-        ],
-      });
-    }
-
-    return groups;
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [
-    t,
-    isOffline,
-    bitrateValue,
-    settings.defaultBitrate,
-    changeBitrate,
-    subtitleTracksKey,
-    audioTracksKey,
-    selected.subtitleIndex,
-    selected.audioIndex,
-    settings.subtitleSize,
-    pluginSettings?.subtitleSize?.locked,
-    openSubtitleScale,
-    playbackSpeed,
-    setPlaybackSpeed,
-    subtitleDelay,
-    onSubtitleDelayChange,
-    showTechnicalInfo,
-    onToggleTechnicalInfo,
-    // Note: subtitleTracks and audioTracks are intentionally excluded
-    // because we use subtitleTracksKey and audioTracksKey for stability
-  ]);
-
-  // Memoize the trigger to prevent re-renders
-  const trigger = useMemo(
-    () => (
-      <View className='aspect-square flex flex-col rounded-xl items-center justify-center p-2'>
-        <Ionicons name='ellipsis-horizontal' size={24} color={"white"} />
-      </View>
-    ),
-    [],
-  );
-
-  // Hide on TV platforms
-  if (Platform.isTV) return null;
 
   return (
     <>
-      <PlatformDropdown
-        title={t("player.menu.playback_options")}
-        groups={optionGroups}
-        trigger={trigger}
-        expoUIConfig={{}}
-        bottomSheetConfig={{
-          enablePanDownToClose: true,
+      {active && (
+        <Pressable
+          style={StyleSheet.absoluteFill}
+          accessibilityRole='button'
+          accessibilityLabel={t("common.close")}
+          onPress={() => setActive(null)}
+        />
+      )}
+      <View
+        style={{
+          position: "absolute",
+          left,
+          top,
+          flexDirection: "row",
+          gap: GAP,
         }}
-      />
-      {Platform.OS !== "android" && (
-        <BottomSheetModal
-          ref={subtitleScaleModalRef}
-          enableDynamicSizing
-          enablePanDownToClose
-          stackBehavior='push'
-          backdropComponent={renderSubtitleScaleBackdrop}
-          backgroundStyle={{ backgroundColor: "#171717" }}
-          handleIndicatorStyle={{ backgroundColor: "white" }}
+        pointerEvents='box-none'
+      >
+        {menus.map((menu) => (
+          <Pressable
+            key={menu}
+            accessibilityRole='button'
+            accessibilityLabel={labels[menu]}
+            accessibilityState={{
+              expanded: active === menu,
+              disabled: disabled[menu],
+            }}
+            disabled={disabled[menu]}
+            onPress={() => setActive(active === menu ? null : menu)}
+            style={[
+              styles.button,
+              active === menu && styles.selected,
+              disabled[menu] && { opacity: 0.45 },
+            ]}
+          >
+            {menu === "speed" ? (
+              <Text
+                adjustsFontSizeToFit
+                numberOfLines={1}
+                className='font-semibold'
+              >
+                {playbackSpeed}×
+              </Text>
+            ) : (
+              <MaterialIcons name={icons[menu]} size={21} color='white' />
+            )}
+          </Pressable>
+        ))}
+      </View>
+      {active && (
+        <Animated.View
+          key={active}
+          entering={enter}
+          exiting={exit}
+          style={[
+            styles.panel,
+            {
+              top: panelTop,
+              left:
+                left +
+                Math.min(menus.indexOf(active) * STRIDE, available - width),
+              width,
+              maxHeight,
+            },
+          ]}
         >
-          <SubtitleScaleControl />
-        </BottomSheetModal>
+          <ScrollView contentContainerStyle={{ padding: 6 }}>
+            <Text style={styles.heading}>{labels[active]}</Text>
+            {active === "speed" &&
+              PLAYBACK_SPEEDS.map((speed) =>
+                choice(
+                  speed.value,
+                  speed.label,
+                  playbackSpeed === speed.value,
+                  () => setPlaybackSpeed?.(speed.value, PlaybackSpeedScope.All),
+                ),
+              )}
+            {active === "audio" &&
+              audioTracks?.map((track) =>
+                choice(
+                  track.index,
+                  track.name,
+                  selected.audioIndex === track.index,
+                  track.setTrack,
+                ),
+              )}
+            {active === "subtitles" && (
+              <>
+                <View className='flex-row flex-wrap items-center justify-between px-2 pb-2 gap-2'>
+                  <Text>{t("player.menu.subtitle_scale")}</Text>
+                  <Stepper
+                    value={settings.subtitleSize}
+                    disabled={pluginSettings?.subtitleSize?.locked}
+                    min={SUBTITLE_SCALE_MIN}
+                    max={SUBTITLE_SCALE_MAX}
+                    step={0.1}
+                    appendValue='×'
+                    formatValue={(value) => value.toFixed(1)}
+                    onUpdate={(value) =>
+                      updateSettings({
+                        subtitleSize: Math.round(value * 10) / 10,
+                      })
+                    }
+                  />
+                </View>
+                {subtitleTracks?.map((track) =>
+                  choice(
+                    track.index,
+                    track.name,
+                    selected.subtitleIndex === track.index,
+                    track.setTrack,
+                  ),
+                )}
+                {onSubtitleDelayChange && (
+                  <>
+                    <Text style={styles.heading}>
+                      {t("player.subtitle_sync")}
+                    </Text>
+                    {SUBTITLE_SYNC_OFFSETS.map((seconds) =>
+                      choice(
+                        seconds,
+                        `${seconds > 0 ? "+" : ""}${seconds} s`,
+                        subtitleDelay === seconds,
+                        () => onSubtitleDelayChange(seconds),
+                      ),
+                    )}
+                  </>
+                )}
+              </>
+            )}
+            {active === "quality" && (
+              <>
+                {onToggleTechnicalInfo && (
+                  <Pressable
+                    accessibilityRole='button'
+                    style={styles.row}
+                    onPress={() => {
+                      setActive(null);
+                      onToggleTechnicalInfo();
+                    }}
+                  >
+                    <Text>
+                      {showTechnicalInfo
+                        ? t("player.menu.hide_technical_info")
+                        : t("player.menu.show_technical_info")}
+                    </Text>
+                  </Pressable>
+                )}
+                {!isOffline &&
+                  playerQualityOptions(
+                    t,
+                    bitrateValue,
+                    settings.defaultBitrate,
+                    item,
+                  ).map((option) =>
+                    choice(option.value, option.label, option.selected, () =>
+                      changeBitrate(option.value),
+                    ),
+                  )}
+              </>
+            )}
+          </ScrollView>
+        </Animated.View>
       )}
     </>
   );
 };
 
 const styles = StyleSheet.create({
-  subtitleScaleModal: {
-    flex: 1,
+  button: {
+    width: BUTTON_SIZE,
+    height: BUTTON_SIZE,
+    borderRadius: 10,
     alignItems: "center",
-    paddingTop: 64,
-    backgroundColor: "rgba(0,0,0,0.15)",
+    justifyContent: "center",
+    backgroundColor: "rgba(55,55,60,0.8)",
   },
-  subtitleScaleOverlay: {
-    width: "50%",
-    maxWidth: 520,
-    minWidth: 360,
-    borderRadius: 16,
-    backgroundColor: "rgba(23,23,23,0.94)",
-    elevation: 12,
+  selected: { backgroundColor: "rgba(255,255,255,0.24)" },
+  panel: {
+    position: "absolute",
+    borderRadius: 14,
+    overflow: "hidden",
+    backgroundColor: "rgba(22,22,25,0.94)",
+    borderWidth: StyleSheet.hairlineWidth,
+    borderColor: "rgba(255,255,255,0.18)",
   },
+  row: {
+    minHeight: 40,
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 8,
+    paddingHorizontal: 10,
+    paddingVertical: 6,
+    borderRadius: 8,
+  },
+  heading: { fontWeight: "600", color: "#ccc", margin: 10, fontSize: 13 },
 });
 
 export default DropdownView;

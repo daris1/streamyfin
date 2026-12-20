@@ -36,7 +36,6 @@ import { useDownload } from "@/providers/DownloadProvider";
 import { DownloadedItem } from "@/providers/Downloads/types";
 import { useOfflineMode } from "@/providers/OfflineModeProvider";
 import { useSettings } from "@/utils/atoms/settings";
-import { hasChapterMarkers } from "@/utils/chapters";
 import { routeTrackSelection } from "@/utils/directPlayer/routeTrackIndexes";
 import { resolveStartTicks } from "@/utils/directPlayer/sessionPosition";
 import { recordedTracks } from "@/utils/downloads/recordedTracks";
@@ -61,7 +60,6 @@ import { BottomControls } from "./BottomControls";
 import { CenterControls } from "./CenterControls";
 import { CONTROLS_CONSTANTS } from "./constants";
 import { usePlayerContext } from "./contexts/PlayerContext";
-import { AndroidSubtitleScaleOverlay } from "./dropdown/DropdownView";
 import { EpisodeList } from "./EpisodeList";
 import { GestureOverlay } from "./GestureOverlay";
 import { HeaderControls } from "./HeaderControls";
@@ -172,7 +170,6 @@ export const Controls: FC<Props> = ({
 
   const [episodeView, setEpisodeView] = useState(false);
   const [showAudioSlider, setShowAudioSlider] = useState(false);
-  const [showSubtitleScale, setShowSubtitleScale] = useState(false);
   // The "Still watching?" prompt itself waits for the end, so it never covers a video that is
   // still playing.
   const [stillWatchingVisible, setStillWatchingVisible] = useState(false);
@@ -261,7 +258,8 @@ export const Controls: FC<Props> = ({
     top: 0,
     left: 0,
     right: 0,
-    zIndex: 10,
+    bottom: 0,
+    zIndex: 25,
   }));
 
   const centerAnimatedStyle = useAnimatedStyle(() => ({
@@ -482,13 +480,6 @@ export const Controls: FC<Props> = ({
     SEGMENT_SKIP_KEY[activeSegment?.type ?? "Intro"],
   );
   const skipOutroButtonText = t(SEGMENT_SKIP_KEY.Outro);
-
-  // Same gate as the bookmark icon in BottomControls, so the skip overlay
-  // only shifts left when the icon is actually shown.
-  const showsChapterIcon = useMemo(
-    () => hasChapterMarkers(item.Chapters, maxMs),
-    [item.Chapters, maxMs],
-  );
 
   const autoPlayWanted = !!nextItem && settings.autoPlayNextEpisode !== false;
   const inCountdownWindow = remainingTime < NEXT_EPISODE_COUNTDOWN_MS;
@@ -751,9 +742,6 @@ export const Controls: FC<Props> = ({
     setShowControls(false);
     setShowAudioSlider(false);
   }, [setShowControls]);
-  const openSubtitleScale = useCallback(() => setShowSubtitleScale(true), []);
-  const closeSubtitleScale = useCallback(() => setShowSubtitleScale(false), []);
-
   const { handleControlsInteraction } = useControlsTimeout({
     showControls,
     isSliding: isSliding || isRemoteSliding,
@@ -800,13 +788,6 @@ export const Controls: FC<Props> = ({
             isPlaying={isPlaying}
             videoTopOffset={videoTopOffset}
           />
-          {Platform.OS === "android" && (
-            <AndroidSubtitleScaleOverlay
-              visible={showSubtitleScale}
-              onClose={closeSubtitleScale}
-              onBackgroundPress={hideControls}
-            />
-          )}
           {/* Technical Info Overlay - rendered outside animated views to stay visible */}
           {getTechnicalInfo && (
             <TechnicalInfoOverlay
@@ -821,7 +802,7 @@ export const Controls: FC<Props> = ({
           )}
           <Animated.View
             style={headerAnimatedStyle}
-            pointerEvents={showControls ? "auto" : "none"}
+            pointerEvents={showControls ? "box-none" : "none"}
           >
             <HeaderControls
               item={item}
@@ -841,7 +822,6 @@ export const Controls: FC<Props> = ({
               onSubtitleDelayChange={onSubtitleDelayChange}
               showTechnicalInfo={showTechnicalInfo}
               onToggleTechnicalInfo={onToggleTechnicalInfo}
-              onOpenSubtitleScale={openSubtitleScale}
             />
           </Animated.View>
           <Animated.View
@@ -913,7 +893,6 @@ export const Controls: FC<Props> = ({
             onNextEpisodeFinish={handleNextEpisodeAutoPlay}
             onNextEpisodePress={handleNextEpisodeManual}
             controlsVisible={showControls}
-            hasChapters={showsChapterIcon}
           />
           <SegmentSkippedNotice segment={skippedNotice} />
         </>
