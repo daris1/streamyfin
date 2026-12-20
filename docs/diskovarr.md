@@ -17,6 +17,16 @@ Diskovarr ranks the selections. Streamyfin groups the personalised pool by prefe
 
 The in-memory recommendation cache lasts about 30 minutes. Pull down or use **Refresh recommendations** to request new samples. Diskovarr can return an older pool during a background rebuild. A cold pool gets bounded automatic checks and a manual retry. Search, requests and the original Recent requests row work independently. The separate TV search interface is unchanged.
 
+## Mobile Discover details
+
+Opening a poster shows the Seerr backdrop, title, year, movie or episode runtime, TMDB score, genres and overview when supplied. The primary action follows Seerr permissions, request records and availability, including 4K. Requested and Processing are read-only. Series use the existing season picker and quota rules. Request more remains available below the recommendations when Seerr permits additional seasons. The request sheet loads on demand. A numeric TMDB ID lets the existing request refresh update the open detail query.
+
+Play starts a movie or asks Jellyfin for the next episode. With no next episode it opens the library series page. If Seerr reports availability without a Jellyfin ID, tapping Play searches the current user's library by title and requires a matching TMDB ID.
+
+Watch trailer uses only YouTube trailers from the same detail response. The TMDB official flag takes precedence. When absent, the video name must identify an official trailer. The app tries YouTube first and falls back to an HTTPS link.
+
+Why recommended displays a nonempty reason from the current account's cached recommendations or similarity results, matched by media type and TMDB ID. More like this reuses the similarity query and genre, history and dismissal filters. It excludes the current title and repeated media IDs. Each poster opens another Discover detail page. Empty sections disappear. Earlier dismissals still apply, and the detail page no longer submits feedback.
+
 ## API evidence
 
 Checked [Diskovarr 3.4.12 at 5d0429c](https://github.com/Lebbitheplow/diskovarr/tree/5d0429c2d1325716e91c8daac3f0b175f949b645) in `server/server.js`, `server/routes/{auth,api}.js`, `server/db/database.js` and `server/services/{discoverRecommender,tmdb}.js`.

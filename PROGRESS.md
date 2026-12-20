@@ -1,12 +1,13 @@
 # Fork status
 
 - Phone and TV omit Actors and Studios from Library and Seerr search results.
-  Mobile Discover keeps Seerr search, Recent requests and detail actions.
-  [Diskovarr](docs/diskovarr.md) supplies optional personalised rows, similarity
-  and dismissal feedback. Genre exclusions also apply locally. The separate TV
-  Discover rows retain their server settings and order.
-  Targeted Jest, TypeScript and Biome checks passed. Verify login, SecureStore
-  restore, library sync, request/play actions and responsive layouts on devices.
+  Mobile Discover shows Seerr details with a 16:9 backdrop, status-aware
+  requests, season selection and Jellyfin playback. Official YouTube trailers
+  and [Diskovarr](docs/diskovarr.md) reasons and filtered similar titles appear
+  only when available. Existing dismissals still filter recommendations.
+  Library detail pages and the separate TV interface retain their layouts.
+  The redesign is untested. Device checks remain for login, SecureStore restore,
+  library sync, requests, playback, trailer handoff and responsive layouts.
 - Mobile Library opens the combined Movie and Series grid. The heart filters
   titles before shuffle. All, Movies and Series offer up to ten translated genre groups from visible libraries.
   Saved selections apply only where available. Grid and shuffle share one OR filter.
