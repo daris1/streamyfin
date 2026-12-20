@@ -24,12 +24,14 @@ test("removes one genre independently and resets all three filter sources", asyn
   expect(setGenres).toHaveBeenCalledWith(["action"]);
   expect(clearFilter).not.toHaveBeenCalled();
   expect(clearFavorites).not.toHaveBeenCalled();
-  fireEvent.press(screen.getByText("library.filters.reset_filters"));
+  const reset = { name: "library.filters.reset_filters" };
+  expect(screen.queryByText(reset.name)).toBeNull();
+  fireEvent.press(screen.getByRole("button", reset));
   expect(setGenres).toHaveBeenLastCalledWith([]);
   expect(clearFilter).toHaveBeenCalledTimes(1);
   expect(clearFavorites).toHaveBeenCalledTimes(1);
   await rerender(
     <ActiveLibraryFilters {...props} genres={[]} favorites={false} />,
   );
-  expect(screen.queryByText("library.filters.reset_filters")).toBeNull();
+  expect(screen.queryByRole("button", reset)).toBeNull();
 });
