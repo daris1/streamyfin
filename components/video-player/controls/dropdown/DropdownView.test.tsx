@@ -117,6 +117,9 @@ test("dismisses on outside tap and applies speed only on selection", async () =>
   await render(<DropdownView setPlaybackSpeed={change} />);
   await open("speed");
   checked("1x");
+  expect(screen.getAllByRole("radio")).toHaveLength(5);
+  for (const rate of ["1.25x", "1.5x", "1.75x", "2x"])
+    expect(screen.getByText(rate)).toBeTruthy();
   await fireEvent.press(screen.getByLabelText("common.close"));
   expect(screen.queryByText("1x")).toBeNull();
   expect(change).not.toHaveBeenCalled();

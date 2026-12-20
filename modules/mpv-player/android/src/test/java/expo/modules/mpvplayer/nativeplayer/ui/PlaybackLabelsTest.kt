@@ -9,7 +9,7 @@ class PlaybackLabelsTest {
     @Test
     fun labelsEveryPresetWithoutTrailingZeros() {
         assertEquals(
-            listOf("0.25×", "0.5×", "0.75×", "1×", "1.25×", "1.5×", "1.75×", "2×"),
+            listOf("1×", "1.25×", "1.5×", "1.75×", "2×"),
             PlayerConstants.SPEED_PRESETS.map(::speedLabel),
         )
     }

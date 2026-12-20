@@ -9,6 +9,7 @@ import type { OrientationLock as OrientationLockType } from "expo-screen-orienta
 import type { TFunction } from "i18next";
 import { Platform } from "react-native";
 import type { Bitrate } from "@/constants/Playback";
+import { videoSpeed } from "@/constants/PlaybackSpeed";
 import type {
   NativePlayerConfig,
   NativePlayerStrings,
@@ -225,7 +226,7 @@ const resolveInitialPlaybackSpeed = (
   if (item.Id && settings.playbackSpeedPerMedia[item.Id] !== undefined) {
     speed = settings.playbackSpeedPerMedia[item.Id];
   }
-  return speed ?? 1.0;
+  return videoSpeed(speed);
 };
 
 const toFileUri = (path: string): string =>

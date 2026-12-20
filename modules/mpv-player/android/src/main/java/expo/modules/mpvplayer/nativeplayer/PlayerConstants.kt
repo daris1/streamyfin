@@ -5,7 +5,7 @@ object PlayerConstants {
     val SYNC_OFFSET_PRESETS = listOf(-5.0, -2.0, -1.0, -0.5, -0.25, 0.0, 0.25, 0.5, 1.0, 2.0, 5.0)
     val VOLUME_BOOST_PRESETS = listOf(100, 125, 150, 200)
     val SLEEP_TIMER_PRESET_MINUTES = listOf(15, 30, 45, 60, 90, 120)
-    val SPEED_PRESETS = listOf(0.25, 0.5, 0.75, 1.0, 1.25, 1.5, 1.75, 2.0)
+    val SPEED_PRESETS = listOf(1.0, 1.25, 1.5, 1.75, 2.0)
 
     const val AUTO_HIDE_DELAY_MS = 4000L
     /** A group Unpause closer to the decoder than this plays without seeking. Same value as iOS. */

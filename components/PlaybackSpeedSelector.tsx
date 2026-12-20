@@ -3,24 +3,15 @@ import type { BaseItemDto } from "@jellyfin/sdk/lib/generated-client";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Platform, View } from "react-native";
+import { VIDEO_SPEEDS } from "@/constants/PlaybackSpeed";
 import { useSettings } from "@/utils/atoms/settings";
 import { type OptionGroup, PlatformDropdown } from "./PlatformDropdown";
 import { PlaybackSpeedScope } from "./video-player/controls/utils/playback-speed-settings";
 
-export const PLAYBACK_SPEEDS = [
-  { label: "0.25x", value: 0.25 },
-  { label: "0.5x", value: 0.5 },
-  { label: "0.75x", value: 0.75 },
-  { label: "1x", value: 1.0 },
-  { label: "1.25x", value: 1.25 },
-  { label: "1.5x", value: 1.5 },
-  { label: "1.75x", value: 1.75 },
-  { label: "2x", value: 2.0 },
-  { label: "2.25x", value: 2.25 },
-  { label: "2.5x", value: 2.5 },
-  { label: "2.75x", value: 2.75 },
-  { label: "3x", value: 3.0 },
-];
+export const PLAYBACK_SPEEDS = VIDEO_SPEEDS.map((value) => ({
+  label: `${value}x`,
+  value,
+}));
 
 interface Props extends React.ComponentProps<typeof View> {
   onChange: (value: number, scope: PlaybackSpeedScope) => void;

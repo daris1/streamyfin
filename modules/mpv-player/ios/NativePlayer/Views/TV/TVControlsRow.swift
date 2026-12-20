@@ -370,7 +370,7 @@ struct TVControlsRow: View {
 
 	private var speedMenu: some View {
 		Menu {
-			ForEach([0.25, 0.5, 0.75, 1.0, 1.25, 1.5, 1.75, 2.0], id: \.self) { option in
+			ForEach([1.0, 1.25, 1.5, 1.75, 2.0], id: \.self) { option in
 				menuRow(
 					label: option == 1.0 ? "1×" : String(format: "%g×", option),
 					selected: abs(viewModel.speed - option) < 0.001

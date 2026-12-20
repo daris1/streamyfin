@@ -9,6 +9,9 @@ import { useGestureDetection } from "./hooks/useGestureDetection";
 import { useVolumeAndBrightness } from "./hooks/useVolumeAndBrightness";
 
 interface Props {
+  isZoomedToFill: boolean;
+  onZoomToggle?: () => void;
+  onDoubleTapSeek?: (seconds: number) => void;
   showControls: boolean;
   onToggleControls: () => void;
   onSkipForward: () => void;
@@ -31,6 +34,9 @@ const AnimatedPressable = Animated.createAnimatedComponent(Pressable);
 
 export const GestureOverlay = ({
   showControls,
+  isZoomedToFill,
+  onZoomToggle,
+  onDoubleTapSeek,
   onToggleControls,
   onSkipForward,
   onSkipBackward,
@@ -306,11 +312,30 @@ export const GestureOverlay = ({
     handleTouchEnd,
     handleTouchCancel,
   } = useGestureDetection({
-    onSwipeLeft: handleSkipBackward,
-    onSwipeRight: handleSkipForward,
-    onVerticalDragStart: handleVerticalDragStart,
-    onVerticalDragMove: handleVerticalDragMove,
-    onVerticalDragEnd: handleVerticalDragEnd,
+    onPinch:
+      settings.enablePinchToZoom && onZoomToggle
+        ? (fill) => {
+            if (fill !== isZoomedToFill) onZoomToggle();
+          }
+        : undefined,
+    onDoubleTap:
+      settings.enableDoubleTapToSeek && onDoubleTapSeek
+        ? (right) => {
+            const seconds = CONTROLS_CONSTANTS.DOUBLE_TAP_SECONDS;
+            lightHaptic();
+            onDoubleTapSeek(right ? seconds : -seconds);
+            showFeedback(
+              right ? "play-forward" : "play-back",
+              right ? `+${seconds}s` : `-${seconds}s`,
+              right ? "right" : "left",
+            );
+          }
+        : undefined,
+    onSwipeLeft: showControls ? undefined : handleSkipBackward,
+    onSwipeRight: showControls ? undefined : handleSkipForward,
+    onVerticalDragStart: showControls ? undefined : handleVerticalDragStart,
+    onVerticalDragMove: showControls ? undefined : handleVerticalDragMove,
+    onVerticalDragEnd: showControls ? undefined : handleVerticalDragEnd,
     onTap: onToggleControls,
     onLongPressStart: holdSpeedEnabled ? handleHoldSpeedStart : undefined,
     onLongPressEnd: holdSpeedEnabled ? handleHoldSpeedEnd : undefined,
@@ -324,47 +349,21 @@ export const GestureOverlay = ({
   return (
     <>
       {/* Gesture detection area */}
-      {showControls ? (
-        // Controls are visible, so this acts like the old tap overlay. Long
-        // press uses Pressable directly because the swipe and drag gestures
-        // are not active here
-        <AnimatedPressable
-          onPress={onToggleControls}
-          onLongPress={holdSpeedEnabled ? handleHoldSpeedStart : undefined}
-          onPressOut={holdSpeedEnabled ? handleHoldSpeedEnd : undefined}
-          delayLongPress={CONTROLS_CONSTANTS.HOLD_SPEED_DELAY}
-          style={{
-            position: "absolute",
-            width: windowWidth,
-            height: windowHeight,
-            backgroundColor: "black",
-            left: 0,
-            right: 0,
-            top: 0,
-            bottom: 0,
-            opacity: scrimOpacity,
-          }}
-        />
-      ) : (
-        <Pressable
-          onTouchStart={handleTouchStart}
-          onTouchMove={handleTouchMove}
-          onTouchEnd={handleTouchEnd}
-          // A cancelled touch (backgrounding, a system gesture) never
-          // delivers touchEnd, which would leave the hold engaged
-          onTouchCancel={handleTouchCancel}
-          style={{
-            position: "absolute",
-            width: windowWidth,
-            height: windowHeight,
-            backgroundColor: "transparent",
-            left: 0,
-            right: 0,
-            top: 0,
-            bottom: 0,
-          }}
-        />
-      )}
+      <AnimatedPressable
+        onTouchStart={handleTouchStart}
+        onTouchMove={handleTouchMove}
+        onTouchEnd={handleTouchEnd}
+        onTouchCancel={handleTouchCancel}
+        style={{
+          position: "absolute",
+          width: windowWidth,
+          height: windowHeight,
+          top: 0,
+          left: 0,
+          backgroundColor: showControls ? "black" : "transparent",
+          opacity: scrimOpacity,
+        }}
+      />
 
       {/* Feedback overlay */}
       {feedback.visible && (

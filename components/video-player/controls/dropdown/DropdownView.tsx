@@ -39,7 +39,7 @@ export const menuRowSize = {
   width: STRIDE * menus.length - GAP,
   height: BUTTON_SIZE,
 };
-const PANEL_WIDTH = { speed: 164, audio: 260, subtitles: 260, quality: 232 };
+const PANEL_WIDTH = { speed: 140, audio: 260, subtitles: 260, quality: 232 };
 const PANEL_HEIGHT = 300;
 const enter = FadeInDown.duration(150);
 const exit = FadeOutUp.duration(110);
@@ -158,7 +158,15 @@ const DropdownView = ({
       accessibilityRole='radio'
       accessibilityState={{ checked }}
       accessibilityLabel={label}
-      style={[styles.row, checked && styles.selected]}
+      style={[
+        styles.row,
+        active === "speed" && {
+          height: Math.min(44, (maxHeight - 14) / PLAYBACK_SPEEDS.length),
+          minHeight: 0,
+          paddingVertical: 0,
+        },
+        checked && styles.selected,
+      ]}
       onPress={() => {
         setActive(null);
         if (!checked) apply();
@@ -240,7 +248,9 @@ const DropdownView = ({
           ]}
         >
           <ScrollView contentContainerStyle={{ padding: 6 }}>
-            <Text style={styles.heading}>{labels[active]}</Text>
+            {active !== "speed" && (
+              <Text style={styles.heading}>{labels[active]}</Text>
+            )}
             {active === "speed" &&
               PLAYBACK_SPEEDS.map((speed) =>
                 choice(

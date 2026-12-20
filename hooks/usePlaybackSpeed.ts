@@ -1,5 +1,6 @@
 import type { BaseItemDto } from "@jellyfin/sdk/lib/generated-client";
 import { useMemo } from "react";
+import { videoSpeed } from "@/constants/PlaybackSpeed";
 import type { Settings } from "@/utils/atoms/settings";
 
 /**
@@ -30,7 +31,7 @@ const usePlaybackSpeed = (
       selectedPlaybackSpeed = settings.playbackSpeedPerMedia[item.Id];
     }
 
-    return selectedPlaybackSpeed;
+    return videoSpeed(selectedPlaybackSpeed);
   }, [
     item?.Id,
     item?.SeriesId,

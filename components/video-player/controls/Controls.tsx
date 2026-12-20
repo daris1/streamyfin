@@ -43,6 +43,7 @@ import {
   getAdjacentStartTicks,
   getDefaultPlaySettings,
 } from "@/utils/jellyfin/getDefaultPlaySettings";
+import { isLiveTvItem } from "@/utils/jellyfin/media/isLiveTvItem";
 import { getPlayingRunTimeTicks } from "@/utils/jellyfin/mediaSourceVersion";
 import { SEGMENT_SKIP_KEY, useSegments } from "@/utils/segments";
 import {
@@ -779,6 +780,18 @@ export const Controls: FC<Props> = ({
       ) : (
         <>
           <GestureOverlay
+            onZoomToggle={onZoomToggle}
+            isZoomedToFill={isZoomedToFill}
+            onDoubleTapSeek={
+              isLiveTvItem(item)
+                ? undefined
+                : (seconds) => {
+                    const target =
+                      progress.value +
+                      seconds * CONTROLS_CONSTANTS.PROGRESS_UNIT_MS;
+                    seek(Math.max(0, Math.min(maxMs || Infinity, target)));
+                  }
+            }
             showControls={showControls}
             onToggleControls={toggleControls}
             onSkipForward={handleSkipForward}
