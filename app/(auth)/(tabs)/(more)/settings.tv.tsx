@@ -34,6 +34,7 @@ import {
   TVSettingsToggle,
   useTVBelowTabBarContentTop,
 } from "@/components/tv";
+import { APP_LANGUAGES } from "@/constants/appLanguages";
 import { PERMISSION_ASKED_KEY } from "@/constants/Notifications";
 import {
   SAVED_SUBTITLES_CACHE_DIR,
@@ -48,7 +49,6 @@ import { useMediaPreferences } from "@/hooks/useMediaPreferences";
 import { useSafeAreaInsets } from "@/hooks/useSafeAreaInsets";
 import { useTVOptionModal } from "@/hooks/useTVOptionModal";
 import { useTVUserSwitchModal } from "@/hooks/useTVUserSwitchModal";
-import { APP_LANGUAGES } from "@/i18n";
 import { clearCache as clearAudioCache } from "@/providers/AudioStorage";
 import {
   apiAtom,

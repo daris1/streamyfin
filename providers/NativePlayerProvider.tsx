@@ -574,7 +574,7 @@ const NativePlayerProviderInner: React.FC<{
   }, []);
   // Counts the player's hand-offs: only the latest closes or resumes the player.
   const handOffCountRef = useRef(0);
-  const reportQueue = useRef(new NativePlaybackReportQueue()).current;
+  const [reportQueue] = useState(() => new NativePlaybackReportQueue());
   // Monotonic id per beginSession call: the config build awaits a PlaybackInfo
   // round trip, so overlapping play requests (double-fired next-episode, WS
   // Play mid-swap, fast taps) can interleave — only the newest may commit.

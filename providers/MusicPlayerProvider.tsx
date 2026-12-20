@@ -78,7 +78,6 @@ import {
   toPlaybackOrder,
 } from "@/utils/jellyfin/playbackModes";
 import { logAndCaptureError, writeInfoLog } from "@/utils/log";
-import { storage } from "@/utils/mmkv";
 import { nativeQueueEnded, playNative } from "@/utils/music/nativePlay";
 import {
   editNativeQueue,
@@ -86,17 +85,27 @@ import {
   nativeInsertIndexFor,
 } from "@/utils/music/nativeQueue";
 import { toTrackNormalizationGains } from "@/utils/music/normalization";
+import {
+  clearPersistedQueue,
+  loadProgress,
+  loadQueueFromStorage,
+  loadQueueOwner,
+  loadRepeatMode,
+  loadShuffleEnabled,
+  saveProgress,
+  saveQueueToStorage,
+  saveRepeatMode,
+  saveShuffleEnabled,
+} from "@/utils/music/persistence";
 import { isVideoSessionOpen } from "@/utils/videoSession";
 
 // Conditionally import TrackPlayer only on non-TV platforms
 // This prevents the native module from being loaded on TV where it doesn't exist
-const TrackPlayer = Platform.isTV
-  ? null
-  : require("react-native-track-player").default;
-
 const TrackPlayerModule = Platform.isTV
   ? null
   : require("react-native-track-player");
+
+const TrackPlayer = TrackPlayerModule?.default ?? null;
 
 // Extract types and enums from the module (only available on non-TV)
 const Capability = TrackPlayerModule?.Capability;
@@ -105,17 +114,6 @@ const TPEvent = TrackPlayerModule?.Event;
 const TPState = TrackPlayerModule?.State;
 type Track = NonNullable<typeof TrackPlayerModule>["Track"];
 type Progress = NonNullable<typeof TrackPlayerModule>["Progress"];
-
-// Storage keys
-const STORAGE_KEYS = {
-  QUEUE: "music_player_queue",
-  QUEUE_INDEX: "music_player_queue_index",
-  REPEAT_MODE: "music_player_repeat_mode",
-  SHUFFLE_ENABLED: "music_player_shuffle_enabled",
-  CURRENT_PROGRESS: "music_player_progress",
-  // Which account the persisted queue belongs to, as `serverId:userId`.
-  QUEUE_OWNER: "music_player_queue_owner",
-} as const;
 
 // A queue belongs to one account: same server, other user is a different queue.
 const sessionKeyFor = (
@@ -284,106 +282,6 @@ const TVMusicPlayerProvider: React.FC<MusicPlayerProviderProps> = ({
       {children}
     </MusicPlayerContext.Provider>
   );
-};
-
-// Persistence helpers
-const saveQueueToStorage = (
-  queue: BaseItemDto[],
-  queueIndex: number,
-  owner: string | null,
-) => {
-  try {
-    storage.set(STORAGE_KEYS.QUEUE, JSON.stringify(queue));
-    storage.set(STORAGE_KEYS.QUEUE_INDEX, queueIndex.toString());
-    if (owner) storage.set(STORAGE_KEYS.QUEUE_OWNER, owner);
-  } catch {
-    // Silently fail
-  }
-};
-
-const loadQueueFromStorage = (): {
-  queue: BaseItemDto[];
-  queueIndex: number;
-} | null => {
-  try {
-    const queueJson = storage.getString(STORAGE_KEYS.QUEUE);
-    const indexStr = storage.getString(STORAGE_KEYS.QUEUE_INDEX);
-
-    if (queueJson && indexStr) {
-      const queue = JSON.parse(queueJson) as BaseItemDto[];
-      const queueIndex = parseInt(indexStr, 10);
-      if (queue.length > 0 && queueIndex >= 0 && queueIndex < queue.length) {
-        return { queue, queueIndex };
-      }
-    }
-  } catch {
-    // Silently fail
-  }
-  return null;
-};
-
-const clearPersistedQueue = () => {
-  // Per key: one failing removal must not leave the others behind.
-  for (const key of [
-    STORAGE_KEYS.QUEUE,
-    STORAGE_KEYS.QUEUE_INDEX,
-    STORAGE_KEYS.CURRENT_PROGRESS,
-    STORAGE_KEYS.QUEUE_OWNER,
-  ]) {
-    try {
-      storage.remove(key);
-    } catch {
-      // Silently fail
-    }
-  }
-};
-
-const loadQueueOwner = (): string | null => {
-  try {
-    return storage.getString(STORAGE_KEYS.QUEUE_OWNER) ?? null;
-  } catch {
-    return null;
-  }
-};
-
-const loadRepeatMode = (): RepeatMode => {
-  try {
-    const mode = storage.getString(STORAGE_KEYS.REPEAT_MODE);
-    if (mode === "off" || mode === "all" || mode === "one") {
-      return mode;
-    }
-  } catch {
-    // Silently fail
-  }
-  return "off";
-};
-
-const loadShuffleEnabled = (): boolean => {
-  try {
-    return storage.getBoolean(STORAGE_KEYS.SHUFFLE_ENABLED) ?? false;
-  } catch {
-    return false;
-  }
-};
-
-const saveProgress = (progress: number) => {
-  try {
-    storage.set(STORAGE_KEYS.CURRENT_PROGRESS, progress.toString());
-  } catch {
-    // Silently fail
-  }
-};
-
-const loadProgress = (): number => {
-  try {
-    const progressStr = storage.getString(STORAGE_KEYS.CURRENT_PROGRESS);
-    if (progressStr) {
-      return parseFloat(progressStr);
-    }
-  } catch {
-    // Silently fail
-  }
-  return 0;
 };
 
 // Shuffle array using Fisher-Yates
@@ -682,24 +580,14 @@ const MobileMusicPlayerProvider: React.FC<MusicPlayerProviderProps> = ({
   // before then stops there instead of adding its tracks to what replaced it.
   const queueGenerationRef = useRef(0);
 
-  const [state, setState] = useState<MusicPlayerState>({
-    currentTrack: null,
+  const [state, setState] = useState<MusicPlayerState>(() => ({
+    ...defaultState,
     queue: [],
     originalQueue: [],
-    queueIndex: 0,
-    isPlaying: false,
-    isLoading: false,
-    loadingTrackId: null,
-    progress: 0,
-    duration: 0,
-    streamUrl: null,
-    playSessionId: null,
+    trackMediaInfoMap: {},
     repeatMode: loadRepeatMode(),
     shuffleEnabled: loadShuffleEnabled(),
-    mediaSource: null,
-    isTranscoding: false,
-    trackMediaInfoMap: {},
-  });
+  }));
 
   useEffect(() => {
     progressRef.current = state.progress;
@@ -2896,14 +2784,14 @@ const MobileMusicPlayerProvider: React.FC<MusicPlayerProviderProps> = ({
 
   // Modes
   const setRepeatMode = useCallback((mode: RepeatMode) => {
-    storage.set(STORAGE_KEYS.REPEAT_MODE, mode);
+    saveRepeatMode(mode);
     setState((prev) => ({ ...prev, repeatMode: mode }));
   }, []);
 
   const toggleShuffle = useCallback(() => {
     setState((prev) => {
       const newShuffleEnabled = !prev.shuffleEnabled;
-      storage.set(STORAGE_KEYS.SHUFFLE_ENABLED, newShuffleEnabled);
+      saveShuffleEnabled(newShuffleEnabled);
       return applyShuffle(prev, newShuffleEnabled);
     });
   }, []);
@@ -2930,7 +2818,7 @@ const MobileMusicPlayerProvider: React.FC<MusicPlayerProviderProps> = ({
         }
         setState((prev) => {
           if (prev.shuffleEnabled === change.shuffleEnabled) return prev;
-          storage.set(STORAGE_KEYS.SHUFFLE_ENABLED, change.shuffleEnabled);
+          saveShuffleEnabled(change.shuffleEnabled);
           return applyShuffle(prev, change.shuffleEnabled);
         });
       }),

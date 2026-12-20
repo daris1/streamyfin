@@ -1,7 +1,8 @@
 import { readdirSync, readFileSync } from "node:fs";
 import path from "node:path";
 // i18n starts in the stored app language, which it reads from storage.
-import i18n, { APP_LANGUAGES } from "./i18n";
+import { APP_LANGUAGES } from "./constants/appLanguages";
+import i18n from "./i18n";
 
 type Catalogue = Record<string, unknown>;
 

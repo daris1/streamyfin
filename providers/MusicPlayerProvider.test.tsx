@@ -3364,6 +3364,21 @@ describe("MusicPlayerProvider and the native queue", () => {
 });
 
 describe("MusicPlayerProvider repeat and shuffle", () => {
+  test("mode changes do not reread startup preferences", async () => {
+    await startPlaying();
+    const strings = jest.spyOn(storage, "getString");
+    const flags = jest.spyOn(storage, "getBoolean");
+    try {
+      await receive("SetRepeatMode", { RepeatMode: "RepeatOne" });
+      expect(screen.getByText("one sorted")).toBeTruthy();
+      expect(strings).not.toHaveBeenCalledWith("music_player_repeat_mode");
+      expect(flags).not.toHaveBeenCalledWith("music_player_shuffle_enabled");
+    } finally {
+      strings.mockRestore();
+      flags.mockRestore();
+    }
+  });
+
   test("the playback start report carries the saved modes", async () => {
     storage.set("music_player_repeat_mode", "all");
     storage.set("music_player_shuffle_enabled", true);

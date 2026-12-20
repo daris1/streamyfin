@@ -92,7 +92,7 @@ jest.mock("@/hooks/useTVUserSwitchModal", () => ({
     showUserSwitchModal: mockShowUserSwitchModal,
   }),
 }));
-jest.mock("@/i18n", () => ({ APP_LANGUAGES: [] }));
+jest.mock("@/constants/appLanguages", () => ({ APP_LANGUAGES: [] }));
 jest.mock("@/utils/secureCredentials", () => ({
   getPreviousServers: () => mockServers,
 }));
