@@ -1,7 +1,7 @@
 import { Ionicons } from "@expo/vector-icons";
 import { useTranslation } from "react-i18next";
-import { ScrollView, TouchableOpacity, View } from "react-native";
-import { Text } from "@/components/common/Text";
+import { TouchableOpacity, View } from "react-native";
+import { FilterChip } from "./FilterChip";
 
 interface Props {
   genres: string[];
@@ -39,28 +39,20 @@ export function ActiveLibraryFilters({
   if (!chips.length) return null;
 
   return (
-    <View className='flex-row items-center gap-2 px-4 pb-3'>
-      <ScrollView
-        horizontal
-        style={{ flexShrink: 1, flexGrow: 1 }}
-        contentContainerStyle={{ alignItems: "center", paddingVertical: 2 }}
-        showsHorizontalScrollIndicator={false}
-      >
+    <View className='flex-row items-center px-[15px] pb-3'>
+      <View className='flex-1 flex-row flex-wrap gap-y-1'>
         {chips.map(({ key, label, remove }) => (
-          <TouchableOpacity
+          <FilterChip
             key={key}
-            accessibilityRole='button'
+            className='mr-1'
+            active
+            label={label}
+            icon='close'
             accessibilityLabel={t("library.filters.remove_filter", { label })}
-            className='mr-2 min-h-[48px] flex-row items-center justify-center gap-2 rounded-full bg-purple-900/40 px-5 py-3'
             onPress={remove}
-          >
-            <Text className='text-sm text-white' numberOfLines={1}>
-              {label}
-            </Text>
-            <Ionicons name='close' size={16} color='white' />
-          </TouchableOpacity>
+          />
         ))}
-      </ScrollView>
+      </View>
       <TouchableOpacity
         accessibilityRole='button'
         accessibilityLabel={t("library.filters.reset_filters")}

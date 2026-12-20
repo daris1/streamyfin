@@ -12,7 +12,7 @@
   titles before shuffle. All, Movies and Series offer up to ten translated genre groups from visible libraries.
   Saved selections apply only where available. Grid and shuffle share one OR filter.
   Seven video sorts default to Name. Tap a group or optional filter again to clear it.
-  Rounded chips remove individual filters. The purple reset icon on the right
+  Active filters reuse the toolbar chips with a close icon and wrap onto new lines. The purple reset icon on the right
   clears genres, Filter by and the heart,
   preserving the current view, sort field and direction.
   Hidden video views are filtered from the combined grid and shuffle.
@@ -49,5 +49,5 @@
   Compare against upstream base `985dd5aa` under matching conditions.
 - Before the next APK build, run the skipped CI checks including
   `components/filters/ActiveLibraryFilters.test.tsx`. On a narrow phone, check
-  that “Family & Animation” and other chips scroll without clipping, labels
+  that “Family & Animation” and other chips wrap without clipping, labels
   and close icons align, and individual removal and icon-only reset work.
