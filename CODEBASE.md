@@ -1,0 +1,17 @@
+# Streamyfin fork
+
+Expo 58, React Native TV 0.88, TypeScript and Bun. One app for Android, iOS and TV.
+
+| Task | Start here |
+| --- | --- |
+| Startup, routing | `index.ts` registers audio, `app/_layout.tsx` wires providers, Query cache and navigation. Routes under `app/(auth)/(tabs)`. Use `hooks/useAppRouter.ts` for offline navigation. |
+| UI | `components/`, `hooks/`, `constants/`. Check TV counterparts and explicit `Platform.isTV` branches. Server images use `components/common/ServerImage`. |
+| Server and state | `providers/JellyfinProvider.tsx`, `utils/jellyfin/`, `utils/atoms/settings.ts`, `utils/mmkv.ts`. Seerr lives in `utils/seerr/`. |
+| Video and casting | `providers/NativePlayerProvider.tsx`, `app/(auth)/player/`, `utils/directPlayer/`, `utils/cast/`, `utils/syncplay/`. Native engines in `modules/mpv-player` and `modules/exoplayer-player`. |
+| Music and books | `providers/{Music,Audiobook}PlayerProvider.tsx`, `utils/music/{persistence,nativeQueue}.ts`, `services/PlaybackService.ts`. |
+| Language | `i18n.ts` loads catalogues on demand. Settings use `constants/appLanguages.ts`. Edit `translations/en.json`. |
+| Native config | `app.json`, `app.config.ts`, `plugins/`, `react-native.config.js`, `modules/*/expo-module.config.json`, `packages/` and `patches/`. Native projects are generated. |
+| Checks | Adjacent Jest tests, `test-utils/`, `e2e/`, `workflows.test.ts`. Use `bun run test:unit <path>` with installed dependencies. |
+| CI | `.github/workflows/` contains `linting.yml`, `native-tests.yml`, `perf.yml`, `build-apps.yml` → `android-arm64.yml` and `release.yml` (EAS and GitHub draft). |
+
+See [CLAUDE.md](CLAUDE.md) for the provider order, conventions and platform pitfalls.
