@@ -5,8 +5,10 @@ import { Platform, type ViewProps } from "react-native";
 // native press handling the responder claim below is written for.
 import { LegacyPressable as Pressable } from "react-native-gesture-handler";
 import { useHaptic } from "@/hooks/useHaptic";
+import { Text } from "./common/Text";
 
 interface Props extends ViewProps {
+  label?: string;
   onPress?: () => void;
   background?: boolean;
   size?: "default" | "large";
@@ -28,6 +30,7 @@ const LARGE_HIT_SLOP = 10;
  * Material Symbols now and no caller was left using it.
  */
 export const RoundButton: React.FC<PropsWithChildren<Props>> = ({
+  label,
   background = true,
   onPress,
   children,
@@ -53,6 +56,29 @@ export const RoundButton: React.FC<PropsWithChildren<Props>> = ({
   // TouchableItemRouter around an episode card) would also fire. Claiming the
   // responder restores the "innermost touchable wins" behavior.
   const claimResponder = () => true;
+
+  if (label) {
+    return (
+      <Pressable
+        accessibilityRole='button'
+        accessibilityLabel={label}
+        accessibilityState={viewProps.accessibilityState}
+        disabled={viewProps.accessibilityState?.disabled}
+        onPress={handlePress}
+        onStartShouldSetResponder={claimResponder}
+        className='items-center justify-center py-2'
+      >
+        {children}
+        <Text
+          className='text-xs text-center mt-1'
+          numberOfLines={1}
+          adjustsFontSizeToFit
+        >
+          {label}
+        </Text>
+      </Pressable>
+    );
+  }
 
   // Neither iOS nor Android draws a backdrop, so the button is just a sized box
   // around the glyph. The blur fallback below covers any other platform.

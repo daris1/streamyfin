@@ -7,15 +7,21 @@ import { Colors } from "@/constants/Colors";
 import { useFavorite } from "@/hooks/useFavorite";
 
 interface Props extends ViewProps {
+  label?: string;
   item: BaseItemDto;
 }
 
-export const AddToFavorites: FC<Props> = ({ item, ...props }) => {
+export const AddToFavorites: FC<Props> = ({ item, label, ...props }) => {
   const { isFavorite, toggleFavorite } = useFavorite(item);
 
   return (
     <View {...props}>
-      <RoundButton size='large' onPress={toggleFavorite}>
+      <RoundButton
+        label={label}
+        accessibilityState={{ selected: isFavorite }}
+        size='large'
+        onPress={toggleFavorite}
+      >
         <HeaderIcon
           name={isFavorite ? "favorited" : "favorite"}
           tintColor={isFavorite ? Colors.primary : "white"}

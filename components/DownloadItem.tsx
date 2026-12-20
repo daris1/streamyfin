@@ -110,6 +110,7 @@ interface DownloadProps extends ViewProps {
   DownloadedIconComponent: () => React.ReactElement;
   title?: string;
   subtitle?: string;
+  label?: string;
   size?: "default" | "large";
 }
 
@@ -117,6 +118,7 @@ export const DownloadItems: React.FC<DownloadProps> = ({
   items,
   MissingDownloadIconComponent,
   DownloadedIconComponent,
+  label,
   title = "Download",
   subtitle = "",
   size = "default",
@@ -460,7 +462,7 @@ export const DownloadItems: React.FC<DownloadProps> = ({
 
   return (
     <View {...props}>
-      <RoundButton size={size} onPress={onButtonPress}>
+      <RoundButton label={label} size={size} onPress={onButtonPress}>
         {renderButtonContent()}
       </RoundButton>
       <BottomSheetModal
@@ -595,13 +597,15 @@ export const DownloadItems: React.FC<DownloadProps> = ({
 };
 
 export const DownloadSingleItem: React.FC<{
+  label?: string;
   size?: "default" | "large";
   item: BaseItemDto;
-}> = ({ item, size = "default" }) => {
+}> = ({ item, label, size = "default" }) => {
   if (Platform.isTV) return;
 
   return (
     <DownloadItems
+      label={label}
       size={size}
       title={
         item.Type === "Episode"

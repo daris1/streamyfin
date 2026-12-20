@@ -13,6 +13,7 @@ import { ItemImage } from "@/components/common/ItemImage";
 import { Image } from "@/components/common/ServerImage";
 import { DownloadSingleItem } from "@/components/DownloadItem";
 import { ItemCollections } from "@/components/ItemCollections";
+import { DetailActions } from "@/components/item/DetailActions";
 import { ItemCredits } from "@/components/item/ItemCredits";
 import { ItemPeopleSections } from "@/components/item/ItemPeopleSections";
 import { UnplayableNotice } from "@/components/item/UnplayableNotice";
@@ -178,9 +179,11 @@ const ItemContentMobile: React.FC<ItemContentProps> = ({
         headerRight: () =>
           item && (
             <HeaderButtonGroup>
-              {item.Type !== "Program" && !hasNoSource(item) && (
-                <DownloadSingleItem item={itemWithSources} size='large' />
-              )}
+              {item.Type !== "Program" &&
+                item.Type !== "Movie" &&
+                !hasNoSource(item) && (
+                  <DownloadSingleItem item={itemWithSources} size='large' />
+                )}
               <OutputButton offline={isOffline} />
               {item.Type !== "Program" && (
                 <>
@@ -193,19 +196,22 @@ const ItemContentMobile: React.FC<ItemContentProps> = ({
                     !settings.hideRemoteSessionButton && (
                       <PlayInRemoteSessionButton item={item} size='large' />
                     )}
-
-                  {/* Until the selected version's own state is in, the
+                  {item.Type !== "Movie" && (
+                    <>
+                      {/* Until the selected version's own state is in, the
                       toggle would mark the primary version instead. */}
-                  <PlayedStatus
-                    items={[versionItem ?? item]}
-                    size='large'
-                    pointerEvents={isVersionPending ? "none" : "auto"}
-                  />
-                  <AddToFavorites item={item} />
-                  {settings.streamyStatsServerUrl &&
-                    !settings.hideWatchlistsTab && (
-                      <AddToWatchlist item={item} />
-                    )}
+                      <PlayedStatus
+                        items={[versionItem ?? item]}
+                        size='large'
+                        pointerEvents={isVersionPending ? "none" : "auto"}
+                      />
+                      <AddToFavorites item={item} />
+                      {settings.streamyStatsServerUrl &&
+                        !settings.hideWatchlistsTab && (
+                          <AddToWatchlist item={item} />
+                        )}
+                    </>
+                  )}
                 </>
               )}
             </HeaderButtonGroup>
@@ -318,6 +324,14 @@ const ItemContentMobile: React.FC<ItemContentProps> = ({
             ) : (
               <UnplayableNotice item={item} className='mb-2' />
             )}
+            {item.Type === "Movie" && (
+              <DetailActions
+                item={item}
+                download={hasNoSource(item) ? null : itemWithSources}
+                version={versionItem}
+                pending={isVersionPending}
+              />
+            )}
           </View>
           {item.Type === "Episode" && (
             <SeasonEpisodesCarousel item={item} loading={loading} />
@@ -329,6 +343,13 @@ const ItemContentMobile: React.FC<ItemContentProps> = ({
               <ItemTechnicalDetails source={selectedOptions.mediaSource} />
             )}
 
+          {item.Type === "Movie" &&
+            settings.streamyStatsServerUrl &&
+            !settings.hideWatchlistsTab && (
+              <View className='self-end px-4 mb-4'>
+                <AddToWatchlist item={item} />
+              </View>
+            )}
           <OverviewText text={item.Overview} className='px-4 mb-4' />
 
           <ItemCredits people={item.People} className='px-4 mb-4' />
@@ -343,7 +364,9 @@ const ItemContentMobile: React.FC<ItemContentProps> = ({
 
               {!isOffline && <ItemCollections itemId={item.Id} />}
 
-              {!isOffline && <SimilarItems item={item} />}
+              {item.Type !== "Movie" && !isOffline && (
+                <SimilarItems item={item} />
+              )}
             </>
           )}
         </View>

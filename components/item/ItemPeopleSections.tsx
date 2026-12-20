@@ -33,12 +33,17 @@ export const ItemPeopleSections: React.FC<Props> = ({ item, ...props }) => {
 
   const enabled = readyFor === (item.Id ?? "");
 
+  const movie = item.Type === "Movie";
+  const embedded = movie ? item.People : undefined;
   const { data, isLoading } = useItemPeopleQuery(
     item.Id,
-    enabled && !isOffline,
+    enabled && !isOffline && !embedded,
   );
 
-  const people = useMemo(() => (Array.isArray(data) ? data : []), [data]);
+  const people = useMemo(
+    () => embedded ?? (Array.isArray(data) ? data : []),
+    [embedded, data],
+  );
 
   const itemWithPeople = useMemo(() => {
     return { ...item, People: people } as BaseItemDto;
@@ -68,15 +73,17 @@ export const ItemPeopleSections: React.FC<Props> = ({ item, ...props }) => {
     [item],
   );
 
-  if (isOffline || !enabled) return null;
+  if (isOffline || !enabled || (movie && !topActors.length)) return null;
 
   return (
     <View {...props}>
-      <CastAndCrew
-        item={itemWithPeople}
-        loading={isLoading}
-        className={topActors.length > 0 ? "mb-2" : undefined}
-      />
+      {!movie && (
+        <CastAndCrew
+          item={itemWithPeople}
+          loading={isLoading}
+          className={topActors.length > 0 ? "mb-2" : undefined}
+        />
+      )}
       {topActors.map((person, idx) =>
         renderActorSection(person, idx, topActors.length),
       )}

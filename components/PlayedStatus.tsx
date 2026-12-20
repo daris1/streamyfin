@@ -8,11 +8,12 @@ import { HeaderIcon } from "./common/HeaderIcon";
 import { RoundButton } from "./RoundButton";
 
 interface Props extends ViewProps {
+  label?: string;
   items: BaseItemDto[];
   size?: "default" | "large";
 }
 
-export const PlayedStatus: React.FC<Props> = ({ items, ...props }) => {
+export const PlayedStatus: React.FC<Props> = ({ items, label, ...props }) => {
   const allPlayed = items.every((item) => item.UserData?.Played);
   const toggle = useMarkAsPlayed(items);
 
@@ -22,7 +23,15 @@ export const PlayedStatus: React.FC<Props> = ({ items, ...props }) => {
 
   return (
     <View {...props}>
-      <RoundButton onPress={handlePress} size={props.size}>
+      <RoundButton
+        label={label}
+        accessibilityState={{
+          selected: allPlayed,
+          disabled: props.pointerEvents === "none",
+        }}
+        onPress={handlePress}
+        size={props.size}
+      >
         <HeaderIcon
           name={allPlayed ? "played" : "unplayed"}
           tintColor={allPlayed ? Colors.primary : "white"}

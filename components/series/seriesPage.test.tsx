@@ -59,7 +59,20 @@ jest.mock("@/components/series/SeasonPicker", () => ({
   SeasonPicker: () => null,
   seasonIndexAtom: jest.requireActual("jotai").atom({}),
 }));
-jest.mock("@/components/SimilarItems", () => ({ SimilarItems: () => null }));
+jest.mock("@/components/item/ItemCredits", () => ({ ItemCredits: () => null }));
+jest.mock("@/components/PlayedStatus", () => {
+  const { Text: MockText } = jest.requireActual("react-native");
+  return {
+    PlayedStatus: ({ items }: { items: BaseItemDto[] }) => (
+      <MockText>Watched {items[0]?.Id}</MockText>
+    ),
+  };
+});
+jest.mock("@/components/SimilarItems", () => ({
+  SimilarItems: () => {
+    throw new Error("Unexpected similar items request");
+  },
+}));
 jest.mock("@/components/series/TVSeriesPage", () => ({
   TVSeriesPage: () => null,
 }));
@@ -89,6 +102,7 @@ describe("series page", () => {
     await renderPage({ Id: "series-1", Name: "A Show", Type: "Series" });
 
     expect(await screen.findByText("A Show")).toBeTruthy();
+    expect(screen.getByText("Watched series-1")).toBeTruthy();
     expect(screen.getByTestId("header")).toBeTruthy();
   });
 

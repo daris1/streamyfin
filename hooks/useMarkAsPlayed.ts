@@ -65,6 +65,14 @@ export const useMarkAsPlayed = (items: BaseItemDto[]) => {
           }
         }
       } finally {
+        for (const item of items) {
+          if (item.Type === "Series" && item.Id) {
+            queryClient.invalidateQueries({ queryKey: ["series", item.Id] });
+            queryClient.invalidateQueries({
+              queryKey: ["AllEpisodes", item.Id],
+            });
+          }
+        }
         await invalidatePlaybackProgressCache();
         for (const itemId of itemIds) {
           queryClient.invalidateQueries({ queryKey: ["item", itemId] });

@@ -7,18 +7,16 @@ import { Platform, useWindowDimensions, View } from "react-native";
 import { AddToFavorites } from "@/components/AddToFavorites";
 import { OutputButton } from "@/components/cast/OutputButton";
 import {
-  SingleItemDownloadedIcon,
-  SingleItemDownloadIcon,
-} from "@/components/common/DownloadIcons";
-import {
   HeaderButton,
   HeaderButtonGroup,
 } from "@/components/common/HeaderButton";
 import { HeaderIcon } from "@/components/common/HeaderIcon";
 import { Image } from "@/components/common/ServerImage";
-import { DownloadItems } from "@/components/DownloadItem";
+import { Text } from "@/components/common/Text";
+import { DetailActions } from "@/components/item/DetailActions";
+import { ItemCredits } from "@/components/item/ItemCredits";
 import { ParallaxScrollView } from "@/components/ParallaxPage";
-import { SimilarItems } from "@/components/SimilarItems";
+
 import { NextUp } from "@/components/series/NextUp";
 import {
   SeasonPicker,
@@ -135,51 +133,21 @@ const page: React.FC = () => {
   }, [allEpisodes, requestedSeasonIndex]);
 
   useEffect(() => {
-    // The TV page has its own Shuffle button, with a choice of season.
-    // startShuffle is covered by hooks/useLibraryPlayQueue.test.tsx.
-    // Counted the way the queue is built: a series of placeholders for
-    // missing episodes has nothing to shuffle, and one episode is no shuffle.
-    const shuffleButton =
-      !Platform.isTV &&
-      allEpisodes &&
-      playableQueueItems(allEpisodes).length > 1 ? (
-        <HeaderButton
-          onPress={() => startShuffle(allEpisodes, { isOffline })}
-          accessibilityRole='button'
-          accessibilityLabel={t("player.shuffle")}
-        >
-          <HeaderIcon name='shuffle' />
-        </HeaderButton>
-      ) : null;
-
-    // The other header buttons need the server; shuffling downloads does not.
-    if (isOffline) {
-      navigation.setOptions({
-        headerRight: () => shuffleButton,
-      });
-      return;
-    }
-
     navigation.setOptions({
       headerRight: () =>
-        !isLoading && item && allEpisodes && allEpisodes.length > 0 ? (
+        isOffline ? null : (
           <HeaderButtonGroup>
-            {!Platform.isTV && (
-              <DownloadItems
-                size='large'
-                title={t("item_card.download.download_series")}
-                items={allEpisodes}
-                MissingDownloadIconComponent={SingleItemDownloadIcon}
-                DownloadedIconComponent={SingleItemDownloadedIcon}
-              />
+            {Platform.isTV ? (
+              !isLoading && item && allEpisodes?.length ? (
+                <AddToFavorites item={item} />
+              ) : null
+            ) : (
+              <OutputButton offline={isOffline} />
             )}
-            {shuffleButton}
-            <AddToFavorites item={item} />
-            {!Platform.isTV && <OutputButton offline={isOffline} />}
           </HeaderButtonGroup>
-        ) : null,
+        ),
     });
-  }, [allEpisodes, isLoading, item, isOffline, startShuffle]);
+  }, [navigation, allEpisodes, isLoading, item, isOffline]);
 
   if (!item) return null;
 
@@ -196,6 +164,19 @@ const page: React.FC = () => {
       </OfflineModeProvider>
     );
   }
+
+  // Counted the way the queue is built: a series of placeholders for
+  // missing episodes has nothing to shuffle, and one episode is no shuffle.
+  const shuffleButton =
+    allEpisodes && playableQueueItems(allEpisodes).length > 1 ? (
+      <HeaderButton
+        onPress={() => startShuffle(allEpisodes, { isOffline })}
+        accessibilityRole='button'
+        accessibilityLabel={t("player.shuffle")}
+      >
+        <HeaderIcon name='shuffle' />
+      </HeaderButton>
+    ) : null;
 
   return (
     <OfflineModeProvider isOffline={isOffline}>
@@ -238,16 +219,25 @@ const page: React.FC = () => {
         }
       >
         <View className='flex flex-col pt-4'>
-          <SeriesHeader item={item} />
+          <SeriesHeader item={item}>{shuffleButton}</SeriesHeader>
           {!isOffline && (
             <View className='mb-4'>
               <NextUp seriesId={seriesId} />
             </View>
           )}
+          {!isOffline && !isLoading && (
+            <DetailActions
+              item={item}
+              download={allEpisodes?.length ? allEpisodes : null}
+            />
+          )}
+          <View className='px-4 mb-4'>
+            <Text>{item.Overview}</Text>
+            <ItemCredits people={item.People} className='mt-4' />
+          </View>
           {allEpisodes !== undefined && (
             <SeasonPicker item={item} initialSeasonIndex={initialSeasonIndex} />
           )}
-          {!isOffline && <SimilarItems item={item} className='mt-4' />}
         </View>
       </ParallaxScrollView>
     </OfflineModeProvider>

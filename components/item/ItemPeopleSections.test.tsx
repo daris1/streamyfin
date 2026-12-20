@@ -72,6 +72,20 @@ describe("ItemPeopleSections", () => {
   });
   afterEach(() => jest.useRealTimers());
 
+  test("movies keep actor recommendations without a cast row or redundant request", async () => {
+    await render(
+      <ItemPeopleSections
+        item={{ ...item, Type: "Movie", People: mockPeopleByItem["movie-1"] }}
+      />,
+    );
+    await act(async () => {
+      jest.runAllTimers();
+    });
+    expect(mockRequested).toBe(false);
+    expect(screen.queryByText("Ada Actor")).toBeNull();
+    expect(screen.getByText("More with Ada Actor")).toBeTruthy();
+  });
+
   // The request waits for the JS thread to be idle, so it does not compete
   // with the rest of the item page while it mounts.
   test("shows the cast once the JS thread is idle", async () => {

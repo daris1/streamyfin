@@ -2,15 +2,16 @@ import type { BaseItemDto } from "@jellyfin/sdk/lib/generated-client";
 import { useMemo } from "react";
 import { View } from "react-native";
 import { Text } from "../common/Text";
-import { ItemCredits } from "../item/ItemCredits";
+
 import { Ratings } from "../Ratings";
 import { ItemActions } from "./SeriesActions";
 
 interface Props {
+  children?: React.ReactNode;
   item: BaseItemDto;
 }
 
-export const SeriesHeader = ({ item }: Props) => {
+export const SeriesHeader = ({ item, children }: Props) => {
   const startYear = useMemo(() => {
     if (item?.StartDate) {
       return new Date(item.StartDate)
@@ -70,10 +71,9 @@ export const SeriesHeader = ({ item }: Props) => {
           them pulled the badge row up towards the year. */}
       <View className='flex flex-row items-start justify-between mb-2'>
         <Ratings item={item} className='flex-1 mr-2' />
+        {children}
         <ItemActions item={item} />
       </View>
-      <Text>{item?.Overview}</Text>
-      <ItemCredits people={item.People} className='mt-4' />
     </View>
   );
 };
