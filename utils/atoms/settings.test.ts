@@ -1104,7 +1104,7 @@ it("enforces disabled features even with old preferences and plugin overrides", 
     });
     store.set(pluginSettingsAtom, {
       sentryEnabled: { locked: true, value: true },
-    });
+    } as unknown as PluginLockableSettings);
     expect(store.get(effectiveSettingsAtom)).toMatchObject({
       sentryEnabled: false,
       disableHapticFeedback: true,

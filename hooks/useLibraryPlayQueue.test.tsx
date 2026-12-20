@@ -291,3 +291,21 @@ test("shuffle expands a favorite series without requiring favorite episodes", as
   expect(episodes.has("filters")).toBe(false);
   expect(store.get(shuffleQueueAtom)?.items[0].Id).toBe("episode");
 });
+
+test("shuffle never expands a series from a hidden library", async () => {
+  const { wrapper, store } = setup([
+    { Id: "show", Type: "Series" },
+    { ...movie("visible"), Type: "Movie" },
+  ]);
+  const { result } = await renderHook(
+    () =>
+      useLibraryPlayQueue({
+        ...horrorMovies,
+        videoView: "all",
+        hiddenVideoIds: new Set(["show"]),
+      }),
+    { wrapper },
+  );
+  await act(() => result.current.shuffle());
+  expect(store.get(shuffleQueueAtom)?.items[0].Id).toBe("visible");
+});

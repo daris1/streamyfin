@@ -82,6 +82,7 @@ import {
   yearFilterAtom,
   yearPreferenceAtom,
 } from "@/utils/atoms/filters";
+import { useSettings } from "@/utils/atoms/settings";
 import { alphabetJumpParams } from "@/utils/jellyfin/alphabetJump";
 import { describeValueShape, isJellyfinId } from "@/utils/jellyfin/itemId";
 import { withSelectedLanguages } from "@/utils/jellyfin/languageFilters";
@@ -90,11 +91,13 @@ import { supportsNameBounds } from "@/utils/jellyfin/serverVersion";
 import {
   buildLibraryItemsQuery,
   fetchVideoGenres,
+  hiddenVideoIds,
   isQueueableLibrary,
   type LibraryItemsFilter,
   libraryLanguageOptions,
   VIDEO_VIEWS,
   type VideoView,
+  visibleVideos,
 } from "@/utils/library/libraryItemsQuery";
 import {
   getLibraryTabFilters,
@@ -128,6 +131,18 @@ export const LibraryPage = ({ combined = false }: { combined?: boolean }) => {
 
   const [api] = useAtom(apiAtom);
   const [user] = useAtom(userAtom);
+  const { settings } = useSettings();
+  const hidden = combined ? settings.hiddenLibraries : undefined;
+  const exclusions = useQuery({
+    queryKey: ["hidden-video-ids", api?.basePath, user?.Id, hidden],
+    queryFn: () => hiddenVideoIds(api!, user!.Id!, hidden!),
+    enabled: !!api && !!user?.Id && !!hidden?.length,
+  });
+  const hiddenIds = useMemo(
+    () => (exclusions.data ? new Set(exclusions.data) : undefined),
+    [exclusions.data],
+  );
+  const resolvingHidden = !!hidden?.length && !hiddenIds;
   const { width: windowWidth } = useWindowDimensions();
 
   const [selectedGenres, setSelectedGenres] = useAtom(genreFilterAtom);
@@ -545,6 +560,7 @@ export const LibraryPage = ({ combined = false }: { combined?: boolean }) => {
       ownFilters && {
         userId: user?.Id,
         libraryId,
+        hiddenVideoIds: hiddenIds,
         videoView: combined ? view : undefined,
         favoritesOnly,
         collectionType: library?.CollectionType,
@@ -561,6 +577,7 @@ export const LibraryPage = ({ combined = false }: { combined?: boolean }) => {
       },
     [
       combined,
+      hiddenIds,
       view,
       favoritesOnly,
       user?.Id,
@@ -653,12 +670,37 @@ export const LibraryPage = ({ combined = false }: { combined?: boolean }) => {
     }) > 0;
   const isJumpLanding = jumpLetter !== null && isFirstFetch;
 
-  const flatData = useMemo(() => {
-    return (
-      (data?.pages.flatMap((p) => p?.Items).filter(Boolean) as BaseItemDto[]) ||
-      []
-    );
-  }, [data]);
+  const flatData = useMemo(
+    () =>
+      resolvingHidden
+        ? []
+        : visibleVideos(
+            data?.pages.flatMap((page) => page?.Items ?? []) ?? [],
+            hiddenIds,
+          ),
+    [data, resolvingHidden, hiddenIds],
+  );
+  // A page consisting entirely of hidden titles will not move the scroll edge.
+  const lastPage = data?.pages.at(-1)?.Items;
+  const skipHiddenPage =
+    !!hiddenIds?.size &&
+    !!lastPage?.length &&
+    !visibleVideos(lastPage, hiddenIds).length;
+  useEffect(() => {
+    if (
+      skipHiddenPage &&
+      hasNextPage &&
+      !pagination.isFetching &&
+      !pagination.isFetchNextPageError
+    )
+      void fetchNextPage();
+  }, [
+    skipHiddenPage,
+    hasNextPage,
+    pagination.isFetching,
+    pagination.isFetchNextPageError,
+    fetchNextPage,
+  ]);
 
   // A playlist normally opens the music playlist screen, which plays its
   // entries through the music player. The ones listed under a library hold that
@@ -945,7 +987,13 @@ export const LibraryPage = ({ combined = false }: { combined?: boolean }) => {
         style={{ opacity: posterOpacity }}
         ListEmptyComponent={
           <View className='flex flex-col items-center justify-center h-full'>
-            {isLoading ? (
+            {exclusions.isError ? (
+              <Text onPress={() => exclusions.refetch()}>
+                {t("home.retry")}
+              </Text>
+            ) : isLoading ||
+              resolvingHidden ||
+              (skipHiddenPage && hasNextPage) ? (
               <Loader />
             ) : (
               <Text className='font-bold text-xl text-neutral-500'>

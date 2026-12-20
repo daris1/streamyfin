@@ -6,9 +6,11 @@ import {
   buildLibraryQueueQuery,
   fetchVideoGenres,
   getLibraryItemTypes,
+  hiddenVideoIds,
   isQueueableLibrary,
   type LibraryItemsFilter,
   serverSortBy,
+  visibleVideos,
 } from "./libraryItemsQuery";
 
 const horrorMovies: LibraryItemsFilter = {
@@ -191,3 +193,24 @@ it.each([
     }
   },
 );
+
+test("hidden library filtering ignores stale IDs and preserves combined title order", async () => {
+  const api = makeApi();
+  api.mock.onGet(/\/Views/i).reply(200, {
+    Items: [
+      { Id: "private", CollectionType: "movies" },
+      { Id: "public", CollectionType: "movies" },
+    ],
+  });
+  api.mock
+    .onGet(/\/Items/)
+    .reply(200, { Items: [{ Id: "hidden" }], TotalRecordCount: 1 });
+  const ids = await hiddenVideoIds(api, "user", ["private", "deleted"]);
+  expect(api.mock.history.get).toHaveLength(2);
+  expect(
+    new URL(api.mock.history.get[1].url!).searchParams.get("parentId"),
+  ).toBe("private");
+  expect(
+    visibleVideos([{ Id: "b" }, { Id: "hidden" }, { Id: "a" }], new Set(ids)),
+  ).toEqual([{ Id: "b" }, { Id: "a" }]);
+});

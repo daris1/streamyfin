@@ -7,6 +7,7 @@ import type {
   ItemSortBy,
   SortOrder,
 } from "@jellyfin/sdk/lib/generated-client/models";
+import { getLibraryApi, getUserViewApi } from "@jellyfin/sdk/lib/utils/api";
 import { getGenreApi } from "@jellyfin/sdk/lib/utils/api/genre-api";
 import type { RawAxiosRequestConfig } from "axios";
 import { PLAY_QUEUE_MAX_ITEMS } from "@/constants/Playback";
@@ -42,6 +43,7 @@ export async function fetchVideoGenres(
 
 export interface LibraryItemsFilter {
   videoView?: VideoView;
+  hiddenVideoIds?: ReadonlySet<string>;
   favoritesOnly?: boolean;
   userId?: string;
   libraryId: string;
@@ -206,3 +208,52 @@ export const buildLibraryQueueQuery = (
     enableTotalRecordCount: false,
   };
 };
+
+// A combined query has no ParentId. Resolve hidden views to title IDs once,
+// keeping the server's sort, paging offsets and favorite filters intact.
+export async function hiddenVideoIds(
+  api: Api,
+  userId: string,
+  hidden: string[],
+) {
+  const views = await getUserViewApi(api).getUserViews({ userId });
+  const parents = (views.data.Items ?? []).filter(
+    (view) =>
+      view.Id &&
+      hidden.includes(view.Id) &&
+      (!view.CollectionType ||
+        view.CollectionType === "movies" ||
+        view.CollectionType === "tvshows"),
+  );
+  const ids: string[] = [];
+  for (const parent of parents) {
+    let startIndex = 0;
+    while (true) {
+      const { data } = await getLibraryApi(api).getItems({
+        userId,
+        parentId: parent.Id,
+        recursive: true,
+        includeItemTypes: videoTypes.all,
+        collapseBoxSetItems: false,
+        enableImages: false,
+        enableUserData: false,
+        limit: 500,
+        startIndex,
+      });
+      const items = data.Items ?? [];
+      for (const item of items) if (item.Id) ids.push(item.Id);
+      startIndex += items.length;
+      if (!items.length || startIndex >= (data.TotalRecordCount ?? 0)) break;
+    }
+  }
+  return ids;
+}
+
+export function visibleVideos(
+  items: BaseItemDto[],
+  hidden?: ReadonlySet<string>,
+) {
+  return hidden?.size
+    ? items.filter((item) => !item.Id || !hidden.has(item.Id))
+    : items;
+}

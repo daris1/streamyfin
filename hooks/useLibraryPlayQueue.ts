@@ -11,6 +11,7 @@ import {
   buildLibraryQueueQuery,
   type LibraryItemsFilter,
   libraryLanguageOptions,
+  visibleVideos,
 } from "@/utils/library/libraryItemsQuery";
 import { writeErrorLog } from "@/utils/log";
 
@@ -38,7 +39,10 @@ export const useLibraryPlayQueue = (filter: LibraryItemsFilter | null) => {
           buildLibraryQueueQuery(filter, { shuffle }),
           libraryLanguageOptions(filter),
         );
-        let items = response.data.Items ?? [];
+        let items = visibleVideos(
+          response.data.Items ?? [],
+          filter.hiddenVideoIds,
+        );
         // Shuffle the filtered titles first. A favorite series can have no
         // favorite episodes, so expand it without reapplying title filters.
         if (filter.videoView && items[0]?.Type === "Series" && items[0].Id) {
