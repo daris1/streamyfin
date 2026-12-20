@@ -150,6 +150,14 @@ export function createDiskovarr(
         throw Error("Invalid recommendations");
       return { topPicks, movies, tvShows, anime };
     },
+    async trailer({ tmdbId, mediaType }: Target): Promise<string | null> {
+      const { trailerKey } = await api(
+        `/trailer?tmdbId=${tmdbId}&mediaType=${mediaType}`,
+      );
+      return typeof trailerKey === "string" && /^[\w-]{11}$/.test(trailerKey)
+        ? trailerKey
+        : null;
+    },
     async similar({ tmdbId, mediaType }: Target): Promise<PickItem[]> {
       const data = await api(
         "/search/similar?tmdbId=" +

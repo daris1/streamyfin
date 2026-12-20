@@ -1,5 +1,6 @@
 import { fireEvent, render, screen } from "@testing-library/react-native";
 import Discover from "@/components/seerr/discover/Discover";
+import { useDiskovarr } from "@/hooks/useDiskovarr";
 import { QueryWrapper } from "@/test-utils/queryWrapper";
 import { appRouter } from "@/test-utils/stubModules";
 import { DiskovarrDetails } from "./Feed";
@@ -64,7 +65,7 @@ test("filtering leaves requests and routes a series to Seerr without fetching ag
   await render(<Discover />, { wrapper: QueryWrapper });
   await screen.findByText("Seven");
   expect(screen.queryByText("diskovarr.watched")).toBeNull();
-  await fireEvent.press(screen.getByText("search.series"));
+  await fireEvent.press(screen.getByText("library.item_types.series"));
   expect(screen.queryByText("Seven")).toBeNull();
   expect(screen.getByText("Recent requests")).toBeTruthy();
   await fireEvent.press(screen.getByText("Series"));
@@ -85,9 +86,16 @@ test("offline fallback keeps requests without old discovery rows", async () => {
 test("shows only the cached server reason without a dismissal or empty row", async () => {
   const view = await render(<Discover />, { wrapper: QueryWrapper });
   await screen.findByText("Seven");
-  await view.rerender(
-    <DiskovarrDetails target={{ tmdbId: 7, mediaType: "movie" }} />,
-  );
+  function Details() {
+    const diskovarr = useDiskovarr();
+    return (
+      <DiskovarrDetails
+        diskovarr={diskovarr}
+        target={{ tmdbId: 7, mediaType: "movie" }}
+      />
+    );
+  }
+  await view.rerender(<Details />);
   expect(screen.getByText("Highly Rated")).toBeTruthy();
   expect(screen.queryByText("diskovarr.dismiss")).toBeNull();
   expect(screen.queryByText("diskovarr.more")).toBeNull();

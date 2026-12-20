@@ -13,17 +13,21 @@ Streamyfin keeps the address and enable switch per Jellyfin account. The app sen
 
 Use the sliders beside Discover to select or reset genres. Saving replaces the upstream quiz, so the client reads and retains its other entries. Avoid is a scoring preference upstream. Streamyfin also removes matches from every Diskovarr row, including similarity, and omits unclassified titles when exclusions are set. Combined TV genres follow Diskovarr's TMDB mappings.
 
-Diskovarr ranks the selections. Streamyfin groups the personalised pool by preferred genres and genres present in the results. It uses up to 40 recent played Jellyfin entries for a rotating reference, resolving episodes to series. No usable history means no history row. The server's library index, watch flags, recent history and dismissal list determine exclusions. Missing metadata, deleted titles and delayed sync can limit recognition. Seerr looks up details and availability on opening a poster. No per-poster status request is made.
+Diskovarr ranks the selections. Row headings open grids of already loaded results. The first five genres with at least three distinct titles appear, with favorites first. A short preview can reuse titles from other categories. Streamyfin groups the personalised pool by preferred genres and genres present in the results. It uses up to 40 recent played Jellyfin entries for a rotating reference, resolving episodes to series. No usable history means no history row. The server's library index, watch flags, recent history and dismissal list determine exclusions. Missing metadata, deleted titles and delayed sync can limit recognition. Seerr looks up details and availability on opening a poster. No per-poster status request is made.
 
-The in-memory recommendation cache lasts about 30 minutes. Pull down or use **Refresh recommendations** to request new samples. Diskovarr can return an older pool during a background rebuild. A cold pool gets bounded automatic checks and a manual retry. Search, requests and the original Recent requests row work independently. The separate TV search interface is unchanged.
+The in-memory recommendation cache lasts about 30 minutes. Pull down or use **Refresh recommendations** to request new samples. Diskovarr can return an older pool during a background rebuild. A cold pool gets bounded automatic checks and a manual retry. Search, requests and the compact Recent requests row work independently. The separate TV search interface is unchanged.
 
 ## Mobile Discover details
 
-Opening a poster shows the Seerr backdrop, title, year, movie or episode runtime, TMDB score, genres and overview when supplied. The primary action follows Seerr permissions, request records and availability, including 4K. Requested and Processing are read-only. Series use the existing season picker and quota rules. Request more remains available below the recommendations when Seerr permits additional seasons. The request sheet loads on demand. A numeric TMDB ID lets the existing request refresh update the open detail query.
+Opening a poster shows the title, year, movie or episode runtime, TMDB score, genres and overview when supplied. The primary action follows Seerr permissions, request records and availability, including 4K. Requested and Processing are read-only. Series use the existing season picker and quota rules. Request more remains available below the recommendations when Seerr permits additional seasons. The request sheet loads on demand. A numeric TMDB ID lets the existing request refresh update the open detail query.
 
 Play starts a movie or asks Jellyfin for the next episode. With no next episode it opens the library series page. If Seerr reports availability without a Jellyfin ID, tapping Play searches the current user's library by title and requires a matching TMDB ID.
 
-Watch trailer uses only YouTube trailers from the same detail response. The TMDB official flag takes precedence. When absent, the video name must identify an official trailer. The app tries YouTube first and falls back to an HTTPS link.
+Watch trailer accepts valid YouTube trailers from Seerr, preferring the app language and official releases. Missing trailers use Diskovarr’s TMDB video lookup and localized Seerr lookups, including the original language. The six-hour cache includes empty results. The app tries YouTube first and falls back to an HTTPS link.
+
+Discover uses Jellyfin Thumb artwork or a language-tagged TMDB backdrop as a wide cover. Language tags indicate text but cannot guarantee the film title is present. A clean backdrop with a logo comes next, followed by the poster. Images fit inside the header without cropping.
+
+Optional gallery access uses `EXPO_PUBLIC_TMDB_READ_TOKEN` at build time. The value is visible in the distributed app. Use only a TMDB read token approved for public distribution. Leave it unset for server-only credentials. When enabled, the app requests images directly from TMDB for titles without Jellyfin Thumb artwork and includes videos in that request if Seerr lacks a trailer. Without this option, Jellyfin artwork and Seerr posters still work, and Diskovarr supplies TMDB trailers.
 
 Why recommended displays a nonempty reason from the current account's cached recommendations or similarity results, matched by media type and TMDB ID. More like this reuses the similarity query and genre, history and dismissal filters. It excludes the current title and repeated media IDs. Each poster opens another Discover detail page. Empty sections disappear. Earlier dismissals still apply, and the detail page no longer submits feedback.
 
@@ -39,6 +43,7 @@ Checked [Diskovarr 3.4.12 at 5d0429c](https://github.com/Lebbitheplow/diskovarr/
 | GET `/api/user/taste/suggest?type=genre` | results with genre names |
 | GET and PUT `/api/user/taste` | entries with kind, entity_name and sentiment love or avoid. Full replacement returns ok |
 | GET `/api/explore/recommendations` | topPicks, movies, tvShows, anime and optional item reasons, or status building. Trending and upcoming lists are discarded |
+| GET `/api/trailer?tmdbId=…&mediaType=movie` | movie or tv, YouTube trailerKey or null |
 | GET `/api/search/similar?tmdbId=…&type=movie&hideLibrary=true` | type movie or tv, similar array and optional sourceTitle |
 | POST `/api/explore/dismiss` | tmdbId and mediaType, success flag |
 | GET `/api/blacklist` | items with explore dismissals. No native hard genre blacklist in this revision |

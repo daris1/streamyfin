@@ -478,9 +478,12 @@ export class SeerrApi {
       .then(({ data }) => data);
   }
 
-  async movieDetails(id: number) {
+  async movieDetails(id: number, language?: string) {
     return this.axios
-      ?.get<MovieDetails>(`${Endpoints.API_V1 + Endpoints.MOVIE}/${id}`)
+      ?.get<MovieDetails>(
+        `${Endpoints.API_V1 + Endpoints.MOVIE}/${id}`,
+        language ? { params: { language } } : undefined,
+      )
       .then((response) => {
         return response?.data;
       });
@@ -514,9 +517,12 @@ export class SeerrApi {
       .then(({ data }) => data);
   }
 
-  async tvDetails(id: number) {
+  async tvDetails(id: number, language?: string) {
     return this.axios
-      ?.get<TvDetails>(`${Endpoints.API_V1}${Endpoints.TV}/${id}`)
+      ?.get<TvDetails>(
+        `${Endpoints.API_V1}${Endpoints.TV}/${id}`,
+        language ? { params: { language } } : undefined,
+      )
       .then((response) => {
         return response?.data;
       });

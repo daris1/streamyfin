@@ -327,27 +327,12 @@ const MobilePage: React.FC = () => {
   const jellyfinMediaId = details?.mediaInfo?.jellyfinMediaId;
   const backdropPath = result.backdropPath || details?.backdropPath;
 
-  const canReport = jellyfinMediaId || details?.mediaInfo?.jellyfinMediaId4k;
   useEffect(() => {
     if (!details) return;
     navigation.setOptions({
-      headerRight: () =>
-        discover ? (
-          canReport ? (
-            <TouchableOpacity
-              accessibilityRole='button'
-              accessibilityLabel={t("seerr.report_issue_button")}
-              onPress={() => bottomSheetModalRef.current?.present()}
-              hitSlop={10}
-            >
-              <Ionicons name='warning-outline' size={22} color='white' />
-            </TouchableOpacity>
-          ) : null
-        ) : (
-          <ItemActions item={details} />
-        ),
+      headerRight: () => (discover ? null : <ItemActions item={details} />),
     });
-  }, [navigation, details, discover, canReport, t]);
+  }, [navigation, details, discover]);
 
   const secondaryActions = (
     <>
@@ -428,8 +413,13 @@ const MobilePage: React.FC = () => {
           overview={details?.overview || result.overview}
           backdrop={
             backdropPath
-              ? seerrApi?.imageProxy(backdropPath, SEERR_BACKDROP_SIZE)
+              ? seerrApi?.imageProxy(backdropPath, "w1280")
               : undefined
+          }
+          poster={
+            details?.posterPath
+              ? seerrApi?.imageProxy(details.posterPath, "w780")
+              : posterSrc
           }
           offersRequest={offersRequest}
           requestMore={requestMore}

@@ -1,8 +1,8 @@
 import { Ionicons } from "@expo/vector-icons";
 import { useQuery } from "@tanstack/react-query";
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Modal, FlatList, Pressable, View } from "react-native";
+import { FlatList, Modal, Pressable, View } from "react-native";
 import { Image } from "@/components/common/ServerImage";
 import { Text } from "@/components/common/Text";
 import { LibraryTabs } from "@/components/library/LibraryTabs";
@@ -184,17 +184,25 @@ export function DiskovarrFeed() {
   const hidden = useHidden(d);
   const { seed, watched } = useHistory(d, filter);
   const similar = useSimilar(d, seed);
-  if (!d.ready)
-    return d.session.isLoading ? (
-      <CardRowSkeleton
-        kind='portrait'
-        count={columns}
-        width={posterWidth}
-        gap={GAP}
-      />
-    ) : (
-      <Connect />
+  const rows = useMemo(() => {
+    if (!pool.data || !taste.data || !hidden.data) return null;
+    return sections(
+      pool.data,
+      similar.data ?? [],
+      taste.data,
+      [...hidden.data, ...watched],
+      filter,
     );
+  }, [pool.data, similar.data, taste.data, hidden.data, watched, filter]);
+  const skeleton = (
+    <CardRowSkeleton
+      kind='portrait'
+      count={columns}
+      width={posterWidth}
+      gap={GAP}
+    />
+  );
+  if (!d.ready) return d.session.isLoading ? skeleton : <Connect />;
   if (pool.isError || taste.isError || hidden.isError)
     return (
       <View>
@@ -204,26 +212,14 @@ export function DiskovarrFeed() {
         <Connect />
       </View>
     );
-  if (!pool.data || !taste.data || !hidden.data)
+  if (!rows)
     return pool.data === null ? (
       <Pressable className='px-4' onPress={() => pool.refetch()}>
         <Text className='text-neutral-400'>{t("diskovarr.building")}</Text>
       </Pressable>
     ) : (
-      <CardRowSkeleton
-        kind='portrait'
-        count={columns}
-        width={posterWidth}
-        gap={GAP}
-      />
+      skeleton
     );
-  const rows = sections(
-    pool.data,
-    similar.data ?? [],
-    taste.data,
-    [...hidden.data, ...watched],
-    filter,
-  );
   return (
     <View style={{ gap: 12 }}>
       <LibraryTabs tabs={VIDEO_VIEWS} activeTab={view} onSelect={setView} />
@@ -259,8 +255,13 @@ export function DiskovarrFeed() {
   );
 }
 
-export function DiskovarrDetails({ target }: { target: Target }) {
-  const d = useDiskovarr();
+export function DiskovarrDetails({
+  target,
+  diskovarr: d,
+}: {
+  target: Target;
+  diskovarr: ReturnType<typeof useDiskovarr>;
+}) {
   const { t } = useTranslation();
   const similar = useSimilar(d, target);
   const hidden = useHidden(d);

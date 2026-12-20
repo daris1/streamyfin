@@ -14,13 +14,18 @@
   libraries and switch latency. No tests or APK build were run for this change.
 
 - Phone and TV omit Actors and Studios from Library and Seerr search results.
-  Mobile Discover shows Seerr details with a 16:9 backdrop, status-aware
-  requests, season selection and Jellyfin playback. Official YouTube trailers
-  and [Diskovarr](docs/diskovarr.md) reasons and filtered similar titles appear
-  only when available. Existing dismissals still filter recommendations.
-  Library detail pages and the separate TV interface retain their layouts.
-  The redesign is untested. Device checks remain for login, SecureStore restore,
-  library sync, requests, playback, trailer handoff and responsive layouts.
+- Mobile Discover shares the Library video tabs and Home poster sizing.
+  Compact Seerr request cards show availability and approval states.
+  Category grids reuse filtered [Diskovarr](docs/diskovarr.md) results.
+  Up to five preferred-first genre rows have at least three distinct picks.
+  The mobile detail header omits reporting. Requests, seasons, Jellyfin play,
+  recommendation reasons and related titles remain available.
+- Discover prefers wide title artwork, then a backdrop with a logo, then
+  the poster. Jellyfin supplies library artwork. The optional TMDB gallery
+  requires a public build credential. Trailer lookup uses Seerr and cached
+  TMDB results via Diskovarr, with localized fallbacks. No tests or APK build
+  were run. Device checks remain for artwork, trailer handoff, request states
+  and responsive grids.
 - Mobile Library opens the combined Movie and Series grid. The heart filters
   titles before shuffle. All, Movies and Series offer up to ten translated genre groups from visible libraries.
   Saved selections apply only where available. Grid and shuffle share one OR filter.

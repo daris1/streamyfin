@@ -1,4 +1,8 @@
-import { discoverAction, officialTrailer } from "./discoverDetails";
+import {
+  discoverAction,
+  officialTrailer,
+  selectArtwork,
+} from "./discoverDetails";
 import { type MediaInfo, MediaRequestStatus, MediaStatus } from "./types";
 
 test("existing requests take priority over an offer for additional seasons", () => {
@@ -19,7 +23,7 @@ test("existing requests take priority over an offer for additional seasons", () 
   expect(discoverAction(undefined, true)).toBe("request");
 });
 
-test("only official YouTube trailers supply a video ID", () => {
+test("valid YouTube trailers remain available without an official flag", () => {
   const video = {
     site: "YouTube",
     type: "Trailer",
@@ -29,13 +33,49 @@ test("only official YouTube trailers supply a video ID", () => {
   expect(
     officialTrailer([
       { ...video, type: "Teaser" },
-      { ...video, official: false },
-      { ...video, name: "Fan edit" },
+      { ...video, site: "Vimeo" },
       { ...video, key: "invalid&url" },
     ]),
   ).toBeUndefined();
-  expect(officialTrailer([video])).toBe(video.key);
+  expect(officialTrailer([{ ...video, name: "Trailer" }])).toBe(video.key);
+  expect(officialTrailer([{ ...video, official: false }])).toBe(video.key);
+  expect(
+    officialTrailer([
+      { ...video, iso_639_1: "ja" },
+      { ...video, key: "abcdefghijk", iso_639_1: "en" },
+    ]),
+  ).toBe("abcdefghijk");
+  expect(
+    officialTrailer([{ type: "Trailer", url: "https://youtu.be/abcdefghijk" }]),
+  ).toBe("abcdefghijk");
   expect(
     officialTrailer([video, { ...video, official: true, key: "abcdefghijk" }]),
   ).toBe("abcdefghijk");
+});
+
+test("wide title artwork stays separate from a clean backdrop and transparent logo", () => {
+  const plain = {
+    width: 1920,
+    height: 1080,
+    iso_639_1: null,
+    file_path: "/scene.jpg",
+  };
+  const cover = { ...plain, iso_639_1: "en", file_path: "/cover.jpg" };
+  expect(
+    selectArtwork(
+      {
+        backdrops: [
+          plain,
+          { ...cover, width: 640, height: 360, file_path: "/small.jpg" },
+          cover,
+        ],
+        logos: [{ ...cover, file_path: "/title.png" }],
+      },
+      ["en"],
+    ),
+  ).toEqual({
+    cover: "/cover.jpg",
+    backdrop: "/scene.jpg",
+    logo: "/title.png",
+  });
 });

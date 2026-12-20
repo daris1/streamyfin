@@ -1,6 +1,7 @@
 import { getLibraryApi } from "@jellyfin/sdk/lib/utils/api";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useAtomValue } from "jotai";
+import { useMemo } from "react";
 import { useMMKVString } from "react-native-mmkv";
 import { apiAtom, userAtom } from "@/utils/atoms/api";
 import { createDiskovarr, serverAddress } from "@/utils/diskovarr/client";
@@ -167,7 +168,7 @@ export function useHistory(d: Disk, filter: Kind | "all") {
     history.data?.filter((i) => filter === "all" || filter === i.mediaType) ??
     [];
   return {
-    watched: history.data?.map(keyOf) ?? [],
+    watched: useMemo(() => history.data?.map(keyOf) ?? [], [history.data]),
     seed: list.length
       ? list[Math.floor(history.dataUpdatedAt / windowMs) % list.length]
       : undefined,

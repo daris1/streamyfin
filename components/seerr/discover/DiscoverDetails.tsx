@@ -21,9 +21,10 @@ import { SeerrRequestIcon } from "@/components/seerr/SeerrRequestIcon";
 import { Colors } from "@/constants/Colors";
 import { BACKGROUND_IMAGE_TRANSITION } from "@/constants/Values";
 import useRouter from "@/hooks/useAppRouter";
+import { useDiscoverMedia } from "@/hooks/useDiscoverMedia";
 import { usePlayMedia } from "@/hooks/usePlayMedia";
 import { apiAtom, userAtom } from "@/utils/atoms/api";
-import { discoverAction, officialTrailer } from "@/utils/seerr/discoverDetails";
+import { discoverAction } from "@/utils/seerr/discoverDetails";
 import {
   MediaType,
   type MovieDetails,
@@ -38,6 +39,7 @@ type Props = {
   year?: number;
   overview?: string;
   backdrop?: string;
+  poster?: string;
   offersRequest: boolean;
   requestMore: boolean;
   busy: boolean;
@@ -82,6 +84,7 @@ export function DiscoverDetails({
   year,
   overview,
   backdrop,
+  poster,
   offersRequest,
   requestMore,
   busy,
@@ -109,7 +112,18 @@ export function DiscoverDetails({
     .join(" · ");
   const info = details?.mediaInfo;
   const action = discoverAction(info, offersRequest);
-  const trailer = officialTrailer(details?.relatedVideos);
+  const media = useDiscoverMedia(id, mediaType, details);
+  const { trailer } = media;
+  const [failed, setFailed] = useState<string[]>([]);
+  const usable = (url?: string | null) =>
+    url && !failed.includes(url) ? url : undefined;
+  const logo = usable(media.logo);
+  const background = usable(media.background) || usable(backdrop);
+  const cover = usable(media.cover);
+  const showLogo = !cover && !!background && !!logo;
+  const hero =
+    cover || (showLogo && background) || usable(poster) || usable(media.poster);
+  const portrait = !cover && !showLogo;
 
   async function play() {
     if (!api || !user?.Id || resolving) return;
@@ -244,18 +258,37 @@ export function DiscoverDetails({
     <ScrollView
       style={{ backgroundColor: "#0a0a0a" }}
       contentContainerStyle={{
-        paddingTop: !backdrop && Platform.OS === "ios" ? headerHeight : 0,
+        paddingTop: portrait && Platform.OS === "ios" ? headerHeight : 0,
         paddingBottom: 36,
       }}
     >
-      {backdrop && (
-        <Image
-          cachePolicy='memory-disk'
-          transition={BACKGROUND_IMAGE_TRANSITION}
-          contentFit='cover'
-          source={{ uri: backdrop }}
-          style={{ width: "100%", aspectRatio: 16 / 9 }}
-        />
+      {hero && (
+        <View style={{ width: "100%", aspectRatio: 16 / 9 }}>
+          <Image
+            cachePolicy='memory-disk'
+            transition={BACKGROUND_IMAGE_TRANSITION}
+            contentFit='contain'
+            source={{ uri: hero }}
+            onError={() => setFailed((urls) => [...urls, hero])}
+            style={{ width: "100%", height: "100%" }}
+          />
+          {showLogo && logo && (
+            <Image
+              cachePolicy='memory-disk'
+              contentFit='contain'
+              contentPosition={{ bottom: 0, left: 0 }}
+              source={{ uri: logo }}
+              onError={() => setFailed((urls) => [...urls, logo])}
+              style={{
+                position: "absolute",
+                left: "6%",
+                bottom: "9%",
+                width: "58%",
+                height: "35%",
+              }}
+            />
+          )}
+        </View>
       )}
       <View className='px-4 pt-5' style={{ gap: 16 }}>
         <Text selectable style={{ fontSize: 32 }}>
@@ -293,7 +326,12 @@ export function DiscoverDetails({
           </Text>
         )}
       </View>
-      {id > 0 && <DiskovarrDetails target={{ tmdbId: id, mediaType }} />}
+      {id > 0 && (
+        <DiskovarrDetails
+          diskovarr={media.diskovarr}
+          target={{ tmdbId: id, mediaType }}
+        />
+      )}
       <View className='px-4'>
         {requestMore && !busy && !error && action !== "request" && (
           <Pressable
