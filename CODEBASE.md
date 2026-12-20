@@ -6,6 +6,7 @@ Expo 58, React Native TV 0.88, TypeScript and Bun. One app for Android, iOS and 
 | --- | --- |
 | Startup, routing | `index.ts` registers audio, `app/_layout.tsx` wires providers, Query cache and navigation. Routes under `app/(auth)/(tabs)`. Use `hooks/useAppRouter.ts` for offline navigation. |
 | Mobile Library | `(libraries)/index.tsx` uses the combined grid in `[libraryId].tsx`. Genre options, grid and queue share video types in `utils/library/libraryItemsQuery.ts`. See `hooks/useLibraryPlayQueue.ts`. |
+| Mobile details | `components/ItemContent.tsx` and the series route share `components/item/DetailActions.tsx`. Labelled `RoundButton` controls keep the icon and caption in one touch target. |
 | UI | `components/`, `hooks/`, `constants/`. Check TV counterparts and explicit `Platform.isTV` branches. Server images use `components/common/ServerImage`. |
 | Manual server selection | `providers/NetworkStatusProvider.tsx`, `utils/jellyfin/serverAddresses.ts`, `utils/jellyfin/checkServer.ts`, [account behavior](docs/local-and-tailscale.md). |
 | Server and state | `providers/JellyfinProvider.tsx`, `utils/jellyfin/`, `utils/atoms/settings.ts`, `utils/mmkv.ts`. Seerr lives in `utils/seerr/`. |

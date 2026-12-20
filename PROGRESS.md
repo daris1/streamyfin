@@ -8,7 +8,11 @@
   network-based switching on mobile and TV. Cached accounts release the splash
   before probing. Saved endpoints have a 3 s deadline per URL candidate.
 - [Classic player](docs/player-quick-menus.md) supports pinch, double tap and
-  five speed presets. Mobile headers omit SyncPlay and swap output and download.
+  five speed presets. Mobile headers omit SyncPlay.
+- Mobile movie and series pages place Download, Favorite and Watched below
+  playback or Next Up. Shuffle sits by series ratings. Cast and similar rows
+  are hidden. Movie actor recommendations reuse embedded people when available.
+  Verify download progress, version changes and series toggles on devices.
 - Device verification pending for gestures, account switching, TV focus,
   orientation, category genres, filtered shuffle and offline cold starts.
 
