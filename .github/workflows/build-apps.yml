@@ -9,6 +9,11 @@ on:
     branches: [develop, master]
     paths-ignore:
       - "**/*.md"
+      - "**/*.mdx"
+      - "**/*.rst"
+      - "LICENSE.txt"
+      - ".claude/**"
+      - ".github/PULL_REQUEST_TEMPLATE/**"
       - "docs/**"
       - "assets/images/screenshots/**"
       - "e2e/**"

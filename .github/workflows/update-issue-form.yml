@@ -4,11 +4,9 @@ on:
   release:
     # Only full releases populate the dropdown (no drafts/prereleases).
     types: [released]
-  schedule:
-    - cron: "0 3 * * 1" # Weekly safety net (Mondays 03:00 UTC) in case a release event was missed
   workflow_dispatch:
 
-# Fixed group so a release event and the weekly cron can't race on the same
+# Fixed group so a release event and a manual run can't race on the same
 # ci/update-issue-form branch — runs queue instead of force-pushing over each other.
 concurrency:
   group: update-issue-form

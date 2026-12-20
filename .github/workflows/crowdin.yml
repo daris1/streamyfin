@@ -1,16 +1,6 @@
 name: 🌐 Translation Sync
 
 on:
-  push:
-    branches: [develop]
-    paths:
-      - "translations/**"
-      - "crowdin.yml"
-      - "i18n.ts"
-      - ".github/workflows/crowdin.yml"
-  # Run weekly to pull new translations
-  schedule:
-    - cron: "0 2 * * 1" # Every Monday at 2 AM UTC
   workflow_dispatch:
 
 permissions:
@@ -19,15 +9,29 @@ permissions:
 
 jobs:
   sync-translations:
-    runs-on: ubuntu-26.04
+    runs-on: ubuntu-24.04
 
     steps:
+      - name: Check Crowdin configuration
+        id: config
+        env:
+          PROJECT: ${{ secrets.CROWDIN_PROJECT_ID }}
+          TOKEN: ${{ secrets.CROWDIN_PERSONAL_TOKEN }}
+        run: |
+          if [[ -z "$PROJECT" || -z "$TOKEN" ]]; then
+            echo "::notice::Sync skipped. Configure CROWDIN_PROJECT_ID and CROWDIN_PERSONAL_TOKEN first."
+            exit 0
+          fi
+          echo "ready=true" >> "$GITHUB_OUTPUT"
+
       - name: 📥 Checkout Repository
+        if: steps.config.outputs.ready == 'true'
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 0
 
       - name: 🌐 Sync Translations with Crowdin
+        if: steps.config.outputs.ready == 'true'
         uses: crowdin/github-action@c056ce8775da27bb0648edc1b2164349b2a25cc0 # v3.6.1
         with:
           upload_sources: true

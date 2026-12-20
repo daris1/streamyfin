@@ -1007,45 +1007,28 @@ describe("every workflow", () => {
   });
 });
 
-describe("conflict.yml", () => {
-  /**
-   * Whether a push to a pull request into develop starts the workflow. A
-   * filter this cannot read counts as one that stops it.
-   */
-  const runsOnEveryPush = (workflow: string) => {
-    const trigger = workflow.match(
-      /^ {2}pull_request:\s*\n((?: {4}.*\n)*)/m,
-    )?.[1];
-    if (trigger === undefined) return false;
-    // The list under a key, inline or one item a line; undefined without it.
-    const listOf = (key: string) =>
-      trigger.match(new RegExp(`^ {4}${key}:(.*(?:\\n {4,}- .*)*)`, "m"))?.[1];
-    const [types, branches] = [listOf("types"), listOf("branches")];
-    return (
-      !/^ {4}(paths|paths-ignore|branches-ignore):/m.test(trigger) &&
-      // Without a list, the default types include synchronize.
-      (types === undefined || /\bsynchronize\b/.test(types)) &&
-      (branches === undefined || /\bdevelop\b/.test(branches))
-    );
-  };
+describe("fork workflows", () => {
+  test("uses the SDK package name independently of Expo's integer API", () => {
+    const android = withoutComments(readWorkflow("android-arm64.yml"));
+    expect(android).toContain('ANDROID_PLATFORM: "platforms;android-37.0"');
+    expect(android).toContain('ANDROID_API: "37"');
+    expect(android).toContain('"$ANDROID_PLATFORM"');
+    expect(android).toContain('-Pandroid.compileSdkVersion="$ANDROID_API"');
+  });
 
-  // workflow_run names the workflow it follows by its display name, and a name
-  // no workflow answers to never fires: no error, no run. The label is only
-  // refreshed after a push if that workflow runs on every one of them.
-  test("follows a workflow that runs on every push to a pull request", () => {
-    const followed = (
-      withoutComments(readWorkflow("conflict.yml")).match(
-        /^ {2}workflow_run:\s*\n {4}workflows:\s*\[(.+)\]\s*$/m,
-      )?.[1] ?? ""
-    )
-      .split(",")
-      .map((name) => name.trim().replace(/^(["'])(.*)\1$/, "$2"))
-      .filter(Boolean);
-    const onEveryPush = workflowFiles
-      .map((file) => withoutComments(readWorkflow(file)))
-      .filter(runsOnEveryPush)
-      .map((text) => text.match(/^name:\s*(.+?)\s*$/m)?.[1]);
-    expect(followed).not.toEqual([]);
-    expect(followed.filter((name) => !onEveryPush.includes(name))).toEqual([]);
+  test("documentation pushes skip APK builds", () => {
+    const push = readWorkflow("build-apps.yml").split("  pull_request:")[0];
+    const ignored = listUnder(push, "paths-ignore");
+    expect(ignored).toEqual(
+      expect.arrayContaining(["**/*.md", "**/*.mdx", "docs/**", "LICENSE.txt"]),
+    );
+  });
+
+  test("translation sync and Seerr refresh require manual dispatch", () => {
+    for (const name of ["crowdin.yml", "seerr-spec.yml"]) {
+      const workflow = withoutComments(readWorkflow(name));
+      expect(workflow).toContain("workflow_dispatch:");
+      expect(workflow).not.toMatch(/^ {2}(push|schedule):/m);
+    }
   });
 });

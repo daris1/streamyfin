@@ -15,6 +15,8 @@ jobs:
       EXPO_PUBLIC_GIT_BRANCH: ${{ github.head_ref || github.ref_name }}
       EXPO_PUBLIC_GIT_COMMIT: ${{ github.sha }}
       EXPO_PUBLIC_GIT_RUN_NUMBER: ${{ github.run_number }}
+      # sdkmanager uses the minor version, Expo parses compileSdk as an integer.
+      ANDROID_PLATFORM: "platforms;android-37.0"
       ANDROID_API: "37"
       BUILD_TOOLS: "37.0.0"
       NDK_VERSION: "29.0.14206865"
@@ -40,7 +42,7 @@ jobs:
       - name: Install missing Android tools
         run: |
           "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" \
-            "platforms;android-$ANDROID_API" "build-tools;$BUILD_TOOLS" \
+            "$ANDROID_PLATFORM" "build-tools;$BUILD_TOOLS" \
             "ndk;$NDK_VERSION" "cmake;$CMAKE_VERSION"
       - name: Generate Android project
         run: bun expo prebuild --platform android --no-install

@@ -1,11 +1,8 @@
 name: 🔄 Refresh Seerr API Types
 
 on:
-  schedule:
-    - cron: "0 6 * * 1" # Mondays 06:00 UTC
   workflow_dispatch:
 
-# Fixed group so the cron and a manual run cannot race on the same branch.
 concurrency:
   group: seerr-spec
   cancel-in-progress: false
