@@ -214,3 +214,21 @@ test("hidden library filtering ignores stale IDs and preserves combined title or
     visibleVideos([{ Id: "b" }, { Id: "hidden" }, { Id: "a" }], new Set(ids)),
   ).toEqual([{ Id: "b" }, { Id: "a" }]);
 });
+
+test("only visible libraries supply video genres when views are hidden", async () => {
+  const api = makeApi();
+  api.mock.onGet(/\/UserViews/i).reply(200, {
+    Items: [
+      { Id: "private", CollectionType: "movies" },
+      { Id: "public", CollectionType: "tvshows" },
+    ],
+  });
+  api.mock.onGet(/\/Genres/).reply(200, { Items: [{ Name: "Adventure" }] });
+  expect(await fetchVideoGenres(api, "series", "user", ["private"])).toEqual([
+    "Adventure",
+  ]);
+  expect(api.mock.history.get).toHaveLength(2);
+  expect(
+    new URL(api.mock.history.get[1].url!).searchParams.get("parentId"),
+  ).toBe("public");
+});

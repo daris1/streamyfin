@@ -812,6 +812,18 @@
       "options_title": "Optionen"
     },
     "filters": {
+      "video_genres": {
+        "action": "Action & Abenteuer",
+        "scifi": "Sci-Fi & Fantasy",
+        "history": "Geschichte & Politik",
+        "crime": "Krimi & Thriller",
+        "family": "Familie & Animation",
+        "drama": "Drama",
+        "documentary": "Dokumentation",
+        "horror": "Horror",
+        "comedy": "Komödie",
+        "romance": "Romantik"
+      },
       "genres": "Genres",
       "years": "Jahre",
       "sort_by": "Sortieren nach",

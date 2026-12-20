@@ -30,14 +30,34 @@ export async function fetchVideoGenres(
   api: Api,
   videoView: VideoView,
   userId: string,
+  hidden?: string[],
 ) {
-  const { data } = await getGenreApi(api).getGenres({
-    userId,
-    includeItemTypes: videoTypes[videoView],
-    enableImages: false,
-    enableTotalRecordCount: false,
-  });
-  const names = data.Items?.flatMap(({ Name }) => (Name ? [Name] : [])) ?? [];
+  const parents = hidden?.length
+    ? (
+        (await getUserViewApi(api).getUserViews({ userId })).data.Items ?? []
+      ).flatMap(({ Id, CollectionType }) =>
+        Id &&
+        !hidden.includes(Id) &&
+        (!CollectionType ||
+          CollectionType === "movies" ||
+          CollectionType === "tvshows")
+          ? [Id]
+          : [],
+      )
+    : [undefined];
+  const pages = await Promise.all(
+    parents.map(async (parentId) => {
+      const { data } = await getGenreApi(api).getGenres({
+        parentId,
+        userId,
+        includeItemTypes: videoTypes[videoView],
+        enableImages: false,
+        enableTotalRecordCount: false,
+      });
+      return data.Items?.flatMap(({ Name }) => (Name ? [Name] : [])) ?? [];
+    }),
+  );
+  const names = pages.flat();
   return [...new Set(names)].sort((a, b) => a.localeCompare(b));
 }
 

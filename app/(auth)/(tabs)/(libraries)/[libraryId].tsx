@@ -105,6 +105,10 @@ import {
   isLibraryTabCountQueryKey,
   libraryTabUsesFilterBar,
 } from "@/utils/library/libraryTabs";
+import {
+  selectedVideoGenres,
+  videoGenreGroups,
+} from "@/utils/library/videoGenres";
 import { writeToLog } from "@/utils/log";
 
 /** Items per request of the grid; more load as the list is scrolled. */
@@ -482,6 +486,21 @@ export const LibraryPage = ({ combined = false }: { combined?: boolean }) => {
     });
   }, [library]);
 
+  const { data: genreNames } = useQuery({
+    queryKey: ["video-genres", api?.basePath, user?.Id, view, hidden],
+    enabled: combined && !!api && !!user?.Id,
+    queryFn: () => fetchVideoGenres(api!, view, user!.Id!, hidden),
+  });
+  const groups = useMemo(() => videoGenreGroups(genreNames), [genreNames]);
+  const queryGenres = useMemo(() => {
+    const values = ownFilters?.genres ?? [];
+    return combined
+      ? selectedVideoGenres(values, groups).flatMap(
+          (key) => groups.get(key) ?? [],
+        )
+      : values;
+  }, [combined, ownFilters?.genres, groups]);
+
   // The filter atoms are global, and the collection or playlist opened from a
   // tab rewrites them while this screen stays mounted underneath. So the query
   // runs on the selection this library holds for itself, and a tab that
@@ -491,7 +510,7 @@ export const LibraryPage = ({ combined = false }: { combined?: boolean }) => {
     hasFilterBar && ownFilters
       ? [
           [view, String(favoritesOnly)],
-          ownFilters.genres,
+          queryGenres,
           ownFilters.officialRatings,
           ownFilters.years,
           ownFilters.tags,
@@ -567,7 +586,7 @@ export const LibraryPage = ({ combined = false }: { combined?: boolean }) => {
         sortBy: ownFilters.sortBy[0],
         sortOrder: ownFilters.sortOrder[0],
         filterBy: ownFilters.filterBy as ItemFilter[],
-        genres: ownFilters.genres,
+        genres: queryGenres,
         officialRatings: ownFilters.officialRatings,
         years: ownFilters.years,
         tags: ownFilters.tags,
@@ -584,6 +603,7 @@ export const LibraryPage = ({ combined = false }: { combined?: boolean }) => {
       libraryId,
       library?.CollectionType,
       ownFilters,
+      queryGenres,
       serverVersion,
     ],
   );
@@ -786,29 +806,34 @@ export const LibraryPage = ({ combined = false }: { combined?: boolean }) => {
               <FilterButton
                 className='mr-1'
                 id={libraryId}
-                queryKey={
-                  combined
-                    ? `genreFilter:${api?.basePath}:${user?.Id}:${view}`
-                    : "genreFilter"
-                }
-                queryFn={async () => {
-                  if (!api || !user?.Id) return null;
-                  if (combined) {
-                    return fetchVideoGenres(api, view, user.Id);
-                  }
-                  const response = await getFilterApi(
-                    api,
-                  ).getQueryFiltersLegacy({
-                    userId: user?.Id,
-                    parentId: libraryId,
-                  });
-                  return response.data.Genres || [];
-                }}
-                includeSelected={combined}
+                queryKey='genreFilter'
+                {...(combined
+                  ? {
+                      options: genreNames ? [...groups.keys()] : [],
+                      multiple: true,
+                    }
+                  : {
+                      queryFn: async () => {
+                        if (!api || !user?.Id) return null;
+                        const response = await getFilterApi(
+                          api,
+                        ).getQueryFiltersLegacy({
+                          userId: user.Id,
+                          parentId: libraryId,
+                        });
+                        return response.data.Genres || [];
+                      },
+                    })}
                 set={setGenres}
-                values={selectedGenres}
+                values={
+                  combined
+                    ? selectedVideoGenres(selectedGenres, groups)
+                    : selectedGenres
+                }
                 title={t("library.filters.genres")}
-                renderItemLabel={(item) => item.toString()}
+                renderItemLabel={(item) =>
+                  combined ? t(`library.filters.video_genres.${item}`) : item
+                }
               />
             ),
           },
@@ -877,7 +902,9 @@ export const LibraryPage = ({ combined = false }: { combined?: boolean }) => {
       selectedGenres,
       setGenres,
       combined,
-      view,
+      genreNames,
+      groups,
+      t,
       sortBy,
       setSortBy,
       sortOrder,
