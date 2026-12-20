@@ -132,3 +132,36 @@ describe("FilterSheetContent", () => {
     }
   });
 });
+
+test("allows clearing an optional single choice", async () => {
+  const set = jest.fn();
+  await render(
+    <FilterSheetContent
+      title='Filter by'
+      clearable
+      data={["Played"]}
+      initialValues={["Played"]}
+      set={set}
+      renderItemLabel={(item) => item}
+      onClose={noop}
+    />,
+  );
+  await press("Played");
+  expect(set).toHaveBeenCalledWith([]);
+});
+
+test("compact sorting hides count and search even for long lists", async () => {
+  await render(
+    <FilterSheetContent
+      title='Sort by'
+      compact
+      data={entries(17)}
+      initialValues={[]}
+      set={noop}
+      renderItemLabel={(item) => item}
+      onClose={noop}
+    />,
+  );
+  expect(screen.queryByText(/search.x_items/)).toBeNull();
+  expect(screen.queryByPlaceholderText("search.search")).toBeNull();
+});

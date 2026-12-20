@@ -75,3 +75,17 @@ test("still loads its options when it is given a query", async () => {
 
   expect(queryFn).toHaveBeenCalledTimes(1);
 });
+
+test("counts selected groups on the button only", async () => {
+  await renderChip(
+    <FilterButton
+      {...chipProps}
+      title='Genres'
+      multiple
+      values={["action", "crime"]}
+      options={["action", "crime"]}
+    />,
+  );
+  fireEvent.press(screen.getByText("Genres (2)"));
+  expect(mockShowModal.mock.lastCall?.[0].props.title).toBe("Genres");
+});

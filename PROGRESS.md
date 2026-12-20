@@ -3,6 +3,9 @@
 - Mobile Library opens the combined Movie and Series grid. The heart filters
   titles before shuffle. All, Movies and Series offer up to ten translated genre groups from visible libraries.
   Saved selections apply only where available. Grid and shuffle share one OR filter.
+  Seven video sorts default to Name. Tap a group or optional filter again to clear it.
+  Chips remove individual filters. Reset clears genres, Filter by and the heart,
+  preserving the current view, sort field and direction.
   Hidden video views are filtered from the combined grid and shuffle.
 - Mobile Settings opens Account and three groups (General, Connection, System).
   [Settings guide](docs/settings.md) covers pairing, playback, subtitles, plugins,

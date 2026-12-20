@@ -14,6 +14,7 @@ import {
   sortOptions,
   sortOptionsFor,
   useFilterOptions,
+  videoSortOptions,
 } from "./filters";
 
 // settings.ts drags in the provider stack; the filter options only read the
@@ -231,4 +232,16 @@ describe("the saved official ratings of a library", () => {
       JSON.stringify({ movies: ["PG-13", "R"] }),
     );
   });
+});
+
+test("combined video sorting starts with Name and excludes shuffle", () => {
+  expect(videoSortOptions.map(({ key }) => key)).toEqual([
+    "SortName",
+    "CommunityRating",
+    "CriticRating",
+    "DateCreated",
+    "DatePlayed",
+    "ProductionYear",
+    "Runtime",
+  ]);
 });
