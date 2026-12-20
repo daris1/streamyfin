@@ -7,18 +7,12 @@ import { useScaledTVTypography } from "@/constants/TVTypography";
 import { useTVBackPress } from "@/hooks/useTVBackPress";
 import { scaleSize } from "@/utils/scaleSize";
 import { TVInput } from "./TVInput";
-import { TVSaveAccountToggle } from "./TVSaveAccountToggle";
 
 interface TVAddUserFormProps {
   serverName: string;
   serverAddress: string;
-  onLogin: (
-    username: string,
-    password: string,
-    saveAccount: boolean,
-  ) => Promise<void>;
-  /** Gets the "save account" switch, so the account can be saved once signed in. */
-  onQuickConnect: (saveAccount: boolean) => Promise<void>;
+  onLogin: (username: string, password: string) => Promise<void>;
+  onQuickConnect: () => Promise<void>;
   onBack: () => void;
   loading?: boolean;
   disabled?: boolean;
@@ -38,11 +32,10 @@ export const TVAddUserForm: React.FC<TVAddUserFormProps> = ({
     username: "",
     password: "",
   });
-  const [saveAccount, setSaveAccount] = useState(false);
 
   const handleLogin = async () => {
     if (credentials.username.trim()) {
-      await onLogin(credentials.username, credentials.password, saveAccount);
+      await onLogin(credentials.username, credentials.password);
     }
   };
 
@@ -144,21 +137,6 @@ export const TVAddUserForm: React.FC<TVAddUserFormProps> = ({
           />
         </View>
 
-        {/* Save Account Toggle */}
-        <View
-          style={{
-            marginBottom: scaleSize(40),
-            paddingHorizontal: scaleSize(8),
-          }}
-        >
-          <TVSaveAccountToggle
-            value={saveAccount}
-            onValueChange={setSaveAccount}
-            label={t("save_account.save_for_later")}
-            disabled={isDisabled}
-          />
-        </View>
-
         {/* Login Button */}
         <View style={{ marginBottom: scaleSize(16) }}>
           <Button
@@ -173,7 +151,7 @@ export const TVAddUserForm: React.FC<TVAddUserFormProps> = ({
 
         {/* Quick Connect Button */}
         <Button
-          onPress={() => onQuickConnect(saveAccount)}
+          onPress={onQuickConnect}
           color='black'
           className='bg-neutral-800 border border-neutral-700'
         >

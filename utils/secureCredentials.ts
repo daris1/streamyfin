@@ -1,5 +1,6 @@
 import * as Crypto from "expo-crypto";
 import * as SecureStore from "expo-secure-store";
+import type { ServerAddresses } from "@/utils/jellyfin/serverAddresses";
 import {
   bumpCustomHeadersVersion,
   deleteSecureCustomHeaderValues,
@@ -63,6 +64,7 @@ export interface LocalNetworkConfig {
  * Server with multiple saved accounts.
  */
 export interface SavedServer {
+  addresses?: ServerAddresses;
   address: string;
   name?: string;
   accounts: SavedServerAccount[];
@@ -358,15 +360,25 @@ export async function removeServerFromList(serverUrl: string): Promise<void> {
 /**
  * Add a server to the list without credentials (for server discovery).
  */
-export function addServerToList(serverUrl: string, serverName?: string): void {
+export function addServerToList(
+  serverUrl: string,
+  serverName?: string,
+  addresses?: ServerAddresses,
+): void {
   const servers = getPreviousServers();
   const existing = servers.find((s) => s.address === serverUrl);
 
   if (existing) {
     // Update name if provided
-    if (serverName) {
+    if (serverName || addresses) {
       const updated = servers.map((s) =>
-        s.address === serverUrl ? { ...s, name: serverName } : s,
+        s.address === serverUrl
+          ? {
+              ...s,
+              name: serverName || s.name,
+              addresses: addresses ?? s.addresses,
+            }
+          : s,
       );
       storage.set("previousServers", JSON.stringify(updated));
     }
@@ -375,6 +387,7 @@ export function addServerToList(serverUrl: string, serverName?: string): void {
 
   // Add new server with empty accounts
   const newServer: SavedServer = {
+    addresses,
     address: serverUrl,
     name: serverName,
     accounts: [],
@@ -602,6 +615,7 @@ export async function renameSavedServer(
   const target = servers.find((s) => s.address === to);
   const merged: SavedServer = {
     address: to,
+    addresses: target?.addresses ?? source.addresses,
     name: target?.name ?? source.name,
     accounts: mergeAccounts(
       source.accounts,

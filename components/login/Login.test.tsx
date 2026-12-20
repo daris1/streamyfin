@@ -6,12 +6,17 @@ import { Alert } from "react-native";
 import { type ToastAction, toast } from "sonner-native";
 import { QUICK_CONNECT_BROWSER_REOPEN_DELAY_MS } from "@/constants/QuickConnect";
 import type { QuickConnectStatus } from "@/hooks/useQuickConnect";
-import { pendingAccountSaveAtom, userAtom } from "@/providers/JellyfinProvider";
+import {
+  apiAtom,
+  pendingAccountSaveAtom,
+  userAtom,
+} from "@/providers/JellyfinProvider";
 import {
   appStateRemovalCount,
   emitAppState,
   stubReactNative,
 } from "@/test-utils/reactNative";
+import { checkJellyfinServer } from "@/utils/jellyfin/checkServer";
 import { Login } from "./Login";
 
 const mockStopPolling = jest.fn();
@@ -97,7 +102,7 @@ jest.mock("@/components/common/Input", () => ({
 }));
 jest.mock("@/components/JellyfinServerDiscovery", () => ({
   __esModule: true,
-  default: () => null,
+  default: () => MockIcon({ name: "discovery" }),
 }));
 jest.mock("@/components/PreviousServersList", () => ({
   PreviousServersList: () => null,
@@ -130,7 +135,7 @@ describe("Login Quick Connect", () => {
 
   test("keeps polling after the code sheet is closed", async () => {
     await render(<Login />);
-    await fireEvent.press(screen.getByText("save_account.save_for_later"));
+    expect(screen.queryByText("save_account.save_for_later")).toBeNull();
     await act(async () => {
       await fireEvent.press(screen.getByText("cellphone-lock"));
     });
@@ -143,23 +148,20 @@ describe("Login Quick Connect", () => {
     await act(async () => {
       getDefaultStore().set(userAtom as never, { Id: "user-1" } as never);
     });
-    expect(getDefaultStore().get(pendingAccountSaveAtom)).toEqual({
-      serverName: "",
-    });
+    expect(getDefaultStore().get(pendingAccountSaveAtom)).toBeNull();
   });
 
   test.each(["expired", "disabled"] as const)(
-    "forgets the Quick Connect save intent when the request is %s",
+    "never opens a protection picker when the request is %s",
     async (status) => {
       const view = await render(<Login />);
-      await fireEvent.press(screen.getByText("save_account.save_for_later"));
+      expect(screen.queryByText("save_account.save_for_later")).toBeNull();
       await act(async () => {
         await fireEvent.press(screen.getByText("cellphone-lock"));
       });
       mockJellyfin.quickConnectStatus = status;
       await view.rerender(<Login />);
 
-      // A later password login must follow its own save-account flow.
       await act(async () => {
         getDefaultStore().set(userAtom as never, { Id: "user-1" } as never);
       });
@@ -168,7 +170,7 @@ describe("Login Quick Connect", () => {
   );
 
   // The user walked away from that code: it must not reopen the sheet, keep
-  // polling, or carry the save intent into a later sign-in.
+  // polling, or sign in later.
   test("drops a new code asked for from a sheet closed before it arrived", async () => {
     await render(<Login />);
     await act(async () => {
@@ -487,4 +489,30 @@ describe("Login with a password", () => {
 
     expect(mockJellyfin.login).not.toHaveBeenCalled();
   });
+});
+
+test("offers both addresses, accepts Tailscale alone and hides the extra controls", async () => {
+  const store = getDefaultStore();
+  const api = store.get(apiAtom);
+  store.set(apiAtom, null);
+  try {
+    await render(<Login />);
+    expect(screen.queryByText("custom_headers.advanced_title")).toBeNull();
+    expect(screen.queryByText("discovery")).toBeNull();
+    expect(screen.getByTestId("login-server-url")).toBeTruthy();
+    const connect = screen.getByText("server.connect_button");
+    await fireEvent.press(connect);
+    expect(checkJellyfinServer).not.toHaveBeenCalled();
+    const url = "https://media.example.ts.net";
+    jest
+      .mocked(checkJellyfinServer)
+      .mockResolvedValueOnce({ url, name: "Media", id: "media" });
+    await fireEvent.changeText(screen.getByTestId("login-tailscale-url"), url);
+    await fireEvent.press(connect);
+    expect(mockJellyfin.setServer).toHaveBeenCalledWith(
+      expect.objectContaining({ address: url }),
+    );
+  } finally {
+    store.set(apiAtom, api);
+  }
 });

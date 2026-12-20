@@ -1,3 +1,4 @@
+import NetInfo from "@react-native-community/netinfo";
 import { act, render, screen } from "@testing-library/react-native";
 import { getDefaultStore } from "jotai";
 import { Text } from "react-native";
@@ -17,6 +18,7 @@ jest.mock("@/hooks/useWifiSSID", () => ({
   }),
 }));
 jest.mock("@/providers/JellyfinProvider", () => ({
+  userAtom: jest.requireActual("jotai").atom(null),
   apiAtom: jest
     .requireActual("jotai")
     .atom({ basePath: "https://jellyfin.example.com" }),
@@ -66,6 +68,52 @@ describe("ServerUrlProvider", () => {
 
   afterEach(() => {
     jest.useRealTimers();
+  });
+
+  test("switches to Tailscale on network loss and back when LAN returns", async () => {
+    storage.set("serverUrl", LOCAL_URL);
+    storage.set(
+      "previousServers",
+      JSON.stringify([
+        {
+          address: LOCAL_URL,
+          accounts: [],
+          addresses: { local: LOCAL_URL, tailscale: REMOTE_URL, id: "media" },
+        },
+      ]),
+    );
+    store.set(apiAtom, { basePath: LOCAL_URL, accessToken: "token" } as never);
+    mockSwitchServerUrl.mockImplementation((basePath) =>
+      store.set(apiAtom, { basePath, accessToken: "token" } as never),
+    );
+    const listen = jest.mocked(NetInfo.addEventListener);
+    listen.mockImplementation(() => () => {});
+    const response = {
+      ok: true,
+      json: async () => ({ Id: "media" }),
+    } as Response;
+    const fetch = jest
+      .spyOn(globalThis, "fetch")
+      .mockRejectedValueOnce(new TypeError("offline"))
+      .mockResolvedValue(response);
+    try {
+      await render(
+        <ServerUrlProvider>
+          <UrlInUse />
+        </ServerUrlProvider>,
+      );
+      const changed = () =>
+        act(async () => {
+          listen.mock.calls.at(-1)?.[0]({ isConnected: true } as never);
+        });
+      await changed();
+      expect(mockSwitchServerUrl).toHaveBeenLastCalledWith(REMOTE_URL);
+      await changed();
+      expect(mockSwitchServerUrl).toHaveBeenLastCalledWith(LOCAL_URL);
+      expect(storage.getString("serverUrl")).toBe(LOCAL_URL);
+    } finally {
+      fetch.mockRestore();
+    }
   });
 
   test("switches to the local URL on a home Wi-Fi network", async () => {

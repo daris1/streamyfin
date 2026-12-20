@@ -44,6 +44,15 @@ function addressesOf(url: string): string[] {
     const own = local
       ? [keyOf(server.address), keyOf(local)]
       : [keyOf(server.address)];
+    if (server.addresses) {
+      for (const input of [
+        server.addresses.local,
+        server.addresses.tailscale,
+      ]) {
+        own.push(keyOf(input));
+        if (!/^https?:\/\//i.test(input)) own.push(keyOf(`http://${input}`));
+      }
+    }
     if (own.includes(address)) for (const key of own) addresses.add(key);
   }
   return [...addresses];

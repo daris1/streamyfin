@@ -3,7 +3,7 @@ import axios from "axios";
 import { Image } from "expo-image";
 import { useLocalSearchParams, useNavigation } from "expo-router";
 import { t } from "i18next";
-import { useAtomValue, useSetAtom } from "jotai";
+import { useAtomValue } from "jotai";
 import { useCallback, useEffect, useRef, useState } from "react";
 import {
   Alert,
@@ -12,7 +12,6 @@ import {
   KeyboardAvoidingView,
   type NativeEventSubscription,
   Platform,
-  Switch,
   TouchableOpacity,
   View,
 } from "react-native";
@@ -28,19 +27,13 @@ import { QuickConnectCodeModal } from "@/components/login/QuickConnectCodeModal"
 import { PreviousServersList } from "@/components/PreviousServersList";
 import { CustomHeaderSheet } from "@/components/settings/CustomHeaderSheet";
 import { Colors } from "@/constants/Colors";
+import { SHOW_SERVER_EXTRAS } from "@/constants/Jellyfin";
 import { QUICK_CONNECT_BROWSER_REOPEN_DELAY_MS } from "@/constants/QuickConnect";
 import { useGlobalModal } from "@/providers/GlobalModalProvider";
-import {
-  apiAtom,
-  pendingAccountSaveAtom,
-  useJellyfin,
-  userAtom,
-} from "@/providers/JellyfinProvider";
+import { apiAtom, useJellyfin, userAtom } from "@/providers/JellyfinProvider";
 import { type CustomHeader, usableCustomHeaders } from "@/utils/customHeaders";
-import {
-  checkJellyfinServer,
-  ServerTooOldError,
-} from "@/utils/jellyfin/checkServer";
+import { ServerTooOldError } from "@/utils/jellyfin/checkServer";
+import { connectServer } from "@/utils/jellyfin/serverAddresses";
 import { quickConnectPairingUrl } from "@/utils/quickConnectPairing";
 import type { SavedServer } from "@/utils/secureCredentials";
 
@@ -96,8 +89,6 @@ export const Login: React.FC = () => {
     loginWithSavedCredential,
     loginWithPassword,
   } = useJellyfin();
-  const setPendingAccountSave = useSetAtom(pendingAccountSaveAtom);
-
   const {
     apiUrl: _apiUrl,
     username: _username,
@@ -107,6 +98,7 @@ export const Login: React.FC = () => {
   const [loadingServerCheck, setLoadingServerCheck] = useState<boolean>(false);
   const [loading, setLoading] = useState<boolean>(false);
   const [serverURL, setServerURL] = useState<string>(_apiUrl || "");
+  const [tailscale, setTailscale] = useState("");
   const [serverName, setServerName] = useState<string>("");
   const [credentials, setCredentials] = useState<{
     username: string;
@@ -138,9 +130,6 @@ export const Login: React.FC = () => {
 
   // Quick Connect code shown in the in-app sheet while polling for authorization
   const [quickConnectCode, setQuickConnectCode] = useState<string | null>(null);
-  // Tracks an in-flight Quick Connect attempt (code issued, provider polling).
-  const [quickConnectActive, setQuickConnectActive] = useState(false);
-
   // Close the code sheet as soon as the session is authorized — the native
   // Alert used before had no programmatic dismiss and stayed open after login.
   // Same for the browser it was approved in. Only iOS can close one, and it
@@ -165,31 +154,8 @@ export const Login: React.FC = () => {
     if (!api?.basePath) {
       stopQuickConnectPolling();
       setQuickConnectCode(null);
-      setQuickConnectActive(false);
     }
   }, [api?.basePath, stopQuickConnectPolling]);
-
-  // Save account state — only the intent lives here; the protection picker is
-  // the global PendingAccountSaveModal, shown after the login succeeds.
-  const [saveAccount, setSaveAccount] = useState(false);
-
-  useEffect(() => {
-    if (quickConnectStatus === "expired" || quickConnectStatus === "disabled") {
-      setQuickConnectActive(false);
-    }
-  }, [quickConnectStatus]);
-
-  // A Quick Connect login with "save account" on flags the post-login save:
-  // the protection picker shows globally once the session exists (this screen
-  // unmounts on login, so it can't host the modal).
-  useEffect(() => {
-    if (user) {
-      if (quickConnectActive && saveAccount) {
-        setPendingAccountSave({ serverName });
-      }
-      setQuickConnectActive(false);
-    }
-  }, [user]);
 
   // Handle URL params for server connection
   useEffect(() => {
@@ -236,22 +202,10 @@ export const Login: React.FC = () => {
     // The button is already disabled without a username.
     if (!credentials.username.trim()) return;
 
-    const ok = await performLogin(credentials.username, credentials.password);
-    // The protection picker shows AFTER a successful login (global modal) —
-    // never for a failed one.
-    if (ok && saveAccount) {
-      setPendingAccountSave({ serverName });
-    }
-  };
-
-  const performLogin = async (
-    username: string,
-    password: string,
-  ): Promise<boolean> => {
+    const { username, password } = credentials;
     setLoading(true);
     try {
       await login(username, password, serverName);
-      return true;
     } catch (error) {
       if (error instanceof Error) {
         Alert.alert(t("login.connection_failed"), error.message);
@@ -261,7 +215,6 @@ export const Login: React.FC = () => {
           t("login.an_unexpected_error_occurred"),
         );
       }
-      return false;
     } finally {
       setLoading(false);
     }
@@ -282,21 +235,26 @@ export const Login: React.FC = () => {
     await loginWithPassword(serverUrl, username, password);
   };
 
-  const handleAddAccount = (server: SavedServer) => {
-    setServer({ address: server.address });
-    if (server.name) {
-      setServerName(server.name);
+  const handleAddAccount = async (server: SavedServer) => {
+    setLoadingServerCheck(true);
+    try {
+      await setServer({ address: server.address });
+      setServerName(server.name ?? "");
+    } catch {
+      Alert.alert(
+        t("login.connection_failed"),
+        t("login.could_not_connect_to_server"),
+      );
+    } finally {
+      setLoadingServerCheck(false);
     }
   };
 
   const handleConnect = useCallback(
-    async (url: string, headers?: CustomHeader[]) => {
+    async (url: string, headers?: CustomHeader[], tailscale = "") => {
       setLoadingServerCheck(true);
       try {
-        const result = await checkJellyfinServer(
-          url.trim().replace(/\/$/, ""),
-          headers,
-        );
+        const result = await connectServer(url, tailscale, headers);
         if (!result) {
           Alert.alert(
             t("login.connection_failed"),
@@ -305,7 +263,11 @@ export const Login: React.FC = () => {
           return;
         }
         setServerName(result.name);
-        await setServer({ address: result.url });
+        await setServer({
+          address: result.url,
+          addresses: result.addresses,
+          name: result.name,
+        });
       } catch (e) {
         if (e instanceof ServerTooOldError) {
           Alert.alert(
@@ -395,7 +357,6 @@ export const Login: React.FC = () => {
         return;
       }
       if (code) {
-        setQuickConnectActive(true);
         if (via === "browser") await approveInBrowser(code, start);
         else setQuickConnectCode(code);
       }
@@ -492,21 +453,6 @@ export const Login: React.FC = () => {
                   clearButtonMode='while-editing'
                   maxLength={500}
                 />
-                <TouchableOpacity
-                  onPress={() => setSaveAccount(!saveAccount)}
-                  className='flex flex-row items-center py-2'
-                  activeOpacity={0.7}
-                >
-                  <Switch
-                    value={saveAccount}
-                    onValueChange={setSaveAccount}
-                    trackColor={{ false: "#3f3f46", true: Colors.primary }}
-                    thumbColor='white'
-                  />
-                  <Text className='ml-3 text-neutral-300'>
-                    {t("save_account.save_for_later")}
-                  </Text>
-                </TouchableOpacity>
                 <View className='flex flex-row items-center justify-between'>
                   <Button
                     testID='login-submit'
@@ -568,10 +514,22 @@ export const Login: React.FC = () => {
               </Text>
               <Input
                 testID='login-server-url'
-                aria-label={t("server.server_url")}
-                placeholder={t("server.server_url_placeholder")}
+                aria-label={t("server.local_server_url")}
+                placeholder={t("server.local_server_url")}
                 onChangeText={setServerURL}
                 value={serverURL}
+                keyboardType='url'
+                returnKeyType='done'
+                autoCapitalize='none'
+                textContentType='URL'
+                maxLength={500}
+              />
+              <Input
+                testID='login-tailscale-url'
+                aria-label={t("server.tailscale_server_url")}
+                placeholder={t("server.tailscale_server_url")}
+                onChangeText={setTailscale}
+                value={tailscale}
                 keyboardType='url'
                 returnKeyType='done'
                 autoCapitalize='none'
@@ -581,56 +539,62 @@ export const Login: React.FC = () => {
               <Button
                 testID='login-connect'
                 loading={loadingServerCheck}
-                disabled={loadingServerCheck}
+                disabled={
+                  loadingServerCheck || !(serverURL.trim() || tailscale.trim())
+                }
                 onPress={async () => {
-                  await handleConnect(serverURL, connectHeaders);
+                  await handleConnect(serverURL, connectHeaders, tailscale);
                 }}
                 className='w-full grow'
               >
                 {t("server.connect_button")}
               </Button>
 
-              {/* Servers behind an access gateway need their headers before
-                  the very first request, so they are configured here. */}
-              <TouchableOpacity
-                onPress={openHeaderSheet}
-                className='flex flex-row items-center justify-between py-3'
-                activeOpacity={0.7}
-              >
-                <Text className='text-purple-600'>
-                  {t("custom_headers.advanced_title")}
-                </Text>
-                <View className='flex flex-row items-center'>
-                  <Text className='text-xs text-neutral-400 mr-1'>
-                    {usableHeaders.length > 0
-                      ? t("custom_headers.header_count", {
-                          count: usableHeaders.length,
-                        })
-                      : t("custom_headers.source_none")}
-                  </Text>
-                  <Ionicons
-                    name='chevron-forward'
-                    size={18}
-                    color={Colors.primary}
-                  />
-                </View>
-              </TouchableOpacity>
+              {SHOW_SERVER_EXTRAS && (
+                <>
+                  <TouchableOpacity
+                    onPress={openHeaderSheet}
+                    className='flex flex-row items-center justify-between py-3'
+                    activeOpacity={0.7}
+                  >
+                    <Text className='text-purple-600'>
+                      {t("custom_headers.advanced_title")}
+                    </Text>
+                    <View className='flex flex-row items-center'>
+                      <Text className='text-xs text-neutral-400 mr-1'>
+                        {usableHeaders.length > 0
+                          ? t("custom_headers.header_count", {
+                              count: usableHeaders.length,
+                            })
+                          : t("custom_headers.source_none")}
+                      </Text>
+                      <Ionicons
+                        name='chevron-forward'
+                        size={18}
+                        color={Colors.primary}
+                      />
+                    </View>
+                  </TouchableOpacity>
 
-              {/* The headers above belong to the URL that was typed with them.
+                  {/* The headers above belong to the URL that was typed with them.
                   A server picked from a list connects with its own saved ones —
                   passing these would overwrite them. */}
-              <JellyfinServerDiscovery
-                onServerSelect={async (server) => {
-                  setServerURL(server.address);
-                  if (server.serverName) {
-                    setServerName(server.serverName);
-                  }
-                  await handleConnect(server.address);
-                }}
-              />
+                  <JellyfinServerDiscovery
+                    onServerSelect={async (server) => {
+                      setServerURL(server.address);
+                      if (server.serverName) {
+                        setServerName(server.serverName);
+                      }
+                      await handleConnect(server.address);
+                    }}
+                  />
+                </>
+              )}
               <PreviousServersList
                 onServerSelect={async (s) => {
-                  await handleConnect(s.address);
+                  if (s.addresses) {
+                    await handleAddAccount(s);
+                  } else await handleConnect(s.address);
                 }}
                 onQuickLogin={handleQuickLoginWithSavedCredential}
                 onPasswordLogin={handlePasswordLogin}

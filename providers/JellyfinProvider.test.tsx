@@ -230,6 +230,70 @@ afterEach(async () => {
   }
 });
 
+describe("automatic account saving", () => {
+  it("saves a password login without protection", async () => {
+    server
+      .onPost(`${SERVER}/Users/AuthenticateByName`)
+      .reply(200, { AccessToken: TOKEN, User: USER });
+    const provider = await renderProvider();
+    await provider.selectServer(SERVER);
+    await act(() => provider.signIn(USER.Name, "secret"));
+    expect(await getAccountCredential(SERVER, USER.Id)).toMatchObject({
+      token: TOKEN,
+      securityType: "none",
+      username: USER.Name,
+    });
+  });
+
+  it("uses the fallback for a saved login without moving its credential", async () => {
+    const provider = await renderProvider();
+    addServerToList(LOCAL_SERVER, "Media", {
+      local: LOCAL_SERVER,
+      tailscale: SERVER,
+      id: USER.ServerId,
+    });
+    await saveAccount({ serverUrl: LOCAL_SERVER });
+    jest
+      .spyOn(globalThis, "fetch")
+      .mockRejectedValueOnce(new TypeError("offline"))
+      .mockResolvedValue({
+        ok: true,
+        json: async () => ({ Id: USER.ServerId }),
+      } as Response);
+    await act(() => provider.loginWithSavedCredential(LOCAL_SERVER, USER.Id));
+    expect(store.get(apiAtom)?.basePath).toBe(SERVER);
+    expect(storage.getString("serverUrl")).toBe(LOCAL_SERVER);
+    expect(await getAccountCredential(LOCAL_SERVER, USER.Id)).toMatchObject({
+      token: TOKEN,
+    });
+    expect(await getAccountCredential(SERVER, USER.Id)).toBeNull();
+  });
+
+  it("only saves Quick Connect after approval", async () => {
+    server
+      .onPost(`${SERVER}/QuickConnect/Initiate`)
+      .reply(200, { Code: "123456", Secret: "secret" });
+    server.onGet(/QuickConnect\/Connect/).reply(200, { Authenticated: true });
+    server
+      .onPost(`${SERVER}/Users/AuthenticateWithQuickConnect`)
+      .reply(200, { AccessToken: TOKEN, User: USER });
+    const provider = await renderProvider();
+    await provider.selectServer(SERVER);
+    await act(async () => {
+      await provider.initiateQuickConnect();
+    });
+    expect(await getAccountCredential(SERVER, USER.Id)).toBeNull();
+    await waitFor(
+      async () =>
+        expect(await getAccountCredential(SERVER, USER.Id)).toMatchObject({
+          token: TOKEN,
+          securityType: "none",
+        }),
+      { timeout: 4000 },
+    );
+  });
+});
+
 describe("JellyfinProvider sign-out", () => {
   // A saved account signs in again with its token, the only one kept.
   it.each([
