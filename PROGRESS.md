@@ -1,7 +1,8 @@
 # Fork status
 
 - Mobile Library opens the combined Movie and Series grid. The heart filters
-  titles before shuffle. Genres use /Genres scoped to All, Movies or Series.
+  titles before shuffle. All, Movies and Series offer up to ten translated genre groups from visible libraries.
+  Saved selections apply only where available. Grid and shuffle share one OR filter.
   Hidden video views are filtered from the combined grid and shuffle.
 - Mobile Settings opens Account and three groups (General, Connection, System).
   [Settings guide](docs/settings.md) covers pairing, playback, subtitles, plugins,
