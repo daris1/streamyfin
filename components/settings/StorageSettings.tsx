@@ -2,16 +2,20 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
 import { Platform, View } from "react-native";
 import { toast } from "sonner-native";
+import { SettingSwitch } from "@/components/common/SettingSwitch";
 import { Text } from "@/components/common/Text";
 import { Colors } from "@/constants/Colors";
 import { useConfirmDelete } from "@/hooks/useConfirmDelete";
 import { useHaptic } from "@/hooks/useHaptic";
 import { useDownload } from "@/providers/DownloadProvider";
+import { useSettings } from "@/utils/atoms/settings";
 import { ListGroup } from "../list/ListGroup";
 import { ListItem } from "../list/ListItem";
+import { QualityPicker } from "./QualityPicker";
 
 export const StorageSettings = () => {
   const { deleteAllFiles, appSizeUsage } = useDownload();
+  const { settings, updateSettings, pluginSettings } = useSettings();
   const { t } = useTranslation();
   const queryClient = useQueryClient();
   const confirmDelete = useConfirmDelete();
@@ -23,6 +27,7 @@ export const StorageSettings = () => {
     queryFn: async () => {
       const app = await appSizeUsage();
 
+      if (!app.total) return null;
       return {
         appSize: app.appSize,
         total: app.total,
@@ -62,8 +67,8 @@ export const StorageSettings = () => {
 
   return (
     <View>
-      <View className='flex flex-col gap-y-1'>
-        <View className='flex flex-row items-center justify-between'>
+      <View className='gap-y-3 rounded-xl bg-neutral-900 p-4'>
+        <View className='flex-row flex-wrap items-center justify-between'>
           <Text className=''>{t("home.settings.storage.storage_title")}</Text>
           {size && (
             <Text className='text-neutral-500'>
@@ -76,7 +81,7 @@ export const StorageSettings = () => {
         </View>
         <View className='h-3 w-full bg-gray-100/10 rounded-md overflow-hidden flex flex-row'>
           {size && (
-            <View className='flex flex-row'>
+            <View className='flex-row w-full'>
               <View
                 style={{
                   width: `${(size.appSize / size.total) * 100}%`,
@@ -96,7 +101,10 @@ export const StorageSettings = () => {
           {size && (
             <View className='flex flex-row gap-x-2'>
               <View className='flex flex-row items-center'>
-                <View className='w-3 h-3 rounded-full bg-purple-600 mr-1' />
+                <View
+                  style={{ backgroundColor: Colors.primary }}
+                  className='w-3 h-3 rounded-full mr-1'
+                />
                 <Text className='text-white text-xs'>
                   {t("home.settings.storage.app_usage", {
                     usedSpace: calculatePercentage(size.appSize, size.total),
@@ -104,7 +112,10 @@ export const StorageSettings = () => {
                 </Text>
               </View>
               <View className='flex flex-row items-center'>
-                <View className='w-3 h-3 rounded-full bg-purple-400 mr-1' />
+                <View
+                  style={{ backgroundColor: Colors.primaryLightRGB }}
+                  className='w-3 h-3 rounded-full mr-1'
+                />
                 <Text className='text-white text-xs'>
                   {t("home.settings.storage.device_usage", {
                     availableSpace: calculatePercentage(
@@ -117,7 +128,40 @@ export const StorageSettings = () => {
             </View>
           )}
         </View>
+        {size && (
+          <Text>
+            {t("preferences.downloads", {
+              size: Number(size.appSize).bytesToReadable(),
+            })}
+          </Text>
+        )}
       </View>
+      <ListGroup className='mt-4'>
+        <ListItem
+          title={t("preferences.quality")}
+          icon='download-outline'
+          disabledByAdmin={pluginSettings?.downloadBitrate?.locked}
+        >
+          <QualityPicker
+            download
+            value={settings.downloadBitrate}
+            onChange={(downloadBitrate) => updateSettings({ downloadBitrate })}
+          />
+        </ListItem>
+        {Platform.OS === "ios" && !Platform.isTV && (
+          <ListItem
+            title={t("home.settings.appearance.download_live_activity")}
+            subtitle={t("home.settings.appearance.download_live_activity_hint")}
+          >
+            <SettingSwitch
+              value={settings.showDownloadLiveActivity}
+              onValueChange={(value) =>
+                updateSettings({ showDownloadLiveActivity: value })
+              }
+            />
+          </ListItem>
+        )}
+      </ListGroup>
       {!Platform.isTV && (
         <ListGroup className='mt-4'>
           <ListItem

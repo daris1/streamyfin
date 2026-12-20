@@ -1,9 +1,6 @@
 import type React from "react";
-import { useMemo } from "react";
 import { useTranslation } from "react-i18next";
-import { Linking, Platform } from "react-native";
 import { SettingSwitch } from "@/components/common/SettingSwitch";
-import DisabledSetting from "@/components/settings/DisabledSetting";
 import useRouter from "@/hooks/useAppRouter";
 import { isHeroCarouselAvailable } from "@/modules";
 import { useSettings } from "@/utils/atoms/settings";
@@ -15,43 +12,19 @@ export const AppearanceSettings: React.FC = () => {
   const { settings, updateSettings, pluginSettings } = useSettings();
   const { t } = useTranslation();
 
-  const disabled = useMemo(
-    () =>
-      pluginSettings?.showCustomMenuLinks?.locked === true &&
-      pluginSettings?.hiddenLibraries?.locked === true,
-    [pluginSettings],
-  );
-
   if (!settings) return null;
 
   return (
-    <DisabledSetting disabled={disabled}>
-      <ListGroup title={t("home.settings.appearance.title")} className=''>
-        <ListItem
-          title={t("home.settings.other.show_custom_menu_links")}
-          subtitle={t("home.settings.other.show_custom_menu_links_hint")}
-          disabled={pluginSettings?.showCustomMenuLinks?.locked}
-          onPress={() =>
-            Linking.openURL(
-              "https://jellyfin.org/docs/general/clients/web-config/#custom-menu-links",
-            )
-          }
-        >
-          <SettingSwitch
-            value={settings.showCustomMenuLinks}
-            disabled={pluginSettings?.showCustomMenuLinks?.locked}
-            onValueChange={(value) =>
-              updateSettings({ showCustomMenuLinks: value })
-            }
-          />
-        </ListItem>
+    <>
+      <ListGroup className='mb-5' title={t("preferences.home")}>
         {/* The switch tracks the native view rather than a platform: it is
             the only way back once the carousel's own menu turns it off, so it
             has to be offered wherever the carousel can render. */}
         {isHeroCarouselAvailable() && (
           <ListItem
-            title={t("home.settings.appearance.show_hero_carousel")}
-            subtitle={t("home.settings.appearance.show_hero_carousel_hint")}
+            icon='albums-outline'
+            title={t("preferences.hero")}
+            subtitle={t("preferences.hero_hint")}
             disabled={pluginSettings?.showHeroCarousel?.locked}
           >
             <SettingSwitch
@@ -64,10 +37,9 @@ export const AppearanceSettings: React.FC = () => {
           </ListItem>
         )}
         <ListItem
-          title={t("home.settings.appearance.merge_next_up_continue_watching")}
-          subtitle={t(
-            "home.settings.appearance.merge_next_up_continue_watching_hint",
-          )}
+          icon='git-merge-outline'
+          title={t("preferences.merge")}
+          subtitle={t("preferences.merge_hint")}
         >
           <SettingSwitch
             value={settings.mergeNextUpAndContinueWatching}
@@ -77,8 +49,9 @@ export const AppearanceSettings: React.FC = () => {
           />
         </ListItem>
         <ListItem
-          title={t("home.settings.appearance.show_upcoming_on_home")}
-          subtitle={t("home.settings.appearance.show_upcoming_on_home_hint")}
+          icon='calendar-outline'
+          title={t("preferences.upcoming")}
+          subtitle={t("preferences.upcoming_hint")}
         >
           <SettingSwitch
             value={settings.showUpcomingOnHome}
@@ -88,10 +61,9 @@ export const AppearanceSettings: React.FC = () => {
           />
         </ListItem>
         <ListItem
-          title={t("home.settings.appearance.use_episode_images_next_up")}
-          subtitle={t(
-            "home.settings.appearance.use_episode_images_next_up_hint",
-          )}
+          icon='image-outline'
+          title={t("preferences.thumbnails")}
+          subtitle={t("preferences.thumbnails_hint")}
         >
           <SettingSwitch
             value={settings.useEpisodeImagesForNextUp}
@@ -100,33 +72,11 @@ export const AppearanceSettings: React.FC = () => {
             }
           />
         </ListItem>
+      </ListGroup>
+      <ListGroup title={t("preferences.library")}>
         <ListItem
-          title={t("home.settings.appearance.hide_remote_session_button")}
-          subtitle={t(
-            "home.settings.appearance.hide_remote_session_button_hint",
-          )}
-        >
-          <SettingSwitch
-            value={settings.hideRemoteSessionButton}
-            onValueChange={(value) =>
-              updateSettings({ hideRemoteSessionButton: value })
-            }
-          />
-        </ListItem>
-        {Platform.OS === "ios" && !Platform.isTV && (
-          <ListItem
-            title={t("home.settings.appearance.download_live_activity")}
-            subtitle={t("home.settings.appearance.download_live_activity_hint")}
-          >
-            <SettingSwitch
-              value={settings.showDownloadLiveActivity}
-              onValueChange={(value) =>
-                updateSettings({ showDownloadLiveActivity: value })
-              }
-            />
-          </ListItem>
-        )}
-        <ListItem
+          icon='library-outline'
+          disabledByAdmin={pluginSettings?.hiddenLibraries?.locked}
           onPress={() =>
             router.push("/settings/appearance/hide-libraries/page")
           }
@@ -135,6 +85,6 @@ export const AppearanceSettings: React.FC = () => {
           showArrow
         />
       </ListGroup>
-    </DisabledSetting>
+    </>
   );
 };

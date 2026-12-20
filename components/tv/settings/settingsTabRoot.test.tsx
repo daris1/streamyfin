@@ -160,7 +160,7 @@ describe("TV settings tab", () => {
       wrapper: QueryWrapper,
     });
 
-    getByText("syncplay.ignore_wait");
+    expect(() => getByText("syncplay.ignore_wait")).toThrow();
     getByText("home.settings.security.inactivity_timeout.title");
 
     expect(preferredFocusNodes(container)).toHaveLength(0);

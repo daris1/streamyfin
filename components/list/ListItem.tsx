@@ -43,10 +43,11 @@ export const ListItem: React.FC<PropsWithChildren<Props>> = ({
   // controls sit taller). Switch height is capped via SettingSwitch so toggle
   // rows match non-toggle rows.
   const rowSizing =
-    Platform.OS === "android" ? "min-h-[42px] py-1.5" : "min-h-[42px] py-2";
+    Platform.OS === "android" ? "min-h-[52px] py-3" : "min-h-[52px] py-3";
   if (onPress)
     return (
       <TouchableOpacity
+        accessibilityRole='button'
         disabled={isDisabled}
         onPress={onPress}
         className={`flex flex-row items-center justify-between bg-neutral-900 ${rowSizing} pr-4 pl-4 ${isDisabled ? "opacity-50" : ""}`}
@@ -126,7 +127,7 @@ const ListItemContent = ({
           </Text>
           {subtitle && (
             <Text
-              className={`text-[12px] mt-0.5 ${subtitleColor === "red" ? "text-red-600" : "text-[#9899A1]"}`}
+              className={`text-[13px] mt-0.5 ${subtitleColor === "red" ? "text-red-600" : "text-[#9899A1]"}`}
             >
               {subtitle}
             </Text>

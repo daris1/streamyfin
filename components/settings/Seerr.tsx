@@ -27,7 +27,6 @@ import { SettingSwitch } from "../common/SettingSwitch";
 import { Text } from "../common/Text";
 import { ListGroup } from "../list/ListGroup";
 import { ListItem } from "../list/ListItem";
-import { CustomHeaderSelector } from "./CustomHeaderSelector";
 
 export const SeerrSettings = () => {
   const { seerrUser, setSeerrUser, clearAllSeerrData } = useSeerr();
@@ -311,11 +310,6 @@ export const SeerrSettings = () => {
               </View>
             </View>
 
-            <CustomHeaderSelector
-              integrationKey='seerr'
-              title={t("custom_headers.title")}
-              description={t("custom_headers.integration_description")}
-            />
             <View>
               {apiKeyLocked ? (
                 <Text className='text-xs opacity-50 mb-2'>

@@ -9,7 +9,6 @@ import { SettingSwitch } from "@/components/common/SettingSwitch";
 import { Text } from "@/components/common/Text";
 import { ListGroup } from "@/components/list/ListGroup";
 import { ListItem } from "@/components/list/ListItem";
-import { CustomHeaderSelector } from "@/components/settings/CustomHeaderSelector";
 import { useDismissKeyboardOnLeave } from "@/hooks/useDismissKeyboardOnLeave";
 import { useIntegrationHeaders } from "@/hooks/useIntegrationHeaders";
 import { useNetworkAwareQueryClient } from "@/hooks/useNetworkAwareQueryClient";
@@ -150,13 +149,7 @@ export default function MarlinSearchPage() {
           </Text>
         </Text>
 
-        <View className='px-4'>
-          <CustomHeaderSelector
-            integrationKey='marlin'
-            title={t("custom_headers.title")}
-            description={t("custom_headers.integration_description")}
-          />
-        </View>
+        <View className='px-4'></View>
       </View>
     </ScrollView>
   );

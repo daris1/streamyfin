@@ -1,3 +1,5 @@
+jest.mock("./VideoPlayerSelector", () => ({ VideoPlayerSelector: () => null }));
+
 import { render, screen } from "@testing-library/react-native";
 import type { OptionGroup } from "@/components/PlatformDropdown";
 import { PlaybackControlsSettings } from "./PlaybackControlsSettings";

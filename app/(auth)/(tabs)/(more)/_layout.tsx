@@ -68,6 +68,69 @@ export default function MoreLayout() {
         }}
       />
       <Stack.Screen
+        name='settings/account/page'
+        options={{
+          title: t("preferences.account"),
+          headerShown: !Platform.isTV,
+          headerTransparent: Platform.OS === "ios",
+          headerShadowVisible: false,
+        }}
+      />
+      <Stack.Screen
+        name='settings/pairing/page'
+        options={{
+          title: t("preferences.pairing"),
+          headerShown: !Platform.isTV,
+          headerTransparent: Platform.OS === "ios",
+          headerShadowVisible: false,
+        }}
+      />
+      <Stack.Screen
+        name='settings/storage/page'
+        options={{
+          title: t("preferences.storage"),
+          headerShown: !Platform.isTV,
+          headerTransparent: Platform.OS === "ios",
+          headerShadowVisible: false,
+        }}
+      />
+      <Stack.Screen
+        name='settings/language/page'
+        options={{
+          title: t("preferences.language"),
+          headerShown: !Platform.isTV,
+          headerTransparent: Platform.OS === "ios",
+          headerShadowVisible: false,
+        }}
+      />
+      <Stack.Screen
+        name='settings/about/page'
+        options={{
+          title: t("preferences.about"),
+          headerShown: !Platform.isTV,
+          headerTransparent: Platform.OS === "ios",
+          headerShadowVisible: false,
+        }}
+      />
+      <Stack.Screen
+        name='settings/gestures/page'
+        options={{
+          title: t("preferences.gestures"),
+          headerShown: !Platform.isTV,
+          headerTransparent: Platform.OS === "ios",
+          headerShadowVisible: false,
+        }}
+      />
+      <Stack.Screen
+        name='settings/subtitle-appearance/page'
+        options={{
+          title: t("home.settings.subtitles.subtitle_appearance_title"),
+          headerShown: !Platform.isTV,
+          headerTransparent: Platform.OS === "ios",
+          headerShadowVisible: false,
+        }}
+      />
+      <Stack.Screen
         name='settings'
         options={{
           title: t("home.settings.settings_title"),

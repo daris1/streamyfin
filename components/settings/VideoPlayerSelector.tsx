@@ -11,7 +11,6 @@ import {
   VideoPlayer,
 } from "@/utils/atoms/settings";
 import { Text } from "../common/Text";
-import { ListGroup } from "../list/ListGroup";
 import { ListItem } from "../list/ListItem";
 
 // Labeled Native vs Classic, not "MPV": both players run the same MPV
@@ -29,7 +28,7 @@ const PLAYER_OPTIONS: { key: string; value: VideoPlayer }[] = [
  * the native player doesn't ship.
  */
 export const VideoPlayerSelector: React.FC<ViewProps> = ({ ...props }) => {
-  const { settings, updateSettings } = useSettings();
+  const { settings, updateSettings, pluginSettings } = useSettings();
   const { t } = useTranslation();
 
   // Display the EFFECTIVE choice: an unset preference resolves to Native
@@ -62,27 +61,22 @@ export const VideoPlayerSelector: React.FC<ViewProps> = ({ ...props }) => {
   if (!settings) return null;
 
   return (
-    <ListGroup
-      title={t("home.settings.video_player.title")}
-      description={
-        <Text className='text-[#8E8D91] text-xs'>
-          {t("home.settings.video_player.native_note")}
-        </Text>
-      }
+    <ListItem
       {...props}
+      icon='play-circle-outline'
+      disabledByAdmin={pluginSettings?.videoPlayer?.locked}
+      title={t("home.settings.video_player.title")}
     >
-      <ListItem title={t("home.settings.video_player.title")}>
-        <PlatformDropdown
-          groups={playerOptionGroups}
-          trigger={
-            <View className='flex flex-row items-center justify-between py-1.5 pl-3'>
-              <Text className='mr-1 text-[#8E8D91]'>{currentPlayerLabel}</Text>
-              <Ionicons name='chevron-expand-sharp' size={18} color='#5A5960' />
-            </View>
-          }
-          title={t("home.settings.video_player.title")}
-        />
-      </ListItem>
-    </ListGroup>
+      <PlatformDropdown
+        groups={playerOptionGroups}
+        trigger={
+          <View className='flex flex-row items-center justify-between py-1.5 pl-3'>
+            <Text className='mr-1 text-[#8E8D91]'>{currentPlayerLabel}</Text>
+            <Ionicons name='chevron-expand-sharp' size={18} color='#5A5960' />
+          </View>
+        }
+        title={t("home.settings.video_player.title")}
+      />
+    </ListItem>
   );
 };

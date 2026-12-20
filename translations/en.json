@@ -1,4 +1,61 @@
 {
+  "preferences": {
+    "general": "General",
+    "connection": "Connection",
+    "system": "System",
+    "account": "Account",
+    "playback": "Playback & controls",
+    "audio": "Audio & subtitles",
+    "language": "Language",
+    "pairing": "Device pairing",
+    "storage": "Storage & downloads",
+    "about": "About",
+    "local": "Local",
+    "tailscale": "Tailscale",
+    "via": "Connected via {{connection}}",
+    "app": "App name",
+    "build": "Build number",
+    "commit": "Git commit",
+    "quick": "Authorize a device with its six-digit code",
+    "tv": "Log in on TV",
+    "tv_hint": "Scan the code shown on your TV",
+    "play": "Playback",
+    "controls": "Controls",
+    "gestures": "Gesture controls",
+    "home": "Home screen",
+    "library": "Library",
+    "customization": "Customization",
+    "integrations": "Integrations",
+    "metadata": "Metadata",
+    "seerr": "Discover and request media",
+    "stats": "Watching statistics",
+    "marlin": "Enhanced media search",
+    "kefin": "Additional customization",
+    "active": "Active connection",
+    "connected": "Connected",
+    "local_network": "Local network",
+    "local_url": "Local server address",
+    "tailscale_url": "Tailscale server address",
+    "save": "Save changes",
+    "saved": "Changes saved",
+    "invalid": "Enter different HTTP or HTTPS addresses. The active address is required.",
+    "verify": "Could not verify this Jellyfin server. Check the address and try again.",
+    "downloads": "Downloads · {{size}}",
+    "api_link": "Get your free API key ↗",
+    "remember_audio": "Remember audio track",
+    "remember_subs": "Remember subtitle track",
+    "hero": "Hero carousel",
+    "hero_hint": "Show featured titles at the top",
+    "merge": "Merge Continue Watching & Next Up",
+    "merge_hint": "Combine both in one row",
+    "upcoming": "Upcoming episodes",
+    "upcoming_hint": "Show upcoming TV episodes",
+    "thumbnails": "Use episode thumbnails",
+    "thumbnails_hint": "Use episode images instead of series artwork",
+    "quality": "Download quality",
+    "follow": "Follow playback quality",
+    "original": "Original"
+  },
   "server_url": {
     "resolving": "Checking…",
     "resolved": "→ {{url}}",
@@ -154,9 +211,6 @@
         "switch_user": "Switch user on this server",
         "current": "current"
       },
-      "categories": {
-        "title": "Categories"
-      },
       "playback_controls": {
         "title": "Playback & controls"
       },
@@ -176,16 +230,10 @@
         "download_live_activity": "Live Activity",
         "download_live_activity_hint": "Show download progress on the Lock Screen and in the Dynamic Island.",
         "merge_next_up_continue_watching": "Merge Continue watching & Next up",
-        "merge_next_up_continue_watching_hint": "Combine Continue Watching and Next Up into a single home row.",
         "show_upcoming_on_home": "Upcoming episodes on home",
-        "show_upcoming_on_home_hint": "Add a home row with the episodes about to air in your TV libraries.",
         "use_episode_images_next_up": "Use episode images for Next Up & Continue Watching",
-        "use_episode_images_next_up_hint": "Show each episode's own thumbnail in the Next Up and Continue Watching rows instead of the series image.",
-        "hide_remote_session_button": "Hide remote session button",
-        "hide_remote_session_button_hint": "Hide the remote-sessions button from the home header.",
         "show_home_backdrop": "Dynamic home backdrop",
         "show_hero_carousel": "Hero carousel",
-        "show_hero_carousel_hint": "Show the large swipeable carousel at the top of the home screen.",
         "show_series_poster_on_episode": "Show series poster on episodes",
         "theme_music": "Theme music",
         "display_size": "Display size",
@@ -195,12 +243,7 @@
         "display_size_extra_large": "Extra large"
       },
       "network": {
-        "title": "Network",
-        "not_connected": "Not connected",
-        "current_server": "Current server",
-        "remote_url": "Remote URL",
-        "active_url": "Active URL",
-        "not_configured": "Not configured"
+        "title": "Network"
       },
       "user_info": {
         "user_info_title": "User info",
@@ -224,7 +267,6 @@
         "paste_code": "Paste code"
       },
       "media_controls": {
-        "media_controls_title": "Media controls",
         "forward_skip_length": "Forward skip length",
         "rewind_length": "Rewind length",
         "seconds_unit": "s"
@@ -235,7 +277,6 @@
         "mpv": "MPV",
         "native": "Native (recommended)",
         "classic": "Classic",
-        "native_note": "Both options use the same MPV engine, this only changes the player controls. The native player uses native system controls and opens instantly. Switch back if you run into playback issues.",
         "exoplayer_note": "ExoPlayer does not support advanced ASS/SSA subtitle styling or horizontal subtitle alignment. Switch to MPV if you need those.",
         "mpv_note": "MPV on TV does not currently pass HDR metadata to the display, so HDR10/HDR10+ content is tone-mapped to SDR. Switch to ExoPlayer for HDR output.",
         "native_tv": "Native player (experimental)",
@@ -287,20 +328,10 @@
         "audio_language": "Audio language",
         "none": "None",
         "original_language": "Original language",
-        "language": "Language",
-        "transcode_mode": {
-          "title": "Audio transcoding",
-          "description": "Controls how surround audio (7.1, TrueHD, DTS-HD) is handled",
-          "auto": "Auto",
-          "stereo": "Force stereo",
-          "5_1": "Allow 5.1",
-          "passthrough": "Passthrough"
-        }
+        "language": "Language"
       },
       "subtitles": {
         "subtitle_title": "Subtitles",
-        "language_behavior_title": "Language and behavior",
-        "language_behavior_hint": "Choose preferred audio and subtitle tracks and how selections are remembered.",
         "subtitle_appearance_title": "Subtitle appearance",
         "subtitle_appearance_hint": "Customize subtitle font, color, size, position, and background.",
         "subtitle_language": "Subtitle language",
@@ -308,8 +339,6 @@
         "set_subtitle_track": "Set subtitle track from previous item",
         "subtitles_on_mute": "Subtitles when muted",
         "subtitles_on_mute_hint": "Turn subtitles on automatically while the sound is off, and turn them back off when it returns.",
-        "subtitles_on_mute_allow_restart": "Allow restarting playback",
-        "subtitles_on_mute_allow_restart_hint": "Some subtitle formats cannot be turned on without the server re-processing the stream, which briefly interrupts playback. Turning this on lets it happen automatically when the sound is muted.",
         "subtitle_size": "Subtitle size",
         "subtitle_margin_y": "Vertical margin",
         "subtitle_align_x": "Horizontal alignment",
@@ -438,8 +467,6 @@
         "wikidata_awards_hint": "Show Oscar and award status on movie and series pages. This device asks Wikidata directly, not your Jellyfin server.",
         "opensubtitles_enabled": "Search OpenSubtitles",
         "opensubtitles_enabled_hint": "Let this device search OpenSubtitles directly when your Jellyfin server has no subtitle provider. Turning this off keeps subtitle searches on your server and leaves any saved API key alone.",
-        "crash_reports": "Crash reports",
-        "crash_reports_hint": "Send anonymous crash and error reports to the Streamyfin developers via Sentry. Reports contain no account data; server addresses and tokens are removed before anything is sent.",
         "seerr": {
           "server_url": "Server URL",
           "server_url_hint": "Example: http(s)://your-host.url\n(add port if required)",
@@ -1589,8 +1616,6 @@
     "open_settings": "Open Settings"
   },
   "pairing": {
-    "pair_with_phone": "Pair with phone",
-    "pair_with_phone_title": "Log in on TV",
     "scan_quick_connect": "Scan the QR code with the Streamyfin app or your phone's camera.",
     "code_expired": "This code has expired.",
     "get_new_code": "Get a new code",
@@ -1602,7 +1627,6 @@
     "title": "Custom headers",
     "description": "Extra HTTP headers sent with every request to this server. Needed when it sits behind an access gateway such as Cloudflare Zero Trust or Pangolin.",
     "advanced_title": "Advanced: custom headers",
-    "integration_description": "Which headers to send to this service. Reuse the Jellyfin headers when it sits behind the same gateway.",
     "no_headers": "No headers configured",
     "header_key": "Header name",
     "header_value": "Header value",

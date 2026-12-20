@@ -20,11 +20,9 @@ import { Text } from "@/components/common/Text";
 import { TVPasswordEntryModal } from "@/components/login/TVPasswordEntryModal";
 import { TVPINEntryModal } from "@/components/login/TVPINEntryModal";
 import { stillWatchingPresetLabel } from "@/components/settings/stillWatchingPresetLabel";
-import { TVAutoQualitySettings } from "@/components/settings/TVAutoQualitySettings";
 import type { TVOptionItem } from "@/components/tv";
 import {
   TVBelowTabBar,
-  TVCustomHeadersSection,
   TVLogoutButton,
   TVSectionHeader,
   TVSettingsOptionButton,
@@ -56,16 +54,12 @@ import {
   useJellyfin,
   userAtom,
 } from "@/providers/JellyfinProvider";
-import { useSyncPlay } from "@/providers/SyncPlayProvider";
 import {
-  AudioTranscodeMode,
   defaultValues,
   getActiveVideoPlayerEngine,
   InactivityTimeout,
   isNativeChromeActive,
   isNativePlayerSupportedTV,
-  type MpvCacheMode,
-  type MpvVoDriver,
   type SegmentSkipMode,
   TVTypographyScale,
   useSettings,
@@ -84,7 +78,6 @@ import {
 } from "@/utils/secureCredentials";
 import { coerceStillWatchingPreset } from "@/utils/stillWatching";
 import { clearTopShelfCacheSafely } from "@/utils/topshelf/cache";
-import { shouldShowMpvVoDriverSetting } from "@/utils/tv/settingsVisibility";
 
 const SEGMENT_SKIP_ROWS: {
   key:
@@ -110,7 +103,6 @@ export default function SettingsTV() {
   // The title rests where it did, whether or not the area starts below a tab bar.
   const contentTop = useTVBelowTabBarContentTop(120);
   const { settings, updateSettings, pluginSettings } = useSettings();
-  const { available: syncPlayAvailable } = useSyncPlay();
   const { logout, loginWithSavedCredential, loginWithPassword } = useJellyfin();
   const [user] = useAtom(userAtom);
   const [api] = useAtom(apiAtom);
@@ -337,16 +329,12 @@ export default function SettingsTV() {
     );
   };
 
-  const currentAudioTranscode =
-    settings.audioTranscodeMode || AudioTranscodeMode.Auto;
   const currentSubtitleMode =
     settings.subtitleMode || SubtitlePlaybackMode.Default;
   const currentAlignX = settings.subtitleAlignX ?? "center";
   const currentAlignY = settings.subtitleAlignY ?? "bottom";
   const currentTypographyScale =
     settings.tvTypographyScale || TVTypographyScale.Default;
-  const currentCacheMode = settings.mpvCacheEnabled ?? "auto";
-  const currentVoDriver = settings.mpvVoDriver ?? "gpu-next";
   const currentLanguage = settings.preferedLanguage;
 
   // Video player selection. MPV is the default; ExoPlayer is only offered
@@ -374,33 +362,6 @@ export default function SettingsTV() {
     marginLeft: scaleSize(8),
     marginRight: scaleSize(8),
   } as const;
-
-  // Audio transcoding options
-  const audioTranscodeModeOptions: TVOptionItem<AudioTranscodeMode>[] = useMemo(
-    () => [
-      {
-        label: t("home.settings.audio.transcode_mode.auto"),
-        value: AudioTranscodeMode.Auto,
-        selected: currentAudioTranscode === AudioTranscodeMode.Auto,
-      },
-      {
-        label: t("home.settings.audio.transcode_mode.stereo"),
-        value: AudioTranscodeMode.ForceStereo,
-        selected: currentAudioTranscode === AudioTranscodeMode.ForceStereo,
-      },
-      {
-        label: t("home.settings.audio.transcode_mode.5_1"),
-        value: AudioTranscodeMode.Allow51,
-        selected: currentAudioTranscode === AudioTranscodeMode.Allow51,
-      },
-      {
-        label: t("home.settings.audio.transcode_mode.passthrough"),
-        value: AudioTranscodeMode.AllowAll,
-        selected: currentAudioTranscode === AudioTranscodeMode.AllowAll,
-      },
-    ],
-    [t, currentAudioTranscode],
-  );
 
   const languageName = (culture: CultureDto | null | undefined) =>
     culture?.DisplayName ||
@@ -584,45 +545,6 @@ export default function SettingsTV() {
     [currentAlignY, t],
   );
 
-  // Cache mode options
-  const cacheModeOptions: TVOptionItem<MpvCacheMode>[] = useMemo(
-    () => [
-      {
-        label: t("home.settings.buffer.cache_auto"),
-        value: "auto",
-        selected: currentCacheMode === "auto",
-      },
-      {
-        label: t("home.settings.buffer.cache_yes"),
-        value: "yes",
-        selected: currentCacheMode === "yes",
-      },
-      {
-        label: t("home.settings.buffer.cache_no"),
-        value: "no",
-        selected: currentCacheMode === "no",
-      },
-    ],
-    [t, currentCacheMode],
-  );
-
-  // VO driver options
-  const voDriverOptions: TVOptionItem<MpvVoDriver>[] = useMemo(
-    () => [
-      {
-        label: t("home.settings.vo_driver.gpu_next"),
-        value: "gpu-next",
-        selected: currentVoDriver === "gpu-next",
-      },
-      {
-        label: t("home.settings.vo_driver.gpu"),
-        value: "gpu",
-        selected: currentVoDriver === "gpu",
-      },
-    ],
-    [t, currentVoDriver],
-  );
-
   // Video player backend options (Android TV only)
   const videoPlayerOptions: TVOptionItem<VideoPlayer>[] = useMemo(
     () => [
@@ -747,11 +669,6 @@ export default function SettingsTV() {
   );
 
   // Get display labels for option buttons
-  const audioTranscodeLabel = useMemo(() => {
-    const option = audioTranscodeModeOptions.find((o) => o.selected);
-    return option?.label || t("home.settings.audio.transcode_mode.auto");
-  }, [audioTranscodeModeOptions, t]);
-
   const audioLanguageLabel = useMemo(() => {
     const option = audioLanguageOptions.find((o) => o.selected);
     return option?.label || t("home.settings.audio.none");
@@ -791,16 +708,6 @@ export default function SettingsTV() {
     const option = typographyScaleOptions.find((o) => o.selected);
     return option?.label || t("home.settings.appearance.display_size_default");
   }, [typographyScaleOptions, t]);
-
-  const cacheModeLabel = useMemo(() => {
-    const option = cacheModeOptions.find((o) => o.selected);
-    return option?.label || t("home.settings.buffer.cache_auto");
-  }, [cacheModeOptions, t]);
-
-  const voDriverLabel = useMemo(() => {
-    const option = voDriverOptions.find((o) => o.selected);
-    return option?.label || t("home.settings.vo_driver.gpu_next");
-  }, [voDriverOptions, t]);
 
   const videoPlayerLabel = useMemo(() => {
     const option = videoPlayerOptions.find((o) => o.selected);
@@ -877,19 +784,6 @@ export default function SettingsTV() {
             onPress={handleSwitchUser}
             disabled={!hasOtherAccounts || isAnyModalOpen}
           />
-
-          {syncPlayAvailable && (
-            <>
-              <TVSectionHeader title={t("syncplay.title")} />
-              <TVSettingsToggle
-                label={t("syncplay.ignore_wait")}
-                value={settings.syncPlayIgnoreWait}
-                onToggle={(value) =>
-                  updateSettings({ syncPlayIgnoreWait: value })
-                }
-              />
-            </>
-          )}
 
           {/* Security Section */}
           <TVSectionHeader title={t("home.settings.security.title")} />
@@ -990,8 +884,6 @@ export default function SettingsTV() {
             }
           />
 
-          <TVAutoQualitySettings />
-
           {/* Refresh-rate matching — native Android TV player only (the JS
               route reads no contentFrameRate), default off: the display mode
               switch is non-seamless on most panels, a brief black flash on
@@ -1080,19 +972,6 @@ export default function SettingsTV() {
               updateMediaSettings({ rememberAudioSelections: value })
             }
           />
-          <TVSettingsOptionButton
-            label={t("home.settings.audio.transcode_mode.title")}
-            value={audioTranscodeLabel}
-            disabledByAdmin={pluginSettings?.audioTranscodeMode?.locked}
-            onPress={() =>
-              showOptions({
-                title: t("home.settings.audio.transcode_mode.title"),
-                options: audioTranscodeModeOptions,
-                onSelect: (value) =>
-                  updateSettings({ audioTranscodeMode: value }),
-              })
-            }
-          />
 
           {/* Subtitles Section */}
           <TVSectionHeader
@@ -1167,18 +1046,6 @@ export default function SettingsTV() {
             disabled={pluginSettings?.subtitlesOnMute?.locked}
             onToggle={(value) => updateSettings({ subtitlesOnMute: value })}
           />
-          {settings.subtitlesOnMute && (
-            <TVSettingsToggle
-              label={t(
-                "home.settings.subtitles.subtitles_on_mute_allow_restart",
-              )}
-              value={settings.subtitlesOnMuteAllowRestart}
-              disabled={pluginSettings?.subtitlesOnMuteAllowRestart?.locked}
-              onToggle={(value) =>
-                updateSettings({ subtitlesOnMuteAllowRestart: value })
-              }
-            />
-          )}
           <TVSettingsStepper
             label={t("home.settings.subtitles.subtitle_size")}
             value={settings.subtitleSize}
@@ -1316,6 +1183,13 @@ export default function SettingsTV() {
               "OpenSubtitles"
             }
           />
+          <TVSettingsToggle
+            label={t("home.settings.plugins.opensubtitles_enabled")}
+            value={settings.openSubtitlesEnabled}
+            onToggle={(value) =>
+              updateSettings({ openSubtitlesEnabled: value })
+            }
+          />
           <Text
             style={{
               color: "#9CA3AF",
@@ -1351,105 +1225,6 @@ export default function SettingsTV() {
             {t("home.settings.subtitles.opensubtitles_get_key") ||
               "Get your free API key at opensubtitles.com/en/consumers"}
           </Text>
-
-          {/* Buffer + video output sections — MPV only. The buffer knobs
-              steer mpv's demuxer cache and vo gpu-next/gpu is a libmpv
-              concept; ExoPlayer derives its LoadControl internally, so with
-              it selected these settings would be dead, and a stale value
-              could imply it still steers playback. */}
-          {isMpv && (
-            <>
-              <TVSectionHeader title={t("home.settings.buffer.title")} />
-              <TVSettingsOptionButton
-                label={t("home.settings.buffer.cache_mode")}
-                value={cacheModeLabel}
-                onPress={() =>
-                  showOptions({
-                    title: t("home.settings.buffer.cache_mode"),
-                    options: cacheModeOptions,
-                    onSelect: (value) =>
-                      updateSettings({ mpvCacheEnabled: value }),
-                  })
-                }
-              />
-
-              {shouldShowMpvVoDriverSetting(isMpv) && (
-                <>
-                  <TVSectionHeader title={t("home.settings.vo_driver.title")} />
-                  <TVSettingsOptionButton
-                    label={t("home.settings.vo_driver.vo_mode")}
-                    value={voDriverLabel}
-                    onPress={() =>
-                      showOptions({
-                        title: t("home.settings.vo_driver.vo_mode"),
-                        options: voDriverOptions,
-                        onSelect: (value) =>
-                          updateSettings({ mpvVoDriver: value }),
-                      })
-                    }
-                  />
-                </>
-              )}
-
-              <TVSettingsStepper
-                label={t("home.settings.buffer.buffer_duration")}
-                value={settings.mpvCacheSeconds ?? 10}
-                onDecrease={() => {
-                  const newValue = Math.max(
-                    5,
-                    (settings.mpvCacheSeconds ?? 10) - 5,
-                  );
-                  updateSettings({ mpvCacheSeconds: newValue });
-                }}
-                onIncrease={() => {
-                  const newValue = Math.min(
-                    120,
-                    (settings.mpvCacheSeconds ?? 10) + 5,
-                  );
-                  updateSettings({ mpvCacheSeconds: newValue });
-                }}
-                formatValue={(v) => `${v}s`}
-              />
-              <TVSettingsStepper
-                label={t("home.settings.buffer.max_cache_size")}
-                value={settings.mpvDemuxerMaxBytes ?? 150}
-                onDecrease={() => {
-                  const newValue = Math.max(
-                    50,
-                    (settings.mpvDemuxerMaxBytes ?? 150) - 25,
-                  );
-                  updateSettings({ mpvDemuxerMaxBytes: newValue });
-                }}
-                onIncrease={() => {
-                  const newValue = Math.min(
-                    500,
-                    (settings.mpvDemuxerMaxBytes ?? 150) + 25,
-                  );
-                  updateSettings({ mpvDemuxerMaxBytes: newValue });
-                }}
-                formatValue={(v) => `${v} MB`}
-              />
-              <TVSettingsStepper
-                label={t("home.settings.buffer.max_backward_cache")}
-                value={settings.mpvDemuxerMaxBackBytes ?? 50}
-                onDecrease={() => {
-                  const newValue = Math.max(
-                    25,
-                    (settings.mpvDemuxerMaxBackBytes ?? 50) - 25,
-                  );
-                  updateSettings({ mpvDemuxerMaxBackBytes: newValue });
-                }}
-                onIncrease={() => {
-                  const newValue = Math.min(
-                    200,
-                    (settings.mpvDemuxerMaxBackBytes ?? 50) + 25,
-                  );
-                  updateSettings({ mpvDemuxerMaxBackBytes: newValue });
-                }}
-                formatValue={(v) => `${v} MB`}
-              />
-            </>
-          )}
 
           {/* Segment Skip Section */}
           <TVSectionHeader
@@ -1558,23 +1333,6 @@ export default function SettingsTV() {
               updateSettings({ wikidataAwardsEnabled: value })
             }
           />
-          <TVSettingsToggle
-            label={t("home.settings.plugins.opensubtitles_enabled")}
-            value={settings.openSubtitlesEnabled}
-            onToggle={(value) =>
-              updateSettings({ openSubtitlesEnabled: value })
-            }
-          />
-          <TVSettingsToggle
-            label={t("home.settings.plugins.crash_reports")}
-            value={settings.sentryEnabled}
-            disabledByAdmin={pluginSettings?.sentryEnabled?.locked === true}
-            onToggle={(value) => updateSettings({ sentryEnabled: value })}
-          />
-
-          {/* Custom proxy auth headers for Jellyfin and each integration */}
-          <TVCustomHeadersSection serverUrl={storage.getString("serverUrl")} />
-
           {/* Storage Section */}
           <TVSectionHeader title={t("home.settings.storage.storage_title")} />
           <TVSettingsOptionButton

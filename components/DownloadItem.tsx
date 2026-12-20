@@ -180,7 +180,9 @@ export const DownloadItems: React.FC<DownloadProps> = ({
     defaultSubtitleIndex,
   } = useDefaultPlaySettings(optionsItem, settings);
   // The sheet offers no Auto: a download is made at Max instead.
-  const defaultBitrate = toDownloadBitrate(defaultPlaybackBitrate);
+  const defaultBitrate = toDownloadBitrate(
+    settings?.downloadBitrate ?? defaultPlaybackBitrate,
+  );
 
   // Initialize selectedOptions with default values
   useEffect(() => {

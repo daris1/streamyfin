@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from "@testing-library/react-native";
+import { render, screen } from "@testing-library/react-native";
 import Settings from "@/app/(auth)/(tabs)/(more)/settings";
 
 jest.mock(
@@ -6,56 +6,36 @@ jest.mock(
   () => jest.requireActual("@/test-utils/stubModules").appRouterModule,
 );
 
-const mockUpdateSettings = jest.fn();
-jest.mock("@/providers/JellyfinProvider", () => {
-  const { atom } = jest.requireActual("jotai");
-  return {
-    userAtom: atom({ Id: "user-1", Name: "Ada" }),
-    useJellyfin: () => ({ logout: jest.fn() }),
-  };
-});
-// The other sections of the screen have nothing to do with the switch.
-jest.mock("@/components/common/HeaderButton", () => ({
-  HeaderButton: () => null,
+jest.mock("@/providers/NetworkStatusProvider", () => ({
+  useNetworkStatus: () => ({ active: "local", serverConnected: true }),
 }));
-jest.mock("@/components/settings/AppLanguageSelector", () => ({
-  AppLanguageSelector: () => null,
+jest.mock("@/utils/version", () => ({
+  getVersionInfo: () => ({ version: "1.2.3" }),
 }));
-jest.mock("@/components/settings/QuickConnect", () => ({
-  QuickConnect: () => null,
-}));
-jest.mock("@/components/settings/StorageSettings", () => ({
-  StorageSettings: () => null,
-}));
-jest.mock("@/components/settings/UserInfo", () => ({ UserInfo: () => null }));
-// The Notifications row asks the server's plugin first: here no plugin
-// answers, as on a server whose plugin does not serve the routes.
-jest.mock("@/hooks/useMyNotifications", () => ({
-  useMyNotifications: () => ({ supported: false, mine: undefined }),
-}));
-jest.mock("@/providers/SyncPlayProvider", () => ({
-  useSyncPlay: () => ({ available: true }),
-}));
-jest.mock("@/utils/atoms/settings", () => ({
-  useSettings: () => ({
-    settings: { syncPlayIgnoreWait: false },
-    updateSettings: mockUpdateSettings,
-  }),
-}));
-
-describe("Settings, SyncPlay", () => {
-  // The row's title is a sibling of the switch, not its name: a screen
-  // reader would announce a bare switch.
-  test("the switch is named after its setting", async () => {
-    await render(<Settings />);
-
-    await fireEvent(
-      screen.getByLabelText("syncplay.ignore_wait"),
-      "valueChange",
-      true,
-    );
-    expect(mockUpdateSettings).toHaveBeenCalledWith({
-      syncPlayIgnoreWait: true,
-    });
-  });
+test("groups settings and keeps SyncPlay, sessions and technical tools out of the menu", async () => {
+  await render(<Settings />);
+  for (const label of [
+    "preferences.account",
+    "preferences.playback",
+    "preferences.audio",
+    "home.settings.appearance.title",
+    "preferences.language",
+    "home.settings.network.title",
+    "preferences.pairing",
+    "preferences.storage",
+    "home.settings.plugins.plugins_title",
+    "preferences.about",
+  ]) {
+    expect(screen.getByText(label)).toBeTruthy();
+  }
+  for (const label of [
+    "syncplay.ignore_wait",
+    "home.sessions.title",
+    "home.settings.logs.logs_title",
+    "home.settings.music.title",
+    "home.settings.intro.title",
+    "library.other_libraries",
+  ]) {
+    expect(screen.queryByText(label)).toBeNull();
+  }
 });
