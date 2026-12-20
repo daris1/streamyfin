@@ -109,23 +109,6 @@ const literalRepoPath = (token: string, { requireKnownRoot = false } = {}) => {
   return undefined;
 };
 
-/**
- * The items of the YAML list under `key:`, up to the first line that is not
- * one.
- */
-const listUnder = (text: string, key: string) => {
-  const lines = text.split("\n");
-  const start = lines.findIndex((line) => line.trim() === `${key}:`);
-  const items: string[] = [];
-  for (const line of start < 0 ? [] : lines.slice(start + 1)) {
-    if (!line.trim()) continue;
-    const item = line.match(/^\s*- (["']?)(.+)\1\s*$/);
-    if (!item) break;
-    items.push(item[2]);
-  }
-  return items;
-};
-
 const withoutFences = (text: string) => text.replace(/```[\s\S]*?```/g, "");
 
 const githubSlug = (heading: string) =>
@@ -305,9 +288,11 @@ describe("the review-pr skill stays true", () => {
       join(root, ".github/workflows/linting.yml"),
       "utf8",
     );
-    const matrixCommands = listUnder(linting, "command");
-    expect(matrixCommands.length).toBeGreaterThan(0);
-    expect(missing(scriptNames, matrixCommands)).toEqual([]);
+    const ciCommands = [
+      ...linting.matchAll(/^ +- run: bun run ([\w:-]+)/gm),
+    ].map((match) => match[1]);
+    expect(ciCommands.length).toBeGreaterThan(0);
+    expect(missing(scriptNames, ciCommands)).toEqual([]);
 
     const scriptPaths = [
       ...runnable.matchAll(/(?:bun|bash) (scripts\/[\w./-]+)/g),
