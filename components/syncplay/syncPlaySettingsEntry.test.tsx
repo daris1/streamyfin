@@ -1,10 +1,11 @@
-import { render, screen } from "@testing-library/react-native";
+import { fireEvent, render, screen } from "@testing-library/react-native";
 import Settings from "@/app/(auth)/(tabs)/(more)/settings";
 
-jest.mock(
-  "@/hooks/useAppRouter",
-  () => jest.requireActual("@/test-utils/stubModules").appRouterModule,
-);
+const mockPush = jest.fn();
+jest.mock("@/hooks/useAppRouter", () => ({
+  __esModule: true,
+  default: () => ({ push: mockPush }),
+}));
 
 jest.mock("@/providers/NetworkStatusProvider", () => ({
   useNetworkStatus: () => ({ active: "local", serverConnected: true }),
@@ -14,19 +15,20 @@ jest.mock("@/utils/version", () => ({
 }));
 test("groups settings and keeps SyncPlay, sessions and technical tools out of the menu", async () => {
   await render(<Settings />);
-  for (const label of [
-    "preferences.account",
-    "preferences.playback",
-    "preferences.audio",
-    "home.settings.appearance.title",
-    "preferences.language",
-    "home.settings.network.title",
-    "preferences.pairing",
-    "preferences.storage",
-    "home.settings.plugins.plugins_title",
-    "preferences.about",
-  ]) {
-    expect(screen.getByText(label)).toBeTruthy();
+  for (const [label, page] of Object.entries({
+    "preferences.account": "account",
+    "preferences.playback": "playback-controls",
+    "preferences.audio": "audio-subtitles",
+    "home.settings.appearance.title": "appearance",
+    "preferences.language": "language",
+    "home.settings.network.title": "network",
+    "preferences.pairing": "pairing",
+    "preferences.storage": "storage",
+    "home.settings.plugins.plugins_title": "plugins",
+    "preferences.about": "about",
+  })) {
+    await fireEvent.press(screen.getByText(label));
+    expect(mockPush).toHaveBeenLastCalledWith(`/settings/${page}/page`);
   }
   for (const label of [
     "syncplay.ignore_wait",

@@ -4,6 +4,7 @@ import { getDefaultStore } from "jotai";
 import { Text } from "react-native";
 import { apiAtom } from "@/providers/JellyfinProvider";
 import { clearMmkv } from "@/test-utils/mmkv";
+import { connectionQualityAtom } from "@/utils/jellyfin/connectionProfiles";
 import { storage } from "@/utils/mmkv";
 import { addServerToList } from "@/utils/secureCredentials";
 import { jellyfinProbe } from "@/utils/serverUrl/probes/jellyfin";
@@ -122,7 +123,9 @@ describe("NetworkStatusProvider", () => {
       expect(fetch.mock.calls.map((call) => call[0])).toEqual(
         Array(2).fill(`${local}/System/Info/Public`),
       );
+      expect(getDefaultStore().get(connectionQualityAtom)?.key).toBe("Max");
       await fireEvent.press(screen.getByText("local"));
+      expect(getDefaultStore().get(connectionQualityAtom)?.key).toBe("Auto");
       expect(screen.getByText("tailscale")).toBeTruthy();
       expect(mockSwitch).not.toHaveBeenCalled();
       expect(getDefaultStore().get(apiAtom)).toBeNull();

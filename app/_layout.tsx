@@ -102,7 +102,6 @@ import { useNotificationRegistration } from "@/hooks/useNotificationRegistration
 import { useNotificationSettingsLink } from "@/hooks/useNotificationSettingsLink";
 import { usePushRegistration } from "@/hooks/usePushRegistration";
 import { settingsAtom } from "@/utils/atoms/settings";
-import { wrapRootIfSentryEnabled } from "@/utils/sentry";
 import { store as jotaiStore, store } from "@/utils/store";
 import "react-native-reanimated";
 import {
@@ -245,12 +244,9 @@ function RootLayout() {
   );
 }
 
-// The profiler only mounts where a Sentry client can exist — an ordinary dev
-// build never initializes one, and wrap would only warn about it there.
-export default wrapRootIfSentryEnabled(RootLayout);
+export default RootLayout;
 
-// Render-phase crashes anywhere in the tree get a retry screen instead of a
-// blank app, and the error reaches Sentry with its component stack.
+// Keep the retry screen and local error log.
 export { RouteErrorBoundary as ErrorBoundary } from "@/components/RouteErrorBoundary";
 
 // Set up online manager for network-aware query behavior

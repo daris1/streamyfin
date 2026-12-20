@@ -47,7 +47,10 @@ export const AppLanguageSelector: React.FC<Props> = () => {
   return (
     <View>
       <ListGroup title={t("home.settings.languages.title")}>
-        <ListItem title={t("home.settings.languages.app_language")}>
+        <ListItem
+          icon='language-outline'
+          title={t("home.settings.languages.app_language")}
+        >
           <PlatformDropdown
             groups={optionGroups}
             trigger={

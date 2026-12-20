@@ -196,7 +196,7 @@ it.each([
 
 test("hidden library filtering ignores stale IDs and preserves combined title order", async () => {
   const api = makeApi();
-  api.mock.onGet(/\/Views/i).reply(200, {
+  api.mock.onGet(/\/UserViews/i).reply(200, {
     Items: [
       { Id: "private", CollectionType: "movies" },
       { Id: "public", CollectionType: "movies" },

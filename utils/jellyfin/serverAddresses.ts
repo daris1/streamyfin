@@ -50,7 +50,7 @@ export async function connectServer(
   return {
     ...result,
     addresses:
-      result.id && (tailscale || local)
+      result.id && tailscale
         ? { local, tailscale, [selected]: result.url, id: result.id, selected }
         : undefined,
   };

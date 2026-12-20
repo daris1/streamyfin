@@ -1,7 +1,7 @@
 import { Ionicons } from "@expo/vector-icons";
 import type { PropsWithChildren, ReactNode } from "react";
 import { useTranslation } from "react-i18next";
-import { Platform, TouchableOpacity, View, type ViewProps } from "react-native";
+import { TouchableOpacity, View, type ViewProps } from "react-native";
 import { Colors } from "@/constants/Colors";
 import { Text } from "../common/Text";
 
@@ -39,11 +39,8 @@ export const ListItem: React.FC<PropsWithChildren<Props>> = ({
     ? t("home.settings.disabled_by_admin")
     : subtitle;
   const isDisabled = disabled || disabledByAdmin;
-  // Keep the row floor uniform; Android trims padding slightly (its native
-  // controls sit taller). Switch height is capped via SettingSwitch so toggle
-  // rows match non-toggle rows.
-  const rowSizing =
-    Platform.OS === "android" ? "min-h-[52px] py-3" : "min-h-[52px] py-3";
+  // Allow labels and translated hints to wrap on narrow screens.
+  const rowSizing = "min-h-[52px] py-3";
   if (onPress)
     return (
       <TouchableOpacity

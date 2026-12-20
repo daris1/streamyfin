@@ -1,5 +1,6 @@
 import type React from "react";
 import { Platform, Switch, type SwitchProps, View } from "react-native";
+import { Colors } from "@/constants/Colors";
 
 /**
  * Settings toggle. Android's native Switch lays out ~40px tall / ~56px wide and
@@ -20,7 +21,9 @@ const BOX_H = 30;
 const SCALE = 0.9;
 
 export const SettingSwitch: React.FC<SwitchProps> = (props) => {
-  if (Platform.OS !== "android") return <Switch {...props} />;
+  const trackColor = { true: Colors.primary };
+  if (Platform.OS !== "android")
+    return <Switch trackColor={trackColor} {...props} />;
   return (
     <View
       style={{
@@ -32,6 +35,7 @@ export const SettingSwitch: React.FC<SwitchProps> = (props) => {
       }}
     >
       <Switch
+        trackColor={trackColor}
         {...props}
         style={[props.style, { transform: [{ scale: SCALE }] }]}
       />

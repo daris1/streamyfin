@@ -1209,6 +1209,8 @@ export const JellyfinProvider: React.FC<{ children: ReactNode }> = ({
             if (
               !current ||
               current.id !== pair.id ||
+              current[selectedConnection(serverUrl, current)] !==
+                pair[selectedConnection(serverUrl, pair)] ||
               selectedConnection(serverUrl, current) !==
                 selectedConnection(serverUrl, pair) ||
               getTokenFromStorage() !== token ||

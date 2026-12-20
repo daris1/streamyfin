@@ -54,6 +54,7 @@ export const PluginSettings = () => {
           subtitle={t("home.settings.plugins.wikidata_awards_hint")}
         >
           <SettingSwitch
+            disabled={pluginSettings?.wikidataAwardsEnabled?.locked}
             value={settings.wikidataAwardsEnabled}
             onValueChange={(value) =>
               updateSettings({ wikidataAwardsEnabled: value })

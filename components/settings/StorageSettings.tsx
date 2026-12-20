@@ -32,7 +32,6 @@ export const StorageSettings = () => {
         appSize: app.appSize,
         total: app.total,
         remaining: app.remaining,
-        used: (app.total - app.remaining) / app.total,
       };
     },
     // Keep the bar moving while a download is writing to disk.
@@ -69,7 +68,7 @@ export const StorageSettings = () => {
     <View>
       <View className='gap-y-3 rounded-xl bg-neutral-900 p-4'>
         <View className='flex-row flex-wrap items-center justify-between'>
-          <Text className=''>{t("home.settings.storage.storage_title")}</Text>
+          <Text>{t("home.settings.storage.storage_title")}</Text>
           {size && (
             <Text className='text-neutral-500'>
               {t("home.settings.storage.size_used", {
@@ -97,9 +96,9 @@ export const StorageSettings = () => {
             </View>
           )}
         </View>
-        <View className='flex flex-row gap-x-2'>
+        <View className='flex-row flex-wrap gap-2'>
           {size && (
-            <View className='flex flex-row gap-x-2'>
+            <View className='flex-row flex-wrap gap-2'>
               <View className='flex flex-row items-center'>
                 <View
                   style={{ backgroundColor: Colors.primary }}
@@ -154,6 +153,7 @@ export const StorageSettings = () => {
             subtitle={t("home.settings.appearance.download_live_activity_hint")}
           >
             <SettingSwitch
+              disabled={pluginSettings?.showDownloadLiveActivity?.locked}
               value={settings.showDownloadLiveActivity}
               onValueChange={(value) =>
                 updateSettings({ showDownloadLiveActivity: value })

@@ -3,7 +3,7 @@ import {
   type CultureDto,
   SubtitlePlaybackMode,
 } from "@jellyfin/sdk/lib/generated-client";
-import React, { useMemo, useState } from "react";
+import React, { useMemo } from "react";
 import { useTranslation } from "react-i18next";
 import {
   Linking,
@@ -43,10 +43,6 @@ export const SubtitleToggles: React.FC<Props> = React.memo(
     const cultures = media.cultures;
     const { supportsOriginalAudioLanguage, isReady } = media;
     const { t } = useTranslation();
-
-    const [openSubtitlesApiKey, setOpenSubtitlesApiKey] = useState(
-      settings?.openSubtitlesApiKey || "",
-    );
 
     const subtitleModes = [
       SubtitlePlaybackMode.Default,
@@ -616,6 +612,7 @@ export const SubtitleToggles: React.FC<Props> = React.memo(
             subtitle={t("home.settings.plugins.opensubtitles_enabled_hint")}
           >
             <SettingSwitch
+              disabled={pluginSettings?.openSubtitlesEnabled?.locked}
               value={settings.openSubtitlesEnabled}
               onValueChange={(value) =>
                 updateSettings({ openSubtitlesEnabled: value })
@@ -632,11 +629,10 @@ export const SubtitleToggles: React.FC<Props> = React.memo(
               placeholder={t(
                 "home.settings.subtitles.opensubtitles_api_key_placeholder",
               )}
-              value={openSubtitlesApiKey}
-              onChangeText={setOpenSubtitlesApiKey}
-              onBlur={() => {
-                updateSettings({ openSubtitlesApiKey });
-              }}
+              value={settings.openSubtitlesApiKey ?? ""}
+              onChangeText={(openSubtitlesApiKey) =>
+                updateSettings({ openSubtitlesApiKey })
+              }
               autoCapitalize='none'
               autoCorrect={false}
               secureTextEntry

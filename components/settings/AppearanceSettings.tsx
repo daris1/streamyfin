@@ -38,10 +38,14 @@ export const AppearanceSettings: React.FC = () => {
         )}
         <ListItem
           icon='git-merge-outline'
+          disabledByAdmin={
+            pluginSettings?.mergeNextUpAndContinueWatching?.locked
+          }
           title={t("preferences.merge")}
           subtitle={t("preferences.merge_hint")}
         >
           <SettingSwitch
+            disabled={pluginSettings?.mergeNextUpAndContinueWatching?.locked}
             value={settings.mergeNextUpAndContinueWatching}
             onValueChange={(value) =>
               updateSettings({ mergeNextUpAndContinueWatching: value })
@@ -50,10 +54,12 @@ export const AppearanceSettings: React.FC = () => {
         </ListItem>
         <ListItem
           icon='calendar-outline'
+          disabledByAdmin={pluginSettings?.showUpcomingOnHome?.locked}
           title={t("preferences.upcoming")}
           subtitle={t("preferences.upcoming_hint")}
         >
           <SettingSwitch
+            disabled={pluginSettings?.showUpcomingOnHome?.locked}
             value={settings.showUpcomingOnHome}
             onValueChange={(value) =>
               updateSettings({ showUpcomingOnHome: value })
@@ -62,10 +68,12 @@ export const AppearanceSettings: React.FC = () => {
         </ListItem>
         <ListItem
           icon='image-outline'
+          disabledByAdmin={pluginSettings?.useEpisodeImagesForNextUp?.locked}
           title={t("preferences.thumbnails")}
           subtitle={t("preferences.thumbnails_hint")}
         >
           <SettingSwitch
+            disabled={pluginSettings?.useEpisodeImagesForNextUp?.locked}
             value={settings.useEpisodeImagesForNextUp}
             onValueChange={(value) =>
               updateSettings({ useEpisodeImagesForNextUp: value })

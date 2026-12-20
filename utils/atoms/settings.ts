@@ -629,7 +629,7 @@ export type Settings = {
   openSubtitlesApiKey?: string;
   // TV-only: Inactivity timeout for auto-logout
   inactivityTimeout: InactivityTimeout;
-  /** Anonymous crash/error reporting via Sentry (on by default, opt-out). */
+  /** Legacy Sentry preference. Reporting stays disabled in this fork. */
   sentryEnabled: boolean;
 };
 
@@ -726,7 +726,7 @@ export const defaultValues: Settings = {
   forwardSkipTime: 30,
   rewindSkipTime: 10,
   showCustomMenuLinks: false,
-  disableHapticFeedback: false,
+  disableHapticFeedback: true,
   subtitleSize: 1.0,
   subtitleBackground: false,
   subtitleBackgroundOpacity: 60,
@@ -795,7 +795,7 @@ export const defaultValues: Settings = {
   showSeriesPosterOnEpisode: false,
   tvThemeMusicEnabled: true,
   // Appearance
-  hideRemoteSessionButton: false,
+  hideRemoteSessionButton: true,
   hideWatchlistsTab: false,
   // Audio look-ahead caching defaults
   audioLookaheadEnabled: true,
@@ -817,8 +817,7 @@ export const defaultValues: Settings = {
   openSubtitlesEnabled: true,
   // TV-only: Inactivity timeout (disabled by default)
   inactivityTimeout: InactivityTimeout.Disabled,
-  // Crash reporting defaults on; the intro sheet and settings expose the opt-out
-  sentryEnabled: true,
+  sentryEnabled: false,
 };
 
 type LegacySubtitleSettings = Partial<Settings> & {

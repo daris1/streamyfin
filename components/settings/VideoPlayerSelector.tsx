@@ -68,6 +68,7 @@ export const VideoPlayerSelector: React.FC<ViewProps> = ({ ...props }) => {
       title={t("home.settings.video_player.title")}
     >
       <PlatformDropdown
+        disabled={pluginSettings?.videoPlayer?.locked}
         groups={playerOptionGroups}
         trigger={
           <View className='flex flex-row items-center justify-between py-1.5 pl-3'>
