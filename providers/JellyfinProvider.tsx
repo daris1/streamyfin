@@ -1298,9 +1298,6 @@ export const JellyfinProvider: React.FC<{ children: ReactNode }> = ({
                 movedTo,
                 token,
               );
-              // On the home network the app runs on the server's local
-              // address, which did not change: only the remote one it goes
-              // back to did, and ServerUrlProvider reads that from storage.
               setApi((current) => {
                 if (current?.basePath !== serverUrl) return current;
                 refetchAfterAddressChangeRef.current = true;

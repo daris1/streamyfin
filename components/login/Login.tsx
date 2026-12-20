@@ -33,7 +33,10 @@ import { useGlobalModal } from "@/providers/GlobalModalProvider";
 import { apiAtom, useJellyfin, userAtom } from "@/providers/JellyfinProvider";
 import { type CustomHeader, usableCustomHeaders } from "@/utils/customHeaders";
 import { ServerTooOldError } from "@/utils/jellyfin/checkServer";
-import { connectServer } from "@/utils/jellyfin/serverAddresses";
+import {
+  type Connection,
+  connectServer,
+} from "@/utils/jellyfin/serverAddresses";
 import { quickConnectPairingUrl } from "@/utils/quickConnectPairing";
 import type { SavedServer } from "@/utils/secureCredentials";
 
@@ -251,10 +254,15 @@ export const Login: React.FC = () => {
   };
 
   const handleConnect = useCallback(
-    async (url: string, headers?: CustomHeader[], tailscale = "") => {
+    async (
+      url: string,
+      headers?: CustomHeader[],
+      tailscale = "",
+      choice?: Connection,
+    ) => {
       setLoadingServerCheck(true);
       try {
-        const result = await connectServer(url, tailscale, headers);
+        const result = await connectServer(url, tailscale, headers, choice);
         if (!result) {
           Alert.alert(
             t("login.connection_failed"),
@@ -547,8 +555,25 @@ export const Login: React.FC = () => {
                 }}
                 className='w-full grow'
               >
-                {t("server.connect_button")}
+                {serverURL.trim() && tailscale.trim()
+                  ? t("server.connect_local")
+                  : t("server.connect_button")}
               </Button>
+              {!!serverURL.trim() && !!tailscale.trim() && (
+                <Button
+                  disabled={loadingServerCheck}
+                  onPress={() =>
+                    handleConnect(
+                      serverURL,
+                      connectHeaders,
+                      tailscale,
+                      "tailscale",
+                    )
+                  }
+                >
+                  {t("server.connect_tailscale")}
+                </Button>
+              )}
 
               {SHOW_SERVER_EXTRAS && (
                 <>

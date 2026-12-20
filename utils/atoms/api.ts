@@ -3,6 +3,7 @@ import type { UserDto } from "@jellyfin/sdk/lib/generated-client/models";
 import { atom } from "jotai";
 import { getDeviceName, getOrSetDeviceId } from "@/utils/device";
 import { createApiWithCustomHeaders } from "@/utils/jellyfin/createApi";
+import { savedAddresses } from "@/utils/jellyfin/serverAddresses";
 import { storage } from "@/utils/mmkv";
 import { APP_VERSION } from "@/utils/version";
 
@@ -12,7 +13,8 @@ const initialApi = (() => {
   try {
     const token = storage.getString("token") || null;
     const serverUrl = storage.getString("serverUrl") || null;
-    if (serverUrl && token) {
+    // Paired sessions wait for the selected server to prove its identity.
+    if (serverUrl && token && !savedAddresses(serverUrl)) {
       const id = getOrSetDeviceId();
       const deviceName = getDeviceName();
       const jellyfinInstance = new Jellyfin({

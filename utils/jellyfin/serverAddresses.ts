@@ -1,12 +1,12 @@
-import { LOCAL_PROBE_TIMEOUT_MS } from "@/constants/Jellyfin";
 import type { CustomHeader } from "@/utils/customHeaders";
-import { getPreviousServers } from "@/utils/secureCredentials";
+import { addServerToList, getPreviousServers } from "@/utils/secureCredentials";
 import { checkJellyfinServer, ServerTooOldError } from "./checkServer";
 
 export interface ServerAddresses {
   local: string;
   tailscale: string;
   id: string;
+  selected?: Connection;
 }
 
 export function savedAddresses(address: string) {
@@ -14,56 +14,54 @@ export function savedAddresses(address: string) {
     ?.addresses;
 }
 
-// Keep untried inputs as entered so a bare IP can still negotiate its scheme.
+export type Connection = "local" | "tailscale";
+
+export function selectedConnection(
+  address: string,
+  pair: ServerAddresses,
+): Connection {
+  // Older entries used their first working URL as the account key.
+  return pair.selected ?? (address === pair.tailscale ? "tailscale" : "local");
+}
+
+export function switchConnection(address: string) {
+  const pair = savedAddresses(address);
+  if (!pair) return;
+  const selected =
+    selectedConnection(address, pair) === "local" ? "tailscale" : "local";
+  addServerToList(address, undefined, { ...pair, selected });
+}
+
 export async function connectServer(
   localInput: string,
   tailscaleInput = "",
   headers?: CustomHeader[],
-  expectedId?: string,
+  choice?: Connection,
 ) {
   const local = localInput.trim().replace(/\/+$/, "");
   const tailscale = tailscaleInput.trim().replace(/\/+$/, "");
-  const paired = Boolean(local && tailscale);
-  for (const input of new Set([local, tailscale])) {
-    if (!input) continue;
-    try {
-      const result = await checkJellyfinServer(
-        input,
-        headers,
-        paired && input === local ? LOCAL_PROBE_TIMEOUT_MS : undefined,
-      );
-      if (
-        !result ||
-        (paired && !result.id) ||
-        (expectedId && expectedId !== result.id)
-      )
-        continue;
-      return {
-        ...result,
-        isLocal: input === local,
-        addresses:
-          paired && result.id
-            ? {
-                local: input === local ? result.url : local,
-                tailscale: input === tailscale ? result.url : tailscale,
-                id: result.id,
-              }
-            : undefined,
-      };
-    } catch (error) {
-      if (!(expectedId && error instanceof ServerTooOldError)) throw error;
-    }
-  }
+  const selected = choice ?? (local ? "local" : "tailscale");
+  const input = selected === "local" ? local : tailscale;
+  if (!input) return;
+  const result = await checkJellyfinServer(input, headers);
+  if (!result || (local && tailscale && !result.id)) return;
+  return {
+    ...result,
+    addresses:
+      local && tailscale && result.id
+        ? { local, tailscale, [selected]: result.url, id: result.id, selected }
+        : undefined,
+  };
 }
 
 export async function resolveServer(address: string) {
   const pair = savedAddresses(address);
   if (!pair) return address;
-  const result = await connectServer(
-    pair.local,
-    pair.tailscale,
-    undefined,
-    pair.id,
-  );
-  return result?.url;
+  const selected = selectedConnection(address, pair);
+  try {
+    const result = await checkJellyfinServer(pair[selected]);
+    if (result && result.id === pair.id) return result.url;
+  } catch (error) {
+    if (!(error instanceof ServerTooOldError)) throw error;
+  }
 }

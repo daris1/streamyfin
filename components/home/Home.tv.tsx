@@ -174,6 +174,8 @@ export const Home = () => {
     serverConnected,
     loading: retryLoading,
     retryCheck,
+    selected,
+    switchAddress,
   } = useNetworkStatus();
   const _invalidateCache = useInvalidatePlaybackProgressCache();
   const { showItemActions } = useTVItemActionModal();
@@ -821,6 +823,19 @@ export const Home = () => {
               t("home.retry")
             )}
           </Button>
+          {isConnected && serverConnected === false && selected && (
+            <Button
+              color='black'
+              className='mt-2'
+              disabled={retryLoading}
+              justify='center'
+              onPress={switchAddress}
+            >
+              {selected === "local"
+                ? t("home.switch_to_tailscale")
+                : t("home.switch_to_local")}
+            </Button>
+          )}
         </View>
       </View>
     );

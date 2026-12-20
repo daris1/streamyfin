@@ -288,21 +288,19 @@ provider below depends on the ones above it.
 PersistQueryClientProvider
   JellyfinProvider          auth, api
     InactivityProvider
-      WifiSsidProvider
-        ServerUrlProvider
-          NetworkStatusProvider
-            PlaySettingsProvider
-              LogProvider
-                WebSocketProvider
-                  SyncPlayProvider          group playback, needs the socket
-                    DownloadProvider
-                      NativePlayerProvider
-                        MusicPlayerProvider
-                          AudiobookPlayerProvider   shares the track player with music
-                            GlobalModalProvider
-                              BottomSheetModalProvider
-                                IntroSheetProvider
-                                  ThemeProvider
+      NetworkStatusProvider
+        PlaySettingsProvider
+          LogProvider
+            WebSocketProvider
+              SyncPlayProvider          group playback, needs the socket
+                DownloadProvider
+                  NativePlayerProvider
+                    MusicPlayerProvider
+                      AudiobookPlayerProvider   shares the track player with music
+                        GlobalModalProvider
+                          BottomSheetModalProvider
+                            IntroSheetProvider
+                              ThemeProvider
 ```
 
 `JotaiProvider` and `ActionSheetProvider` wrap the tree higher up, at the root layout.

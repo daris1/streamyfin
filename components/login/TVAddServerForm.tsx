@@ -16,6 +16,7 @@ interface TVAddServerFormProps {
     url: string,
     headers?: CustomHeader[],
     tailscale?: string,
+    choice?: "local" | "tailscale",
   ) => Promise<void>;
   onBack: () => void;
   loading?: boolean;
@@ -38,13 +39,14 @@ export const TVAddServerForm: React.FC<TVAddServerFormProps> = ({
   const [showAdvanced, setShowAdvanced] = useState(false);
   const [pendingHeaders, setPendingHeaders] = useState<CustomHeader[]>([]);
 
-  const handleConnect = async () => {
+  const handleConnect = async (choice?: "local" | "tailscale") => {
     if (hasAddress) {
       const usableHeaders = usableCustomHeaders(pendingHeaders);
       await onConnect(
         serverURL.trim(),
         usableHeaders.length > 0 ? usableHeaders : undefined,
         tailscale,
+        choice,
       );
     }
   };
@@ -132,13 +134,23 @@ export const TVAddServerForm: React.FC<TVAddServerFormProps> = ({
         {/* Connect Button */}
         <View style={{ marginBottom: scaleSize(24) }}>
           <Button
-            onPress={handleConnect}
+            onPress={() => handleConnect()}
             loading={loading}
             disabled={isDisabled || !hasAddress}
             color='white'
           >
-            {t("server.connect_button")}
+            {serverURL.trim() && tailscale.trim()
+              ? t("server.connect_local")
+              : t("server.connect_button")}
           </Button>
+          {!!serverURL.trim() && !!tailscale.trim() && (
+            <Button
+              disabled={isDisabled}
+              onPress={() => handleConnect("tailscale")}
+            >
+              {t("server.connect_tailscale")}
+            </Button>
+          )}
         </View>
 
         {SHOW_SERVER_EXTRAS && (

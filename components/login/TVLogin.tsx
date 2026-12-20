@@ -14,7 +14,10 @@ import { apiAtom, useJellyfin } from "@/providers/JellyfinProvider";
 import { selectedTVServerAtom } from "@/utils/atoms/selectedTVServer";
 import type { CustomHeader } from "@/utils/customHeaders";
 import { ServerTooOldError } from "@/utils/jellyfin/checkServer";
-import { connectServer } from "@/utils/jellyfin/serverAddresses";
+import {
+  type Connection,
+  connectServer,
+} from "@/utils/jellyfin/serverAddresses";
 import { scaleSize } from "@/utils/scaleSize";
 import {
   getPreviousServers,
@@ -163,10 +166,15 @@ export const TVLogin: React.FC = () => {
 
   // Handle connecting to a new server
   const handleConnect = useCallback(
-    async (url: string, headers?: CustomHeader[], tailscale = "") => {
+    async (
+      url: string,
+      headers?: CustomHeader[],
+      tailscale = "",
+      choice?: Connection,
+    ) => {
       setLoadingServerCheck(true);
       try {
-        const result = await connectServer(url, tailscale, headers);
+        const result = await connectServer(url, tailscale, headers, choice);
         if (!result) {
           Alert.alert(
             t("login.connection_failed"),

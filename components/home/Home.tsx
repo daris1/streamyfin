@@ -96,6 +96,8 @@ const HomeMobile = () => {
     serverConnected,
     loading: retryLoading,
     retryCheck,
+    selected,
+    switchAddress,
   } = useNetworkStatus();
   const invalidateCache = useInvalidatePlaybackProgressCache();
   const [loadedSections, setLoadedSections] = useState<Set<string>>(new Set());
@@ -539,6 +541,19 @@ const HomeMobile = () => {
               t("home.retry")
             )}
           </Button>
+          {isConnected && serverConnected === false && selected && (
+            <Button
+              color='black'
+              className='mt-2'
+              disabled={retryLoading}
+              justify='center'
+              onPress={switchAddress}
+            >
+              {selected === "local"
+                ? t("home.switch_to_tailscale")
+                : t("home.switch_to_local")}
+            </Button>
+          )}
         </View>
       </View>
     );

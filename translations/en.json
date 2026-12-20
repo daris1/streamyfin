@@ -40,6 +40,8 @@
   },
   "server": {
     "enter_url_to_jellyfin_server": "Enter the URL to your Jellyfin server",
+    "connect_local": "Connect to Local",
+    "connect_tailscale": "Connect to Tailscale",
     "local_server_url": "Local Server URL / IP",
     "tailscale_server_url": "Tailscale Server URL / IP",
     "connect_button": "Connect",
@@ -104,6 +106,8 @@
     "checking_server_connection_message": "Checking connection to server",
     "go_to_downloads": "Go to Downloads",
     "retry": "Retry",
+    "switch_to_local": "Switch to Local",
+    "switch_to_tailscale": "Switch to Tailscale",
     "server_unreachable": "Server unreachable",
     "server_unreachable_message": "Could not reach the server.\nPlease check your network connection.",
     "oops": "Oops!",

@@ -2,11 +2,19 @@
 
 On mobile and TV, enter **Local Server URL / IP**, **Tailscale Server URL / IP**, or both. Include the port and base path if needed. For example, use `http://192.168.1.10:8096` at home and `http://100.64.0.10:8096` over Tailscale. The device needs its own working Tailscale connection.
 
-With both fields filled, Streamyfin tries the local address first. It allows two seconds per local protocol attempt. An explicit scheme is respected. Without a scheme the app tries HTTPS first, then HTTP.
+With both fields filled choose **Connect to Local** or **Connect to Tailscale**.
+Only that address is contacted. A bare host negotiates HTTPS then HTTP. An
+explicit scheme is respected. Use HTTPS for authenticated transport.
 
-After the first successful connection, the saved server entry holds both addresses and the Jellyfin ID from `/System/Info/Public`. Its first working URL remains the account key. A subsequent probe must return that ID before the app uses the address. The ID check helps avoid connecting to an unrelated server at the same LAN address. Use HTTPS for authenticated transport.
+The first working URL stays the account key. Streamyfin stores the selected
+connection separately with the two addresses and the Jellyfin server ID.
+Older pairs start on the address used as the account key. The app verifies
+the ID via `/System/Info/Public` before attaching the session to a new endpoint.
 
-The app checks the pair when restoring a session or opening a saved account. During a session it checks on network changes, when returning to the foreground and every minute. It returns to LAN when available. This takes precedence over Wi-Fi name rules for paired addresses. Single-address entries retain the existing network settings behavior.
+On **Server unreachable**, Retry checks the selected connection. The button
+below it switches to the other address and retries with the saved session.
+The choice survives failure and restart. Network changes, foreground events
+and Wi-Fi names never select another address. Single addresses have no switch.
 
 Local server discovery and the initial custom header controls are hidden behind `SHOW_SERVER_EXTRAS`. Saved headers and the [settings editors](custom-headers.md) remain available.
 
@@ -18,5 +26,8 @@ New password and Quick Connect logins go straight to Home. Streamyfin stores the
 
 1. Try each address on its own. Verify Connect is disabled when both fields are blank.
 2. Enter both addresses and sign in on the LAN. Verify Home opens without a save prompt.
-3. Restart outside the LAN with Tailscale connected. Confirm the same account works. Rejoin the LAN and verify requests return to the local address in the Jellyfin logs.
-4. Sign out and select the saved account. Repeat the initial login with Quick Connect on TV.
+3. Restart outside the LAN. Confirm Retry stays on Local. Switch to Tailscale
+   and confirm the account, downloads and token survive. Rejoin the LAN and
+   restart. Verify the app stays on Tailscale. Disconnect Tailscale, switch
+   back manually, then repeat with a mismatched server ID and check rejection.
+4. Sign out and select the saved account. Repeat with Quick Connect on TV.

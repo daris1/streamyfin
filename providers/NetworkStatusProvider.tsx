@@ -11,17 +11,27 @@ import {
   useRef,
   useState,
 } from "react";
-import { apiAtom } from "@/providers/JellyfinProvider";
+import { apiAtom, useJellyfin, userAtom } from "@/providers/JellyfinProvider";
 import {
   customHeadersVersionAtom,
   getJellyfinHeaders,
 } from "@/utils/customHeaders";
+import {
+  type Connection,
+  resolveServer,
+  savedAddresses,
+  selectedConnection,
+  switchConnection,
+} from "@/utils/jellyfin/serverAddresses";
+import { storage } from "@/utils/mmkv";
 import { jellyfinProbe } from "@/utils/serverUrl/probes/jellyfin";
 
 interface NetworkStatusContextType {
   isConnected: boolean;
   serverConnected: boolean | null;
   loading: boolean;
+  selected?: Connection;
+  switchAddress: () => Promise<void>;
   retryCheck: () => Promise<void>;
 }
 
@@ -58,31 +68,75 @@ export function NetworkStatusProvider({ children }: { children: ReactNode }) {
   const queryClient = useQueryClient();
   const wasServerConnected = useRef<boolean | null>(null);
 
-  const validateConnection = useCallback(async () => {
-    if (!api?.basePath) return false;
-    const reachable = await checkApiReachable(api.basePath);
-    setServerConnected(reachable);
-    return reachable;
-    // customHeadersVersion: re-probe with the headers the user just saved.
-  }, [api?.basePath, customHeadersVersion]);
+  const [user] = useAtom(userAtom);
+  const { switchServerUrl } = useJellyfin();
+  const generation = useRef(0);
+  const key = user?.Id ? storage.getString("serverUrl") : undefined;
+  const pair = key ? savedAddresses(key) : undefined;
+  const selected = key && pair ? selectedConnection(key, pair) : undefined;
 
-  const retryCheck = useCallback(async () => {
-    setLoading(true);
-    await validateConnection();
-    setLoading(false);
-  }, [validateConnection]);
+  const paired = !!selected;
+  const validateConnection = useCallback(
+    async (manual = false, change = false) => {
+      const attempt = ++generation.current;
+      const current = () =>
+        attempt === generation.current &&
+        (!key || storage.getString("serverUrl") === key);
+      if (manual) setLoading(true);
+      try {
+        if (key && paired && manual) {
+          if (change) switchConnection(key);
+          const url = await resolveServer(key);
+          if (!current()) return;
+          if (url && url !== api?.basePath) switchServerUrl(url);
+          setServerConnected(!!url);
+          return;
+        }
+        if (!api?.basePath) {
+          if (paired) setServerConnected(false);
+          return;
+        }
+        if (key && paired) {
+          const url = await resolveServer(key);
+          if (current()) setServerConnected(url === api.basePath);
+        } else {
+          const reachable = await checkApiReachable(api.basePath);
+          if (current()) setServerConnected(reachable);
+        }
+      } catch {
+        if (current()) setServerConnected(false);
+      } finally {
+        if (attempt === generation.current) setLoading(false);
+      }
+    },
+    [api?.basePath, key, paired, switchServerUrl, customHeadersVersion],
+  );
+
+  const retryCheck = useCallback(
+    () => validateConnection(true),
+    [validateConnection],
+  );
+  const switchAddress = useCallback(
+    () => validateConnection(true, true),
+    [validateConnection],
+  );
 
   useEffect(() => {
-    const unsubscribe = NetInfo.addEventListener(async (state) => {
+    const unsubscribe = NetInfo.addEventListener((state) => {
       setIsConnected(!!state.isConnected);
       if (state.isConnected) {
-        await validateConnection();
+        void validateConnection();
       } else {
+        generation.current++;
+        setLoading(false);
         setServerConnected(false);
       }
     });
 
-    return () => unsubscribe();
+    return () => {
+      generation.current++;
+      unsubscribe();
+    };
   }, [validateConnection]);
 
   // Refetch active queries when server becomes reachable
@@ -94,8 +148,22 @@ export function NetworkStatusProvider({ children }: { children: ReactNode }) {
   }, [serverConnected, queryClient]);
 
   const value = useMemo<NetworkStatusContextType>(
-    () => ({ isConnected, serverConnected, loading, retryCheck }),
-    [isConnected, serverConnected, loading, retryCheck],
+    () => ({
+      isConnected,
+      serverConnected,
+      loading,
+      retryCheck,
+      selected,
+      switchAddress,
+    }),
+    [
+      isConnected,
+      serverConnected,
+      loading,
+      retryCheck,
+      selected,
+      switchAddress,
+    ],
   );
 
   return (

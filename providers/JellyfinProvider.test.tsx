@@ -245,21 +245,19 @@ describe("automatic account saving", () => {
     });
   });
 
-  it("uses the fallback for a saved login without moving its credential", async () => {
+  it("uses the selected address for a saved login without moving its credential", async () => {
     const provider = await renderProvider();
     addServerToList(LOCAL_SERVER, "Media", {
       local: LOCAL_SERVER,
       tailscale: SERVER,
+      selected: "tailscale",
       id: USER.ServerId,
     });
     await saveAccount({ serverUrl: LOCAL_SERVER });
-    jest
-      .spyOn(globalThis, "fetch")
-      .mockRejectedValueOnce(new TypeError("offline"))
-      .mockResolvedValue({
-        ok: true,
-        json: async () => ({ Id: USER.ServerId }),
-      } as Response);
+    jest.spyOn(globalThis, "fetch").mockResolvedValue({
+      ok: true,
+      json: async () => ({ Id: USER.ServerId }),
+    } as Response);
     await act(() => provider.loginWithSavedCredential(LOCAL_SERVER, USER.Id));
     expect(store.get(apiAtom)?.basePath).toBe(SERVER);
     expect(storage.getString("serverUrl")).toBe(LOCAL_SERVER);

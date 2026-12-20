@@ -7,6 +7,7 @@ import {
   useNetworkStatus,
 } from "./NetworkStatusProvider";
 
+const mockSwitch = jest.fn();
 const mockProbe = jest.mocked(jellyfinProbe);
 
 let mockNetState = { isConnected: true };
@@ -14,6 +15,8 @@ let mockNetState = { isConnected: true };
 const mockAddEventListener = NetInfo.addEventListener as jest.Mock;
 
 jest.mock("@/providers/JellyfinProvider", () => ({
+  userAtom: jest.requireActual("jotai").atom(null),
+  useJellyfin: () => ({ switchServerUrl: mockSwitch }),
   apiAtom: jest
     .requireActual("jotai")
     .atom({ basePath: "https://jellyfin.example.com" }),

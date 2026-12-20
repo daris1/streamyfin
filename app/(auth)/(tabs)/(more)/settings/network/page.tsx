@@ -4,7 +4,6 @@ import { Platform, ScrollView, View } from "react-native";
 import { ListGroup } from "@/components/list/ListGroup";
 import { ListItem } from "@/components/list/ListItem";
 import { CustomHeadersSettings } from "@/components/settings/CustomHeadersSettings";
-import { LocalNetworkSettings } from "@/components/settings/LocalNetworkSettings";
 import { useDismissKeyboardOnLeave } from "@/hooks/useDismissKeyboardOnLeave";
 import { useSafeAreaInsets } from "@/hooks/useSafeAreaInsets";
 import { apiAtom } from "@/providers/JellyfinProvider";
@@ -41,10 +40,6 @@ export default function NetworkSettingsPage() {
             subtitle={api?.basePath ?? t("home.settings.network.not_connected")}
           />
         </ListGroup>
-
-        <View className='mt-4'>
-          <LocalNetworkSettings />
-        </View>
 
         <View className='mt-4'>
           <CustomHeadersSettings />
