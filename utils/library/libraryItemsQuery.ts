@@ -1,3 +1,4 @@
+import type { Api } from "@jellyfin/sdk";
 import type { LibraryApiGetItemsRequest } from "@jellyfin/sdk/lib/generated-client/api/library-api";
 import type {
   BaseItemDto,
@@ -6,6 +7,7 @@ import type {
   ItemSortBy,
   SortOrder,
 } from "@jellyfin/sdk/lib/generated-client/models";
+import { getGenreApi } from "@jellyfin/sdk/lib/utils/api/genre-api";
 import type { RawAxiosRequestConfig } from "axios";
 import { PLAY_QUEUE_MAX_ITEMS } from "@/constants/Playback";
 import { languageFilterRequestOptions } from "@/utils/jellyfin/languageFilters";
@@ -16,6 +18,27 @@ type CollectionType = BaseItemDto["CollectionType"];
 /** What the filter bar of a library page currently selects. */
 export const VIDEO_VIEWS = ["all", "movies", "series"] as const;
 export type VideoView = (typeof VIDEO_VIEWS)[number];
+
+const videoTypes: Record<VideoView, BaseItemKind[]> = {
+  all: ["Movie", "Series"],
+  movies: ["Movie"],
+  series: ["Series"],
+};
+
+export async function fetchVideoGenres(
+  api: Api,
+  videoView: VideoView,
+  userId: string,
+) {
+  const { data } = await getGenreApi(api).getGenres({
+    userId,
+    includeItemTypes: videoTypes[videoView],
+    enableImages: false,
+    enableTotalRecordCount: false,
+  });
+  const names = data.Items?.flatMap(({ Name }) => (Name ? [Name] : [])) ?? [];
+  return [...new Set(names)].sort((a, b) => a.localeCompare(b));
+}
 
 export interface LibraryItemsFilter {
   videoView?: VideoView;
@@ -121,14 +144,9 @@ export const buildLibraryItemsQuery = ({
     officialRatings,
     tags,
     years: years.map((year) => Number.parseInt(year, 10)),
-    includeItemTypes:
-      videoView === "all"
-        ? ["Movie", "Series"]
-        : videoView === "movies"
-          ? ["Movie"]
-          : videoView === "series"
-            ? ["Series"]
-            : getLibraryItemTypes(collectionType),
+    includeItemTypes: videoView
+      ? videoTypes[videoView]
+      : getLibraryItemTypes(collectionType),
   };
 };
 

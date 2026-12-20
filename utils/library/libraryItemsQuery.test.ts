@@ -4,6 +4,7 @@ import { makeApi } from "@/test-utils/jellyfinApi";
 import {
   buildLibraryItemsQuery,
   buildLibraryQueueQuery,
+  fetchVideoGenres,
   getLibraryItemTypes,
   isQueueableLibrary,
   type LibraryItemsFilter,
@@ -161,7 +162,19 @@ it.each([
   ["series", ["Series"]],
 ] as const)(
   "combines %s with genres, favorites and watch state",
-  (videoView, types) => {
+  async (videoView, types) => {
+    const api = makeApi({
+      Items: [{ Name: "Horror" }, {}, { Name: "Drama" }, { Name: "Horror" }],
+    });
+    expect(await fetchVideoGenres(api, videoView, "user-1")).toEqual([
+      "Drama",
+      "Horror",
+    ]);
+    const url = new URL(api.mock.history.get[0].url ?? "");
+    expect(url.pathname).toBe("/Genres");
+    expect(url.searchParams.get("userId")).toBe("user-1");
+    expect(url.searchParams.getAll("includeItemTypes")).toEqual(types);
+    expect(url.searchParams.has("parentId")).toBe(false);
     const filter = { ...horrorMovies, videoView, favoritesOnly: true };
     for (const query of [
       buildLibraryItemsQuery(filter),

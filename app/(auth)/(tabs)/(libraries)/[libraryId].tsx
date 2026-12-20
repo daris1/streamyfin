@@ -89,6 +89,7 @@ import { nextStartIndex } from "@/utils/jellyfin/search";
 import { supportsNameBounds } from "@/utils/jellyfin/serverVersion";
 import {
   buildLibraryItemsQuery,
+  fetchVideoGenres,
   isQueueableLibrary,
   type LibraryItemsFilter,
   libraryLanguageOptions,
@@ -743,17 +744,25 @@ export const LibraryPage = ({ combined = false }: { combined?: boolean }) => {
               <FilterButton
                 className='mr-1'
                 id={libraryId}
-                queryKey='genreFilter'
+                queryKey={
+                  combined
+                    ? `genreFilter:${api?.basePath}:${user?.Id}:${view}`
+                    : "genreFilter"
+                }
                 queryFn={async () => {
-                  if (!api) return null;
+                  if (!api || !user?.Id) return null;
+                  if (combined) {
+                    return fetchVideoGenres(api, view, user.Id);
+                  }
                   const response = await getFilterApi(
                     api,
                   ).getQueryFiltersLegacy({
                     userId: user?.Id,
-                    parentId: combined ? undefined : libraryId,
+                    parentId: libraryId,
                   });
                   return response.data.Genres || [];
                 }}
+                includeSelected={combined}
                 set={setGenres}
                 values={selectedGenres}
                 title={t("library.filters.genres")}
@@ -826,6 +835,7 @@ export const LibraryPage = ({ combined = false }: { combined?: boolean }) => {
       selectedGenres,
       setGenres,
       combined,
+      view,
       sortBy,
       setSortBy,
       sortOrder,

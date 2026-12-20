@@ -13,6 +13,7 @@ interface FilterButtonProps<T> extends ViewProps {
   set: (value: T[]) => void;
   renderItemLabel: (item: T) => string;
   multiple?: boolean;
+  includeSelected?: boolean;
   icon?: "filter" | "sort";
 }
 
@@ -32,6 +33,7 @@ export const FilterButton = <T,>({
   title,
   renderItemLabel,
   multiple = false,
+  includeSelected = false,
   icon = "filter",
   ...props
 }: FilterButtonProps<T> & FilterSource<T>) => {
@@ -45,7 +47,11 @@ export const FilterButton = <T,>({
     staleTime: 0,
     enabled: !!id && !!queryFn && !!queryKey,
   });
-  const filters = options ?? data;
+  // A genre selected in All must remain removable in a narrower view.
+  const filters =
+    includeSelected && values.length
+      ? [...new Set([...(options ?? data ?? []), ...values])]
+      : (options ?? data);
 
   const openSheet = () => {
     if (!filters?.length) return;
