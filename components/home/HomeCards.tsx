@@ -1,0 +1,239 @@
+import { Ionicons } from "@expo/vector-icons";
+import type { BaseItemDto } from "@jellyfin/sdk/lib/generated-client/models";
+import { FlashList } from "@shopify/flash-list";
+import { useCallback, useMemo } from "react";
+import { useTranslation } from "react-i18next";
+import { TouchableOpacity, useWindowDimensions, View } from "react-native";
+import { CardArtwork } from "@/components/cards/CardArtwork";
+import type { CardData } from "@/components/cards/CardData";
+import { useItemCardBehavior } from "@/components/cards/useItemCardBehavior";
+import { Text } from "@/components/common/Text";
+import { Colors } from "@/constants/Colors";
+import { usePlayMedia } from "@/hooks/usePlayMedia";
+import { useSafeAreaInsets } from "@/hooks/useSafeAreaInsets";
+import { useSettings } from "@/utils/atoms/settings";
+import { formatTimeLeft } from "@/utils/audiobooks/format";
+
+interface Props {
+  title: string;
+  items: BaseItemDto[];
+  onResume?: (item: BaseItemDto) => void;
+  grid?: boolean;
+  loading: boolean;
+  loadingMore?: boolean;
+  onEndReached?: () => void;
+  onPressSeeAll?: () => void;
+}
+
+const GAP = 8;
+const INSET = 16;
+
+export function ContinueWatching(props: Props) {
+  const play = usePlayMedia();
+  const start = useCallback(
+    (item: BaseItemDto) => {
+      if (item.Id)
+        void play(
+          {
+            itemId: item.Id,
+            offline: false,
+            playbackPositionTicks:
+              item.UserData?.PlaybackPositionTicks ?? undefined,
+          },
+          { item },
+        );
+    },
+    [play],
+  );
+  return <HomeCards {...props} onResume={start} />;
+}
+
+export function HomeCards({
+  title,
+  items,
+  onResume,
+  grid,
+  loading,
+  loadingMore,
+  onEndReached,
+  onPressSeeAll,
+}: Props) {
+  const { t } = useTranslation();
+  const { settings } = useSettings();
+  const resume = !!onResume;
+  const insets = useSafeAreaInsets();
+  const available =
+    useWindowDimensions().width - insets.left - insets.right - 2 * INSET;
+  const columns = Math.max(4, Math.round((available + GAP) / 112));
+  const width = resume
+    ? Math.min(
+        settings.showHeroCarousel === false ? 176 : 420,
+        Math.round(available * 0.84),
+      )
+    : Math.floor((available + GAP) / columns) - GAP;
+  const height = width * (resume ? 9 / 16 : 3 / 2);
+  const { cards, handlePress, handleLongPress, actionSheet } =
+    useItemCardBehavior({
+      items,
+      kind: resume ? "wide" : "portrait",
+      cardWidth: width,
+      showParentTitle: true,
+      useEpisodePoster: settings.useEpisodeImagesForNextUp,
+      onPressItem: onResume,
+      enableActionSheet: true,
+    });
+  const displayCards = useMemo(
+    () =>
+      !resume
+        ? cards
+        : cards.map((card, index) => {
+            const item = items[index];
+            const duration = item.RunTimeTicks ?? 0;
+            const position =
+              item.UserData?.PlaybackPositionTicks ??
+              duration * (card.progress ?? 0);
+            return {
+              ...card,
+              progress:
+                duration > 0
+                  ? Math.min(1, Math.max(0, position / duration))
+                  : card.progress,
+              subtitle:
+                item.Type === "Movie"
+                  ? duration
+                    ? formatTimeLeft((duration - position) / 10_000_000, t)
+                    : null
+                  : card.subtitle,
+            };
+          }),
+    [cards, items, resume, t],
+  );
+
+  const renderItem = useCallback(
+    ({ item }: { item: CardData }) => (
+      <TouchableOpacity
+        accessibilityRole='button'
+        accessibilityLabel={
+          resume
+            ? [item.title, item.subtitle].filter(Boolean).join(", ")
+            : item.title
+        }
+        activeOpacity={0.72}
+        onPress={() => handlePress(item.id)}
+        onLongPress={() => handleLongPress?.(item.id)}
+        style={{
+          width,
+          marginRight: grid ? 0 : GAP,
+          marginBottom: grid ? GAP : 0,
+          borderRadius: resume ? 12 : 7,
+          overflow: "hidden",
+          backgroundColor: "#161616",
+        }}
+      >
+        <CardArtwork
+          card={{ id: item.id, title: item.title, imageUrl: item.imageUrl }}
+          width={width}
+          height={height}
+          cornerRadius={0}
+        />
+        {resume && (
+          <View
+            style={{ height: 76, padding: 10, justifyContent: "space-between" }}
+          >
+            <Text numberOfLines={1} className='text-base font-medium'>
+              {item.title}
+            </Text>
+            <Text numberOfLines={1} className='text-xs text-neutral-400'>
+              {item.subtitle}
+            </Text>
+            <View className='mt-1 h-[3px] rounded-full bg-neutral-700'>
+              <View
+                style={{
+                  height: 3,
+                  borderRadius: 2,
+                  backgroundColor: Colors.primary,
+                  width: `${(item.progress ?? 0) * 100}%`,
+                }}
+              />
+            </View>
+          </View>
+        )}
+      </TouchableOpacity>
+    ),
+    [width, height, resume, grid, handlePress, handleLongPress],
+  );
+
+  if (!loading && !cards.length && !grid) return null;
+  const placeholder = {
+    width,
+    height: height + (resume ? 76 : 0),
+    borderRadius: 8,
+    backgroundColor: "#191919",
+  };
+  return (
+    <View
+      style={
+        grid
+          ? {
+              flex: 1,
+              backgroundColor: "#000",
+              paddingLeft: insets.left,
+              paddingRight: insets.right,
+            }
+          : { marginBottom: 12 }
+      }
+    >
+      {!grid && (
+        <TouchableOpacity
+          disabled={!onPressSeeAll || loading}
+          accessibilityRole={onPressSeeAll ? "button" : "header"}
+          accessibilityLabel={
+            onPressSeeAll ? `${title}, ${t("common.seeAll")}` : title
+          }
+          onPress={onPressSeeAll}
+          className='px-4 min-h-12 flex-row items-center justify-between'
+        >
+          <Text className='text-xl font-medium'>{title}</Text>
+          {onPressSeeAll && (
+            <Ionicons name='chevron-forward' size={18} color='#aaa' />
+          )}
+        </TouchableOpacity>
+      )}
+      {loading ? (
+        <View
+          style={{ flexDirection: "row", gap: GAP, paddingHorizontal: INSET }}
+        >
+          {Array.from({ length: resume ? 2 : columns }, (_, i) => (
+            <View key={i} style={placeholder} />
+          ))}
+        </View>
+      ) : (
+        <View style={grid ? { flex: 1 } : { height: placeholder.height }}>
+          <FlashList
+            key={grid ? columns : "row"}
+            horizontal={!grid}
+            numColumns={grid ? columns : undefined}
+            showsHorizontalScrollIndicator={false}
+            data={displayCards}
+            renderItem={renderItem}
+            keyExtractor={(card) => card.id}
+            contentContainerStyle={{
+              paddingLeft: INSET,
+              paddingRight: grid ? INSET - GAP : INSET,
+              paddingVertical: grid ? 12 : 0,
+            }}
+            snapToInterval={resume ? width + GAP : undefined}
+            decelerationRate={resume ? "fast" : "normal"}
+            onEndReached={onEndReached}
+            onEndReachedThreshold={0.5}
+            ListFooterComponent={
+              loadingMore ? <View style={placeholder} /> : null
+            }
+            ListEmptyComponent={grid ? <Text>{t("home.no_items")}</Text> : null}
+          />
+        </View>
+      )}
+      {actionSheet}
+    </View>
+  );
+}

@@ -61,7 +61,7 @@ describe("Streamystats Recommendations Performance", () => {
         wrapper: Wrapper,
         beforeEach: resetPerfRunState,
         scenario: async () => {
-          await screen.findAllByText("Recommended 0");
+          await screen.findAllByLabelText("Recommended 0");
           await act(async () => {
             jest.advanceTimersByTime(500);
           });

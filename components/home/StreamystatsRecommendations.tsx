@@ -8,7 +8,7 @@ import { useAtomValue } from "jotai";
 import { useMemo } from "react";
 import type { ViewProps } from "react-native";
 
-import { CardRow } from "@/components/cards/CardRow";
+import { HomeCards } from "@/components/home/HomeCards";
 import { apiAtom, userAtom } from "@/providers/JellyfinProvider";
 import { useSettings } from "@/utils/atoms/settings";
 import { createStreamystatsApi } from "@/utils/streamystats/api";
@@ -131,14 +131,11 @@ export const StreamystatsRecommendations: React.FC<Props> = ({
   if (!streamyStatsEnabled) return null;
   if (isError) return null;
   return (
-    <CardRow
-      enableActionSheet
+    <HomeCards
       {...props}
       title={title}
-      kind='portrait'
       items={items ?? []}
       loading={isLoading}
-      hideIfEmpty
     />
   );
 };

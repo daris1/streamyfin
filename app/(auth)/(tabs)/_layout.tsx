@@ -1,8 +1,10 @@
+import { Ionicons } from "@expo/vector-icons";
 import { Stack, useSegments } from "expo-router";
+import { Tabs } from "expo-router/js-tabs";
 import { NativeTabs } from "expo-router/native-tabs";
 import { useCallback, useEffect, useMemo } from "react";
 import { useTranslation } from "react-i18next";
-import { Platform, View } from "react-native";
+import { Platform, StyleSheet, Text, View } from "react-native";
 import { SystemBars } from "react-native-edge-to-edge";
 import { RouteErrorBoundary } from "@/components/RouteErrorBoundary";
 import { TabsIndexGate } from "@/components/TabsIndexGate";
@@ -10,7 +12,10 @@ import type { TVNavBarTab } from "@/components/tv/TVNavBar";
 import { TVNavBar } from "@/components/tv/TVNavBar";
 import { Colors } from "@/constants/Colors";
 import useRouter from "@/hooks/useAppRouter";
-import { NativeTabContentContext } from "@/hooks/useSafeAreaInsets";
+import {
+  NativeTabContentContext,
+  useSafeAreaInsets,
+} from "@/hooks/useSafeAreaInsets";
 import {
   isAtTabRoot,
   isTabRoute,
@@ -123,6 +128,75 @@ function TVTabLayout() {
 function TVHomeBackHandler() {
   useTVHomeBackHandler();
   return null;
+}
+
+const mobileTabs = [
+  ["(home)", "home", "home-outline"],
+  ["(search)", "search", "search-outline"],
+  ["(libraries)", "library", "library-outline"],
+  ["(more)", "settings", "settings-outline"],
+] as const;
+
+function MobileTabsLayout() {
+  const { t } = useTranslation();
+  const insets = useSafeAreaInsets();
+  return (
+    <View style={{ flex: 1 }}>
+      <SystemBars hidden={false} style='light' />
+      <Tabs
+        screenOptions={{
+          headerShown: false,
+          tabBarLabelPosition: "below-icon",
+          tabBarActiveTintColor: Colors.primary,
+          tabBarInactiveTintColor: "#999",
+          tabBarStyle: {
+            height: (Platform.OS === "android" ? 56 : 52) + insets.bottom,
+            backgroundColor: "#000",
+            borderTopColor: "#252525",
+            borderTopWidth: StyleSheet.hairlineWidth,
+            elevation: 0,
+          },
+          tabBarLabel: ({ focused, color, children }) =>
+            focused ? (
+              <Text
+                numberOfLines={1}
+                style={{ color, fontSize: 11, paddingBottom: 3 }}
+              >
+                {children}
+              </Text>
+            ) : null,
+        }}
+      >
+        {mobileTabs.map(([name, label, icon]) => (
+          <Tabs.Screen
+            key={name}
+            name={name}
+            options={{
+              title: t(`tabs.${label}`),
+              tabBarAccessibilityLabel: t(`tabs.${label}`),
+              tabBarButtonTestID:
+                label === "settings" ? "settings-tab" : undefined,
+              tabBarIcon: ({ color }) => (
+                <Ionicons name={icon} size={22} color={color} />
+              ),
+            }}
+            listeners={{
+              tabPress: () => {
+                if (label === "home") eventBus.emit("scrollToTop");
+                if (label === "search") eventBus.emit("searchTabPressed");
+              },
+            }}
+          />
+        ))}
+        <Tabs.Screen name='index' options={{ href: null }} />
+        <Tabs.Screen name='(tv-settings)' options={{ href: null }} />
+        <Tabs.Screen name='(tv-favorites)' options={{ href: null }} />
+        <Tabs.Screen name='(tv-watchlists)' options={{ href: null }} />
+      </Tabs>
+      <MiniPlayerBar />
+      <MusicPlaybackEngine />
+    </View>
+  );
 }
 
 function NativeTabsLayout() {
@@ -238,7 +312,9 @@ export default function TabLayout() {
   return (
     <TabsIndexGate>
       <TVHomeBackHandler />
-      {isAndroidTV ? (
+      {!Platform.isTV ? (
+        <MobileTabsLayout />
+      ) : isAndroidTV ? (
         <TVTabLayout />
       ) : (
         <NativeTabContentContext.Provider value>

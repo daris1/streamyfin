@@ -26,6 +26,8 @@ jest.mock("expo-router", () => ({
 }));
 
 const mockScrollTo = jest.fn();
+const mockPlay = jest.fn();
+jest.mock("@/hooks/usePlayMedia", () => ({ usePlayMedia: () => mockPlay }));
 jest.mock("react-native/Libraries/Components/ScrollView/ScrollView", () => {
   const { useImperativeHandle } = jest.requireActual("react");
   const { default: ScrollView } = jest.requireActual(
@@ -190,21 +192,24 @@ const stubServer = ({
   api.mock.onGet(/\/UserViews\?/).reply(200, {
     Items: [{ Id: "movies", Name: "Movies", CollectionType: "movies" }],
   });
-  api.mock
-    .onGet(/\/UserItems\/Resume/)
-    .reply(200, { Items: makeItems(2, "Resume", "Movie") });
+  api.mock.onGet(/\/UserItems\/Resume/).reply(200, {
+    Items: makeItems(2, "Resume", "Movie").map((item) => ({
+      ...item,
+      UserData: { PlaybackPositionTicks: 120000000 },
+    })),
+  });
   api.mock
     .onGet(/\/Shows\/NextUp/)
     .reply(200, { Items: makeItems(2, "NextUp", "Episode") });
-  api.mock
-    .onGet(/\/Items\/Latest/)
-    .reply(200, makeItems(2, "LatestMovie", "Movie"));
-  api.mock
-    .onGet(/\/Items\/Suggestions/)
-    .reply(200, { Items: makeItems(2, "Suggested", "Movie") });
   api.mock.onGet(/\/Items\?/).reply((config) => {
     const params = new URL(config.url!).searchParams;
     const itemType = params.get("includeItemTypes");
+    if (params.get("filters") === "IsFavorite") {
+      return [200, { Items: makeItems(2, "Favorite", "Movie") }];
+    }
+    if (params.get("sortBy") === "DateCreated" && itemType === "Movie") {
+      return [200, { Items: makeItems(2, "LatestMovie", "Movie") }];
+    }
     if (itemType === "Series") {
       return [200, { Items: makeItems(2, "CustomSection1", "Movie") }];
     }
@@ -239,6 +244,20 @@ describe("Home (mobile)", () => {
     clearMmkv();
   });
 
+  it("resumes from the compact card and leaves favorite posters unlabelled visually", async () => {
+    stubServer();
+    await render(<Home />, { wrapper: QueryWrapper });
+    await fireEvent.press(await screen.findByText("Resume 0"));
+    expect(mockPlay).toHaveBeenCalledWith(
+      { itemId: "Resume-0", offline: false, playbackPositionTicks: 120000000 },
+      expect.objectContaining({
+        item: expect.objectContaining({ Id: "Resume-0" }),
+      }),
+    );
+    expect(await screen.findByLabelText("Favorite 0")).toBeTruthy();
+    expect(screen.queryByText("Favorite 0")).toBeNull();
+  });
+
   it("keeps all three recovery actions available without a network", async () => {
     mockOffline = true;
     stubServer();
@@ -261,7 +280,7 @@ describe("Home (mobile)", () => {
 
     await screen.findByText("Resume 0");
     await screen.findByText("NextUp 0");
-    await screen.findByText("LatestMovie 0");
+    await screen.findByLabelText("LatestMovie 0");
 
     await act(async () => {
       setMockSettings({ home: threeCustomSections });
@@ -442,12 +461,9 @@ describe("Home (mobile)", () => {
       await flushQueryUpdates();
     };
 
-    // Regression: the native tab already scrolls to the top below the header.
-    // A scrollTo cannot reach that offset, it is negative and React Native
-    // clamps it to 0, so it pulled the first section up under the header.
-    it("leaves the scrolling to the native tab on iOS", async () => {
+    it("scrolls below the fixed Home header on iOS", async () => {
       await pressHomeTab("ios");
-      expect(mockScrollTo).not.toHaveBeenCalled();
+      expect(mockScrollTo).toHaveBeenCalledWith({ y: 0, animated: true });
     });
 
     it("scrolls to the top on Android", async () => {

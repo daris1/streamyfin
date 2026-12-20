@@ -7,9 +7,8 @@ import { useQuery } from "@tanstack/react-query";
 import { useRouter } from "expo-router";
 import { useAtomValue } from "jotai";
 import { useMemo } from "react";
-import { useTranslation } from "react-i18next";
 import { View, type ViewProps } from "react-native";
-import { CardRow } from "@/components/cards/CardRow";
+import { HomeCards } from "@/components/home/HomeCards";
 import { Text } from "@/components/common/Text";
 import { apiAtom, userAtom } from "@/providers/JellyfinProvider";
 import { useSettings } from "@/utils/atoms/settings";
@@ -30,7 +29,6 @@ const WatchlistSection: React.FC<WatchlistSectionProps> = ({
   const user = useAtomValue(userAtom);
   const { settings } = useSettings();
   const router = useRouter();
-  const { t } = useTranslation();
 
   const { data: items, isLoading } = useQuery({
     queryKey: [
@@ -87,13 +85,10 @@ const WatchlistSection: React.FC<WatchlistSectionProps> = ({
   if (!isLoading && (!items || items.length === 0)) return null;
 
   return (
-    <CardRow
-      enableActionSheet
+    <HomeCards
       {...props}
       title={watchlist.name}
-      seeAllLabel={t("common.seeAll", { defaultValue: "See all" })}
       onPressSeeAll={handleSeeAll}
-      kind='portrait'
       items={items ?? []}
       loading={isLoading}
     />

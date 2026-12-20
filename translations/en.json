@@ -203,6 +203,8 @@
     "server_unreachable_message": "Could not reach the server.\nPlease check your network connection.",
     "oops": "Oops!",
     "error_message": "Something went wrong.\nPlease log out and in again.",
+    "new_movies": "New movies",
+    "new_series": "New series",
     "continue_watching": "Continue watching",
     "continue": "Continue",
     "next_up": "Next up",

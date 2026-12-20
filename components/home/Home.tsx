@@ -1,13 +1,8 @@
 import { Ionicons } from "@expo/vector-icons";
 import type { BaseItemDto } from "@jellyfin/sdk/lib/generated-client/models";
-import {
-  getLibraryApi,
-  getShowApi,
-  getSuggestionApi,
-  getUserViewApi,
-} from "@jellyfin/sdk/lib/utils/api";
+import { getLibraryApi, getShowApi } from "@jellyfin/sdk/lib/utils/api";
 import { type QueryFunction, useQuery } from "@tanstack/react-query";
-import { useNavigation, useSegments } from "expo-router";
+import { useSegments } from "expo-router";
 import { useAtomValue } from "jotai";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -20,18 +15,16 @@ import {
   View,
 } from "react-native";
 import { Button } from "@/components/Button";
-import { HeaderButton } from "@/components/common/HeaderButton";
-import { HeaderIcon } from "@/components/common/HeaderIcon";
+import { CardRowSkeleton } from "@/components/cards/CardRowSkeleton";
 import { Text } from "@/components/common/Text";
-import { HomeHeroCarousel } from "@/components/home/HomeHeroCarousel";
+import { HomePosters } from "@/components/home/HomePosters";
 import { InfiniteScrollingCollectionList } from "@/components/home/InfiniteScrollingCollectionList";
 import { StreamystatsPromotedWatchlists } from "@/components/home/StreamystatsPromotedWatchlists";
 import { StreamystatsRecommendations } from "@/components/home/StreamystatsRecommendations";
-import { Loader } from "@/components/Loader";
 import { MediaListSection } from "@/components/medialists/MediaListSection";
-import { Colors } from "@/constants/Colors";
 import { UPCOMING_HOME_PAGE_SIZE } from "@/constants/Upcoming";
 import useRouter from "@/hooks/useAppRouter";
+import { homeViewsQuery } from "@/hooks/useHiddenVideoIds";
 import { useNetworkStatus } from "@/hooks/useNetworkStatus";
 import { useRefreshLibraryOnFocus } from "@/hooks/useRefreshLibraryOnFocus";
 import { useRemapHiddenLibraries } from "@/hooks/useRemapHiddenLibraries";
@@ -81,9 +74,8 @@ const HomeMobile = () => {
   const insets = useSafeAreaInsets();
   const [loading, setLoading] = useState(false);
   const { settings, refreshStreamyfinPluginSettings } = useSettings();
-  const navigation = useNavigation();
   const scrollRef = useRef<ScrollViewInstance>(null);
-  const { downloadedItems, cleanCacheDirectory } = useDownload();
+  const { cleanCacheDirectory } = useDownload();
   const prevIsConnected = useRef<boolean | null>(false);
   const {
     isConnected,
@@ -106,35 +98,6 @@ const HomeMobile = () => {
     prevIsConnected.current = isConnected;
   }, [isConnected, invalidateCache]);
 
-  const hasDownloads = useMemo(() => {
-    if (Platform.isTV) return false;
-    return downloadedItems.length > 0;
-  }, [downloadedItems]);
-
-  useEffect(() => {
-    if (Platform.isTV) {
-      navigation.setOptions({
-        headerLeft: () => null,
-      });
-      return;
-    }
-    navigation.setOptions({
-      headerLeft: () => (
-        <HeaderButton
-          placement='left'
-          onPress={() => {
-            router.push("/(auth)/downloads");
-          }}
-        >
-          <HeaderIcon
-            name='downloads'
-            tintColor={hasDownloads ? Colors.primary : "white"}
-          />
-        </HeaderButton>
-      ),
-    });
-  }, [navigation, router, hasDownloads]);
-
   useEffect(() => {
     cleanCacheDirectory().catch((_e) =>
       console.error("Something went wrong cleaning cache directory"),
@@ -144,9 +107,6 @@ const HomeMobile = () => {
   const segments = useSegments();
   useEffect(() => {
     const unsubscribe = eventBus.on("scrollToTop", () => {
-      // On iOS the native tab scrolls to the top itself. That is a negative
-      // offset, below the header, and scrollTo would clamp it to 0.
-      if (Platform.OS === "ios") return;
       if ((segments as string[])[2] === "(home)")
         scrollRef.current?.scrollTo({ y: 0, animated: true });
     });
@@ -161,20 +121,8 @@ const HomeMobile = () => {
     isError: e1,
     isLoading: l1,
   } = useQuery({
-    queryKey: ["home", "userViews", user?.Id],
-    queryFn: async () => {
-      if (!api || !user?.Id) {
-        return null;
-      }
-
-      const response = await getUserViewApi(api).getUserViews({
-        userId: user.Id,
-      });
-
-      return response.data.Items || null;
-    },
+    ...homeViewsQuery(api, user?.Id),
     enabled: !!api && !!user?.Id,
-    staleTime: 60 * 1000,
   });
   useRemapHiddenLibraries(data, user?.Id);
 
@@ -184,6 +132,8 @@ const HomeMobile = () => {
       ...(user?.Configuration?.LatestItemsExcludes ?? []),
     ]);
     const excludedTypes = new Set([
+      "movies",
+      "tvshows",
       "playlists",
       "livetv",
       "boxsets",
@@ -195,7 +145,8 @@ const HomeMobile = () => {
       (library) =>
         library.Id &&
         !excludedIds.has(library.Id) &&
-        (!library.CollectionType || !excludedTypes.has(library.CollectionType)),
+        library.CollectionType &&
+        !excludedTypes.has(library.CollectionType),
     );
   }, [
     data,
@@ -211,7 +162,7 @@ const HomeMobile = () => {
     setLoading(false);
   };
 
-  const defaultSections = useMemo(() => {
+  const defaultSections = useMemo<Section[]>(() => {
     if (!api || !user?.Id) return [];
 
     const latestMediaViews =
@@ -276,9 +227,9 @@ const HomeMobile = () => {
     const firstSections: Section[] = settings.mergeNextUpAndContinueWatching
       ? [
           {
-            title: t("home.continue_and_next_up"),
-            queryKey: ["home", "continueAndNextUp"],
-            queryFn: async ({ pageParam = 0 }) => {
+            title: t("home.continue_watching"),
+            queryKey: ["home", "continueAndNextUp", api.basePath, user.Id],
+            queryFn: async () => {
               // Fetch both in parallel
               const [resumeResponse, nextUpResponse] = await Promise.all([
                 getLibraryApi(api).getResumeItems({
@@ -303,21 +254,19 @@ const HomeMobile = () => {
               // Combine, sort by recent activity, deduplicate
               const combined = [...resumeItems, ...nextUpItems];
               const sorted = sortByRecentActivity(combined);
-              const deduplicated = deduplicateById(sorted);
-
-              // Paginate client-side
-              return deduplicated.slice(pageParam, pageParam + 10);
+              return deduplicateById(sorted);
             },
             type: "InfiniteScrollingCollectionList",
             orientation: "horizontal",
-            pageSize: 10,
+            // Both sources are bounded to 20. This is a single combined page.
+            pageSize: 41,
             priority: 1,
           },
         ]
       : [
           {
             title: t("home.continue_watching"),
-            queryKey: ["home", "resumeItems"],
+            queryKey: ["home", "resumeItems", api.basePath, user.Id],
             queryFn: async ({ pageParam = 0 }) =>
               (
                 await getLibraryApi(api).getResumeItems({
@@ -335,7 +284,7 @@ const HomeMobile = () => {
           },
           {
             title: t("home.next_up"),
-            queryKey: ["home", "nextUp-all"],
+            queryKey: ["home", "nextUp-all", api.basePath, user.Id],
             queryFn: async ({ pageParam = 0 }) =>
               (
                 await getShowApi(api).getNextUp({
@@ -353,7 +302,6 @@ const HomeMobile = () => {
           },
         ];
 
-    // After Continue watching and Next up, where the TV home has it too.
     const upcomingSections: Section[] = settings.showUpcomingOnHome
       ? [
           {
@@ -374,41 +322,16 @@ const HomeMobile = () => {
         ]
       : [];
 
-    const ss: Section[] = [
+    return [
       ...firstSections,
       ...upcomingSections,
       ...latestMediaViews.map((s) => ({ ...s, priority: 2 as const })),
-      // Only show Jellyfin suggested movies if StreamyStats recommendations are disabled
-      ...(!settings?.streamyStatsMovieRecommendations
-        ? [
-            {
-              title: t("home.suggested_movies"),
-              queryKey: ["home", "suggestedMovies", user?.Id],
-              queryFn: async ({ pageParam = 0 }: { pageParam?: number }) =>
-                (
-                  await getSuggestionApi(api).getSuggestions({
-                    userId: user?.Id,
-                    startIndex: pageParam,
-                    limit: 10,
-                    mediaType: ["Video"],
-                    type: ["Movie"],
-                  })
-                ).data.Items || [],
-              type: "InfiniteScrollingCollectionList" as const,
-              orientation: "vertical" as const,
-              pageSize: 10,
-              priority: 2 as const,
-            },
-          ]
-        : []),
     ];
-    return ss;
   }, [
     api,
     user?.Id,
     latestMediaLibraries,
     t,
-    settings?.streamyStatsMovieRecommendations,
     settings.mergeNextUpAndContinueWatching,
     settings.showUpcomingOnHome,
   ]);
@@ -542,18 +465,14 @@ const HomeMobile = () => {
       </View>
     );
 
-  if (l1)
-    return (
-      <View className='justify-center items-center h-full'>
-        <Loader />
-      </View>
-    );
+  if (l1 && settings.home?.sections) return <CardRowSkeleton kind='wide' />;
 
   return (
     <ScrollView
       ref={scrollRef}
       nestedScrollEnabled
-      contentInsetAdjustmentBehavior='automatic'
+      style={{ backgroundColor: "#000" }}
+      contentInsetAdjustmentBehavior='never'
       refreshControl={
         <RefreshControl
           refreshing={loading}
@@ -568,20 +487,10 @@ const HomeMobile = () => {
         paddingBottom: 16,
       }}
     >
-      <View
-        className='flex flex-col space-y-4'
-        style={{ paddingTop: Platform.OS === "android" ? 10 : 0 }}
-      >
-        <HomeHeroCarousel />
+      <View>
         {sections.map((section, index) => {
-          // Render Streamystats sections after Recently Added sections
-          // For default sections: place after Recently Added, before Suggested Movies (if present)
-          // For custom sections: place at the very end
-          const hasSuggestedMovies =
-            !settings?.streamyStatsMovieRecommendations &&
-            !settings?.home?.sections;
-          const streamystatsIndex =
-            sections.length - 1 - (hasSuggestedMovies ? 1 : 0);
+          const primary = !settings.home?.sections && index === 0;
+          const streamystatsIndex = sections.length - 1;
           const hasStreamystatsContent =
             settings.streamyStatsMovieRecommendations ||
             settings.streamyStatsSeriesRecommendations ||
@@ -631,11 +540,10 @@ const HomeMobile = () => {
                 }
               : undefined;
             return (
-              <View
-                key={sectionKey(section.queryKey)}
-                className='flex flex-col space-y-4'
-              >
+              <View key={sectionKey(section.queryKey)}>
                 <InfiniteScrollingCollectionList
+                  resume={primary}
+                  posters={section.orientation !== "horizontal"}
                   title={section.title}
                   queryKey={section.queryKey}
                   queryFn={section.queryFn}
@@ -651,6 +559,13 @@ const HomeMobile = () => {
                   onPressSeeAll={handleSeeAll}
                   showParentTitle={section.showParentTitle}
                 />
+                {primary && (
+                  <>
+                    <HomePosters shelf='movies' />
+                    <HomePosters shelf='series' />
+                    <HomePosters shelf='favorites' />
+                  </>
+                )}
                 {streamystatsSections}
               </View>
             );

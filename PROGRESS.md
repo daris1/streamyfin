@@ -1,5 +1,18 @@
 # Fork status
 
+- Mobile Home shows Continue watching, New movies, New series and Favorites.
+  The carousel setting switches between large and compact resume cards.
+  Poster rows and their full grids share pages. Favorites uses the signed-in
+  Jellyfin user's favorite movies and series. Next up, additional media and
+  plugin rows remain available. Server-defined Home layouts keep their order.
+  The mobile tab bar labels the active tab only. Empty Library searches show
+  no suggestions. TV and Discover keep their separate layouts.
+- Mobile Library retains the grid across view changes. Fresh results are
+  reused for one minute. A partial All result can preview a narrower view
+  while Jellyfin supplies its own pages. Genre lists are cached for five minutes.
+  Device checks remain for tab navigation, safe areas, direct resume, hidden
+  libraries and switch latency. No tests or APK build were run for this change.
+
 - Phone and TV omit Actors and Studios from Library and Seerr search results.
   Mobile Discover shows Seerr details with a 16:9 backdrop, status-aware
   requests, season selection and Jellyfin playback. Official YouTube trailers

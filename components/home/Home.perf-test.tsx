@@ -32,6 +32,8 @@ jest.mock("@/hooks/useRemapHiddenLibraries", () => ({
   useRemapHiddenLibraries: () => {},
 }));
 
+jest.mock("@/hooks/usePlayMedia", () => ({ usePlayMedia: () => jest.fn() }));
+
 const ROW_LENGTH = 10;
 const items = (prefix: string, type: "Movie" | "Episode") =>
   makeItems(ROW_LENGTH, prefix, type);
@@ -52,17 +54,7 @@ const stubServer = () => {
   api.mock
     .onGet(/\/Shows\/NextUp/)
     .reply(200, { Items: items("NextUp", "Episode") });
-  api.mock
-    .onGet(/\/Items\/Latest/)
-    .reply((config) => [
-      200,
-      new URL(config.url!).searchParams.get("parentId") === "shows"
-        ? items("LatestShow", "Episode")
-        : items("LatestMovie", "Movie"),
-    ]);
-  api.mock
-    .onGet(/\/Items\/Suggestions/)
-    .reply(200, { Items: items("Suggested", "Movie") });
+  api.mock.onGet(/\/Items\?/).reply(200, { Items: items("Poster", "Movie") });
 };
 
 describe("Home Mobile Performance", () => {

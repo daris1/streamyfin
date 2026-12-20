@@ -10,11 +10,14 @@ import { useTranslation } from "react-i18next";
 import type { ViewProps } from "react-native";
 import { CardRow } from "@/components/cards/CardRow";
 import { useSettings } from "@/utils/atoms/settings";
+import { ContinueWatching, HomeCards } from "./HomeCards";
 
 interface Props extends ViewProps {
   title?: string | null;
   orientation?: "horizontal" | "vertical";
   disabled?: boolean;
+  resume?: boolean;
+  posters?: boolean;
   queryKey: QueryKey;
   queryFn: QueryFunction<BaseItemDto[], QueryKey, number>;
   hideIfEmpty?: boolean;
@@ -30,6 +33,8 @@ export const InfiniteScrollingCollectionList: React.FC<Props> = ({
   title,
   orientation = "vertical",
   disabled = false,
+  resume = false,
+  posters = false,
   queryFn,
   queryKey,
   hideIfEmpty = false,
@@ -119,10 +124,24 @@ export const InfiniteScrollingCollectionList: React.FC<Props> = ({
   if (disabled || !title) return null;
 
   const loadMore = () => {
-    if (hasNextPage && !isFetchingNextPage) {
+    if (hasNextPage && !isFetching) {
       fetchNextPage();
     }
   };
+
+  if (resume || posters) {
+    const Row = resume ? ContinueWatching : HomeCards;
+    return (
+      <Row
+        title={title}
+        items={allItems}
+        onPressSeeAll={onPressSeeAll}
+        loading={isLoading}
+        loadingMore={isFetchingNextPage}
+        onEndReached={loadMore}
+      />
+    );
+  }
 
   return (
     <CardRow
