@@ -1,5 +1,12 @@
 # Fork status
 
+- Integrated LAN-first login and automatic Tailscale fallback on mobile and TV
+  (0de91a65). New logins save accounts without a PIN, even across sign-out.
+  See [connection and account behavior](docs/local-and-tailscale.md).
+- Integrated [mobile direct-player quick menus](docs/player-quick-menus.md)
+  (e514f710) for speed, audio, subtitles, quality and chapter selection.
+  Device checks pending for network handover, account switching and playback.
+
 - Build Apps on relevant pushes to develop/master or manual dispatch produces
   `streamyfin-arm64-release` (APK + SHA256SUMS, 7 days). CI uses Expo's default
   test signing. Use the protected EAS release flow for distribution.
