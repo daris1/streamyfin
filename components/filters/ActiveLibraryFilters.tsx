@@ -42,7 +42,8 @@ export function ActiveLibraryFilters({
     <View className='flex-row items-center gap-2 px-4 pb-3'>
       <ScrollView
         horizontal
-        className='flex-1'
+        style={{ flexShrink: 1, flexGrow: 1 }}
+        contentContainerStyle={{ alignItems: "center", paddingVertical: 2 }}
         showsHorizontalScrollIndicator={false}
       >
         {chips.map(({ key, label, remove }) => (
@@ -50,17 +51,20 @@ export function ActiveLibraryFilters({
             key={key}
             accessibilityRole='button'
             accessibilityLabel={t("library.filters.remove_filter", { label })}
-            className='mr-2 min-h-11 flex-row items-center gap-1 rounded-full bg-purple-900/40 px-3'
+            className='mr-2 min-h-[48px] flex-row items-center justify-center gap-2 rounded-full bg-purple-900/40 px-5 py-3'
             onPress={remove}
           >
-            <Text className='text-xs'>{label}</Text>
+            <Text className='text-sm text-white' numberOfLines={1}>
+              {label}
+            </Text>
             <Ionicons name='close' size={16} color='white' />
           </TouchableOpacity>
         ))}
       </ScrollView>
       <TouchableOpacity
         accessibilityRole='button'
-        className='max-w-[50%] min-h-11 flex-row items-center gap-1'
+        accessibilityLabel={t("library.filters.reset_filters")}
+        className='h-[48px] w-[48px] shrink-0 items-center justify-center'
         onPress={() => {
           setGenres([]);
           clearFilter();
@@ -68,9 +72,6 @@ export function ActiveLibraryFilters({
         }}
       >
         <Ionicons name='refresh' size={18} color='#a855f7' />
-        <Text className='shrink text-sm font-semibold text-purple-500'>
-          {t("library.filters.reset_filters")}
-        </Text>
       </TouchableOpacity>
     </View>
   );
