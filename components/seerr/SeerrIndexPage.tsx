@@ -3,11 +3,6 @@ import { useMemo } from "react";
 import { useTranslation } from "react-i18next";
 import { View, type ViewProps } from "react-native";
 import {
-  useAnimatedReaction,
-  useSharedValue,
-  withTiming,
-} from "react-native-reanimated";
-import {
   SeerrSearchSort,
   type SortOrder,
   sortSeerrResults,
@@ -15,7 +10,6 @@ import {
 import Discover from "@/components/seerr/discover/Discover";
 import { useSeerr } from "@/hooks/useSeerr";
 import { searchSeerr } from "@/utils/seerr/search";
-import { loadDiscoverSliders } from "@/utils/seerr/sliders";
 import type { MovieResult, TvResult } from "@/utils/seerr/types";
 import { MediaType } from "@/utils/seerr/types";
 import { useReactNavigationQuery } from "@/utils/useReactNavigationQuery";
@@ -40,23 +34,12 @@ export const SeerrIndexPage: React.FC<Props> = ({
   order,
 }) => {
   const { seerrApi } = useSeerr();
-  const opacity = useSharedValue(1);
   const { t } = useTranslation();
 
   const {
-    data: seerrDiscoverSettings,
-    isFetching: f1,
-    isLoading: l1,
-  } = useReactNavigationQuery({
-    queryKey: ["search", "seerr", "discoverSettings", searchQuery],
-    queryFn: () => loadDiscoverSliders(seerrApi),
-    enabled: !!seerrApi && searchQuery.length === 0,
-  });
-
-  const {
     data: seerrResults,
-    isFetching: f2,
-    isLoading: l2,
+    isFetching,
+    isLoading,
   } = useReactNavigationQuery({
     queryKey: ["search", "seerr", "results", searchQuery],
     queryFn: async () => {
@@ -64,17 +47,6 @@ export const SeerrIndexPage: React.FC<Props> = ({
     },
     enabled: !!seerrApi && searchQuery.length > 0,
   });
-
-  useAnimatedReaction(
-    () => f1 || f2 || l1 || l2,
-    (isLoading) => {
-      if (isLoading) {
-        opacity.value = withTiming(1, { duration: 200 });
-      } else {
-        opacity.value = withTiming(0, { duration: 200 });
-      }
-    },
-  );
 
   const seerrMovieResults = useMemo(
     () =>
@@ -105,20 +77,18 @@ export const SeerrIndexPage: React.FC<Props> = ({
   if (!searchQuery.length)
     return (
       <View className='flex flex-col'>
-        <Discover sliders={seerrDiscoverSettings} />
+        <Discover />
       </View>
     );
 
   return (
     <View>
-      <LoadingSkeleton isLoading={f1 || f2 || l1 || l2} />
+      <LoadingSkeleton isLoading={isFetching || isLoading} />
 
       {!seerrMovieResults?.length &&
         !seerrTvResults?.length &&
-        !f1 &&
-        !f2 &&
-        !l1 &&
-        !l2 && (
+        !isFetching &&
+        !isLoading && (
           <View>
             <Text className='text-center text-lg font-bold mt-4'>
               {t("search.no_results_found_for")}
@@ -129,7 +99,7 @@ export const SeerrIndexPage: React.FC<Props> = ({
           </View>
         )}
 
-      <View className={f1 || f2 || l1 || l2 ? "opacity-0" : "opacity-100"}>
+      <View className={isFetching || isLoading ? "opacity-0" : "opacity-100"}>
         <SearchItemWrapper
           header={t("search.request_movies")}
           items={seerrMovieResults}

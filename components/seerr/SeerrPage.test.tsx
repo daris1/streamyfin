@@ -59,6 +59,9 @@ jest.mock("@/hooks/useSeerrRequestOffer", () => ({
   useSeerrRequestOffer: () => mockOffer,
 }));
 
+jest.mock("@/components/diskovarr/Feed", () => ({
+  DiskovarrDetails: () => null,
+}));
 // Everything around what is under test: the page chrome, the season table,
 // the modals. The overview and the ratings stay real — they are the test.
 jest.mock("@/components/ParallaxPage", () => ({

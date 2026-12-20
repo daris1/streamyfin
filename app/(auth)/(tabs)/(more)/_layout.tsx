@@ -241,6 +241,14 @@ export default function MoreLayout() {
         }}
       />
       <Stack.Screen
+        name='settings/plugins/diskovarr/page'
+        options={{ title: "Diskovarr", headerShown: true }}
+      />
+      <Stack.Screen
+        name='settings/plugins/diskovarr/taste'
+        options={{ title: t("diskovarr.taste"), headerShown: true }}
+      />
+      <Stack.Screen
         name='settings/plugins/seerr/page'
         options={{
           title: "Seerr",

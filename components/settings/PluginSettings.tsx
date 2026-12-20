@@ -18,6 +18,12 @@ export const PluginSettings = () => {
     <>
       <ListGroup className='mb-5' title={t("preferences.integrations")}>
         <ListItem
+          onPress={() => router.push("/settings/plugins/diskovarr/page")}
+          title='Diskovarr'
+          icon='sparkles-outline'
+          showArrow
+        />
+        <ListItem
           onPress={() => router.push("/settings/plugins/seerr/page")}
           title='Seerr'
           icon='film-outline'

@@ -1,82 +1,104 @@
-import { Platform, TouchableOpacity, View } from "react-native";
-import { Tag } from "@/components/GenreTags";
+import { useEffect } from "react";
+import { Pressable, View } from "react-native";
+import Animated, {
+  useAnimatedStyle,
+  useSharedValue,
+  withTiming,
+} from "react-native-reanimated";
+import { Text } from "@/components/common/Text";
 import type { SearchType } from "@/components/search/searchFilters";
-import { SEARCH_TAB_ROW_HEIGHT } from "@/constants/Values";
+import { Colors } from "@/constants/Colors";
 
-// @expo/ui's SwiftUI native module (ExpoUI) does not exist in tvOS builds.
-// A static top-level import crashes the route tree on tvOS at module load.
-// Load it lazily and only off-TV; TV never renders this component.
-const { Button, Host, HStack, Spacer, Text } = Platform.isTV
-  ? ({} as typeof import("@expo/ui/swift-ui"))
-  : (require("@expo/ui/swift-ui") as typeof import("@expo/ui/swift-ui"));
-const { buttonStyle, font } = Platform.isTV
-  ? ({} as typeof import("@expo/ui/swift-ui/modifiers"))
-  : (require("@expo/ui/swift-ui/modifiers") as typeof import("@expo/ui/swift-ui/modifiers"));
-
-interface SearchTabButtonsProps {
-  searchType: SearchType;
-  setSearchType: (type: SearchType) => void;
-  t: (key: string) => string;
+export function Segments({
+  labels,
+  index,
+  select,
+  purple = false,
+}: {
+  labels: string[];
+  index: number;
+  select: (index: number) => void;
+  purple?: boolean;
+}) {
+  const position = useSharedValue(index);
+  useEffect(() => {
+    position.value = withTiming(index, { duration: 280 });
+  }, [index, position]);
+  const style = useAnimatedStyle(() => ({
+    transform: [{ translateX: `${position.value * 100}%` as const }],
+  }));
+  const radius = purple ? 32 : 14;
+  return (
+    <View
+      style={{
+        backgroundColor: purple ? "#111" : "#1c1c1e",
+        borderColor: "#393939",
+        borderWidth: purple ? 1 : 0,
+        borderRadius: radius,
+        padding: 3,
+      }}
+    >
+      <View className='flex-row'>
+        <Animated.View
+          pointerEvents='none'
+          style={[
+            {
+              position: "absolute",
+              top: 0,
+              bottom: 0,
+              left: 0,
+              width: `${100 / labels.length}%`,
+              borderRadius: radius - 2,
+              backgroundColor: purple ? Colors.primary : "#444",
+            },
+            style,
+          ]}
+        />
+        {labels.map((label, i) => (
+          <Pressable
+            key={label}
+            accessibilityRole='tab'
+            accessibilityState={{ selected: index === i }}
+            onPress={() => select(i)}
+            style={{
+              flex: 1,
+              minHeight: purple ? 36 : 42,
+              alignItems: "center",
+              justifyContent: "center",
+            }}
+          >
+            <Text
+              numberOfLines={1}
+              adjustsFontSizeToFit
+              className={
+                index === i ? "text-white font-semibold" : "text-neutral-400"
+              }
+            >
+              {label}
+            </Text>
+          </Pressable>
+        ))}
+      </View>
+    </View>
+  );
 }
-
-export const SearchTabButtons: React.FC<SearchTabButtonsProps> = ({
+export function SearchTabButtons({
   searchType,
   setSearchType,
   t,
-}) => {
-  if (Platform.OS === "ios" && !Platform.isTV) {
-    return (
-      <Host style={{ height: SEARCH_TAB_ROW_HEIGHT, flex: 1 }}>
-        <HStack spacing={8}>
-          <Button
-            modifiers={[
-              buttonStyle(
-                searchType === "Library" ? "glassProminent" : "glass",
-              ),
-            ]}
-            onPress={() => setSearchType("Library")}
-          >
-            {/* A custom label, as the Discover filter button beside these
-                has, so the three are built the same and match in height. */}
-            <Text modifiers={[font({ textStyle: "body" })]}>
-              {t("search.library")}
-            </Text>
-          </Button>
-          <Button
-            modifiers={[
-              buttonStyle(
-                searchType === "Discover" ? "glassProminent" : "glass",
-              ),
-            ]}
-            onPress={() => setSearchType("Discover")}
-          >
-            <Text modifiers={[font({ textStyle: "body" })]}>
-              {t("search.discover")}
-            </Text>
-          </Button>
-          <Spacer />
-        </HStack>
-      </Host>
-    );
-  }
-
-  // Android UI
+}: {
+  searchType: SearchType;
+  setSearchType: (type: SearchType) => void;
+  t: (key: string) => string;
+}) {
   return (
-    <View className='flex flex-row gap-1 mr-1'>
-      <TouchableOpacity onPress={() => setSearchType("Library")}>
-        <Tag
-          text={t("search.library")}
-          textClass='p-1'
-          className={searchType === "Library" ? "bg-purple-600" : undefined}
-        />
-      </TouchableOpacity>
-      <TouchableOpacity onPress={() => setSearchType("Discover")}>
-        <Tag
-          text={t("search.discover")}
-          textClass='p-1'
-          className={searchType === "Discover" ? "bg-purple-600" : undefined}
-        />
-      </TouchableOpacity>
+    <View style={{ flex: 1, maxWidth: 230 }}>
+      <Segments
+        purple
+        labels={[t("search.library"), t("search.discover")]}
+        index={searchType === "Library" ? 0 : 1}
+        select={(i) => setSearchType(i ? "Discover" : "Library")}
+      />
     </View>
   );
-};
+}

@@ -22,6 +22,7 @@ import { toast } from "sonner-native";
 import { Button } from "@/components/Button";
 import { Image } from "@/components/common/ServerImage";
 import { Text } from "@/components/common/Text";
+import { DiskovarrDetails } from "@/components/diskovarr/Feed";
 import { GenreTags } from "@/components/GenreTags";
 import { OverviewText } from "@/components/OverviewText";
 import { ParallaxScrollView } from "@/components/ParallaxPage";
@@ -569,6 +570,14 @@ const MobilePage: React.FC = () => {
               className='px-3 border border-neutral-800 bg-neutral-900 rounded-xl'
               details={details}
             />
+            {from === "(search)" &&
+              !Platform.isTV &&
+              mediaType &&
+              Number(result.id) > 0 && (
+                <DiskovarrDetails
+                  target={{ mediaType, tmdbId: Number(result.id) }}
+                />
+              )}
             <Cast details={details} />
           </View>
         </View>

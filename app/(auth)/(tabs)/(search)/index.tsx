@@ -1,3 +1,4 @@
+import { Ionicons } from "@expo/vector-icons";
 import {
   type BaseItemDto,
   type BaseItemKind,
@@ -19,6 +20,7 @@ import {
 import { useTranslation } from "react-i18next";
 import {
   Platform,
+  Pressable,
   RefreshControl,
   ScrollView,
   TouchableOpacity,
@@ -112,12 +114,14 @@ export default function SearchPage() {
     try {
       await queryClient.invalidateQueries({
         predicate: (query) =>
-          query.queryKey[0] === "search" || isSeerrQuery(query.queryKey),
+          (searchType === "Discover" && query.queryKey[0] === "diskovarr") ||
+          query.queryKey[0] === "search" ||
+          isSeerrQuery(query.queryKey),
       });
     } finally {
       setRefreshing(false);
     }
-  }, [queryClient]);
+  }, [queryClient, searchType]);
   const [search, setSearch] = useState<string>("");
 
   const [debouncedSearch, setDebouncedSearch] = useState("");
@@ -739,13 +743,34 @@ export default function SearchPage() {
         {/* The tabs come with Seerr; the sort with any search, so the Library
             results sort without Seerr too. */}
         {(seerrApi || showSearchSort(debouncedSearch)) && (
-          <View className='pl-4 pr-4 flex flex-row'>
+          <View className='pl-4 pr-4 flex flex-row items-center'>
             {seerrApi && (
               <SearchTabButtons
                 searchType={searchType}
                 setSearchType={setSearchType}
                 t={t}
               />
+            )}
+            {seerrApi && (
+              <View style={{ width: 44, marginLeft: "auto" }}>
+                {searchType === "Discover" && (
+                  <Pressable
+                    accessibilityRole='button'
+                    accessibilityLabel={t("diskovarr.taste")}
+                    className='p-2'
+                    hitSlop={4}
+                    onPress={() =>
+                      router.push("/settings/plugins/diskovarr/taste")
+                    }
+                  >
+                    <Ionicons
+                      name='options-outline'
+                      size={24}
+                      color='#ad65ef'
+                    />
+                  </Pressable>
+                )}
+              </View>
             )}
             {/* Covered by components/search/searchFilters.test.ts. */}
             {showSearchSort(debouncedSearch) && (
