@@ -199,6 +199,7 @@ export const useGestureDetection = ({
       // Lower threshold for starting gestures - make it more sensitive
       if (!hasMovedEnough.current && totalDistance > 8) {
         hasMovedEnough.current = true;
+        cancelTap();
         // Movement means this is a swipe or drag, not a long press
         cancelLongPressTimer();
 
@@ -235,6 +236,7 @@ export const useGestureDetection = ({
     },
     [
       onPinch,
+      cancelTap,
       onVerticalDragStart,
       onVerticalDragMove,
       windowWidth,

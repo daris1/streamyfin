@@ -63,7 +63,7 @@ export function NetworkStatusProvider({ children }: { children: ReactNode }) {
   const [isConnected, setIsConnected] = useState(true);
   const [serverConnected, setServerConnected] = useState<boolean | null>(true);
   const [loading, setLoading] = useState(false);
-  const [api] = useAtom(apiAtom);
+  const [api, setApi] = useAtom(apiAtom);
   const [customHeadersVersion] = useAtom(customHeadersVersionAtom);
   const queryClient = useQueryClient();
   const wasServerConnected = useRef<boolean | null>(null);
@@ -88,6 +88,9 @@ export function NetworkStatusProvider({ children }: { children: ReactNode }) {
           if (change) switchConnection(key);
           const url = await resolveServer(key);
           if (!current()) return;
+          // A failed switch leaves the session offline. Other tabs must
+          // not continue using the previous endpoint if it recovers.
+          if (change && !url) setApi(null);
           if (url && url !== api?.basePath) switchServerUrl(url);
           setServerConnected(!!url);
           return;
@@ -109,7 +112,7 @@ export function NetworkStatusProvider({ children }: { children: ReactNode }) {
         if (attempt === generation.current) setLoading(false);
       }
     },
-    [api?.basePath, key, paired, switchServerUrl, customHeadersVersion],
+    [api?.basePath, setApi, key, paired, switchServerUrl, customHeadersVersion],
   );
 
   const retryCheck = useCallback(

@@ -1,6 +1,8 @@
 import NetInfo from "@react-native-community/netinfo";
 import { act, fireEvent, render, screen } from "@testing-library/react-native";
+import { getDefaultStore } from "jotai";
 import { Text } from "react-native";
+import { apiAtom } from "@/providers/JellyfinProvider";
 import { clearMmkv } from "@/test-utils/mmkv";
 import { storage } from "@/utils/mmkv";
 import { addServerToList } from "@/utils/secureCredentials";
@@ -53,6 +55,9 @@ const mount = async () => {
 describe("NetworkStatusProvider", () => {
   beforeEach(() => {
     clearMmkv();
+    getDefaultStore().set(apiAtom, {
+      basePath: "https://jellyfin.example.com",
+    } as never);
     mockSwitch.mockReset();
     mockProbe.mockReset();
     mockProbe.mockResolvedValue({ status: "ok" });
@@ -101,6 +106,7 @@ describe("NetworkStatusProvider", () => {
       await fireEvent.press(screen.getByText("local"));
       expect(screen.getByText("tailscale")).toBeTruthy();
       expect(mockSwitch).not.toHaveBeenCalled();
+      expect(getDefaultStore().get(apiAtom)).toBeNull();
       fetch.mockResolvedValueOnce({
         ok: true,
         json: async () => ({ Id: "media", Version: "10.11.0" }),

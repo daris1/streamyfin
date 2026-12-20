@@ -157,8 +157,8 @@ Sections: State and data, Background and lifecycle
 
 ## Auth, networking and integrations
 
-Fires on: `providers/JellyfinProvider.tsx`, `providers/ServerUrlProvider.tsx`,
-`providers/WifiSsidProvider.tsx`, `providers/WebSocketProvider.tsx`,
+Fires on: `providers/JellyfinProvider.tsx`, `providers/NetworkStatusProvider.tsx`,
+`utils/jellyfin/serverAddresses.ts`, `providers/WebSocketProvider.tsx`,
 `providers/SyncPlayProvider.tsx`, `hooks/useQuickConnect.ts`,
 `utils/secureCredentials.ts`, `utils/customHeaders/`, `utils/syncplay/`,
 `utils/seerr/`, `components/seerr/`, `app/+native-intent.ts`,
