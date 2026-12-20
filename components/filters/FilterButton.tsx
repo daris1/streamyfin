@@ -13,6 +13,8 @@ interface FilterButtonProps<T> extends ViewProps {
   set: (value: T[]) => void;
   renderItemLabel: (item: T) => string;
   multiple?: boolean;
+  clearable?: boolean;
+  compact?: boolean;
   includeSelected?: boolean;
   icon?: "filter" | "sort";
 }
@@ -33,6 +35,8 @@ export const FilterButton = <T,>({
   title,
   renderItemLabel,
   multiple = false,
+  compact = false,
+  clearable = false,
   includeSelected = false,
   icon = "filter",
   ...props
@@ -63,6 +67,8 @@ export const FilterButton = <T,>({
         set={set}
         renderItemLabel={renderItemLabel}
         multiple={multiple}
+        compact={compact}
+        clearable={clearable}
         onClose={hideModal}
       />,
       // No snap points: the sheet grows with its options and stops at the
@@ -89,7 +95,7 @@ export const FilterButton = <T,>({
             ${values.length > 0 ? "text-purple-100" : "text-neutral-100"}
             text-xs font-semibold`}
         >
-          {title}
+          {multiple && values.length ? `${title} (${values.length})` : title}
         </Text>
         {icon === "filter" ? (
           <Ionicons

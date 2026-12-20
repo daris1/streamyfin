@@ -75,6 +75,18 @@ export const sortOptions: SortOption[] = [
   { key: SortByOption.Random, value: "Random" },
 ];
 
+export const videoSortOptions = sortOptions.filter(({ key }) =>
+  [
+    SortByOption.SortName,
+    SortByOption.CommunityRating,
+    SortByOption.CriticRating,
+    SortByOption.DateCreated,
+    SortByOption.DatePlayed,
+    SortByOption.ProductionYear,
+    SortByOption.Runtime,
+  ].includes(key),
+);
+
 // The server keeps DateLastContentAdded on containers only, and what it means
 // depends on the container. For a playlist it is the last time an item went in,
 // for a series the date of its newest episode. Each reading needs its own

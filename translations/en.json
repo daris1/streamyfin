@@ -861,6 +861,8 @@
       "options_title": "Options"
     },
     "filters": {
+      "remove_filter": "Remove {{label}}",
+      "reset_filters": "Reset filters",
       "video_genres": {
         "action": "Action & Adventure",
         "scifi": "Sci-Fi & Fantasy",

@@ -31,6 +31,7 @@ import { posterGridColumns } from "@/components/cards/posterGridColumns";
 import { useCardGrid } from "@/components/cards/useCardGrid";
 import { HeaderButton } from "@/components/common/HeaderButton";
 import { Text } from "@/components/common/Text";
+import { ActiveLibraryFilters } from "@/components/filters/ActiveLibraryFilters";
 import { FilterButton } from "@/components/filters/FilterButton";
 import { Loader } from "@/components/Loader";
 import { AlphabetRail } from "@/components/library/AlphabetRail";
@@ -79,6 +80,7 @@ import {
   tagPreferenceAtom,
   tagsFilterAtom,
   useFilterOptions,
+  videoSortOptions,
   yearFilterAtom,
   yearPreferenceAtom,
 } from "@/utils/atoms/filters";
@@ -239,12 +241,16 @@ export const LibraryPage = ({ combined = false }: { combined?: boolean }) => {
       }
 
       // Apply sortBy: URL param > saved preference > default
-      if (urlSortBy && Object.values(SortByOption).includes(urlSortBy)) {
-        _setSortBy([urlSortBy]);
-      } else {
-        const obp = getSortByPreference(libraryId, sortByPreference);
-        _setSortBy([obp || SortByOption.SortName]);
-      }
+      const requestedSort =
+        urlSortBy && Object.values(SortByOption).includes(urlSortBy)
+          ? urlSortBy
+          : getSortByPreference(libraryId, sortByPreference);
+      _setSortBy([
+        requestedSort &&
+        (!combined || videoSortOptions.some(({ key }) => key === requestedSort))
+          ? requestedSort
+          : SortByOption.SortName,
+      ]);
 
       // Apply filterBy: URL param > saved preference > default
       if (urlFilterBy && Object.values(FilterByOption).includes(urlFilterBy)) {
@@ -287,6 +293,7 @@ export const LibraryPage = ({ combined = false }: { combined?: boolean }) => {
       setFilterOwner(libraryId);
     }, [
       libraryId,
+      combined,
       sortOrderPreference,
       sortByPreference,
       _setSortOrder,
@@ -477,7 +484,9 @@ export const LibraryPage = ({ combined = false }: { combined?: boolean }) => {
     } as any);
   }, [router, libraryId]);
 
-  const sortOptions = sortOptionsFor(library?.CollectionType);
+  const sortOptions = combined
+    ? videoSortOptions
+    : sortOptionsFor(library?.CollectionType);
 
   const navigation = useNavigation();
   useEffect(() => {
@@ -788,6 +797,16 @@ export const LibraryPage = ({ combined = false }: { combined?: boolean }) => {
       t,
     ],
   );
+  const genreKeys = useMemo(
+    () =>
+      combined ? selectedVideoGenres(selectedGenres, groups) : selectedGenres,
+    [combined, selectedGenres, groups],
+  );
+  const genreLabel = useCallback(
+    (item: string) =>
+      combined ? t(`library.filters.video_genres.${item}`) : item,
+    [combined, t],
+  );
   const FilterBar = useCallback(
     () => (
       <FlatList
@@ -825,15 +844,10 @@ export const LibraryPage = ({ combined = false }: { combined?: boolean }) => {
                       },
                     })}
                 set={setGenres}
-                values={
-                  combined
-                    ? selectedVideoGenres(selectedGenres, groups)
-                    : selectedGenres
-                }
+                values={genreKeys}
+                clearable
                 title={t("library.filters.genres")}
-                renderItemLabel={(item) =>
-                  combined ? t(`library.filters.video_genres.${item}`) : item
-                }
+                renderItemLabel={genreLabel}
               />
             ),
           },
@@ -847,6 +861,7 @@ export const LibraryPage = ({ combined = false }: { combined?: boolean }) => {
                 // after the button has cached the list for this id.
                 queryKey={`sortBy:${library?.CollectionType ?? ""}`}
                 queryFn={async () => sortOptions.map((s) => s.key)}
+                compact={combined}
                 set={setSortBy}
                 values={sortBy}
                 title={t("library.filters.sort_by")}
@@ -881,6 +896,7 @@ export const LibraryPage = ({ combined = false }: { combined?: boolean }) => {
                 id={libraryId}
                 queryKey='filters'
                 options={generalFilters.map((s) => s.key)}
+                clearable
                 set={setFilter}
                 values={filterBy}
                 title={t("library.filters.filter_by")}
@@ -899,7 +915,8 @@ export const LibraryPage = ({ combined = false }: { combined?: boolean }) => {
       libraryId,
       api,
       user?.Id,
-      selectedGenres,
+      genreKeys,
+      genreLabel,
       setGenres,
       combined,
       genreNames,
@@ -1062,7 +1079,21 @@ export const LibraryPage = ({ combined = false }: { combined?: boolean }) => {
               />
             )}
             {hasFilterBar ? (
-              <FilterBar />
+              <>
+                <FilterBar />
+                <ActiveLibraryFilters
+                  genres={genreKeys}
+                  genreLabel={genreLabel}
+                  setGenres={setGenres}
+                  filterLabel={
+                    generalFilters.find(({ key }) => key === filterBy[0])
+                      ?.value ?? filterBy[0]
+                  }
+                  clearFilter={() => setFilter([])}
+                  favorites={favoritesOnly}
+                  clearFavorites={() => setFavoritesOnly(false)}
+                />
+              </>
             ) : (
               <View style={{ height: LIST_HEADER_GAP }} />
             )}

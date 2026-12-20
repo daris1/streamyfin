@@ -16,6 +16,8 @@ interface Props<T> {
   set: (value: T[]) => void;
   renderItemLabel: (item: T) => string;
   multiple?: boolean;
+  clearable?: boolean;
+  compact?: boolean;
   onClose: () => void;
 }
 
@@ -67,6 +69,8 @@ export const FilterSheetContent = <T,>({
   set,
   renderItemLabel,
   multiple = false,
+  compact = false,
+  clearable = false,
   onClose,
 }: Props<T>) => {
   const { t } = useTranslation();
@@ -75,7 +79,7 @@ export const FilterSheetContent = <T,>({
   const [values, setValues] = useState<T[]>(initialValues);
   const [search, setSearch] = useState("");
 
-  const showSearch = data.length > SEARCH_THRESHOLD;
+  const showSearch = !compact && data.length > SEARCH_THRESHOLD;
 
   const filteredData = useMemo(() => {
     if (!search || !showSearch) return data;
@@ -104,9 +108,10 @@ export const FilterSheetContent = <T,>({
       setValues(next);
       set(next);
     } else {
-      if (!selected) {
-        setValues([item]);
-        set([item]);
+      if (!selected || clearable) {
+        const next = selected ? [] : [item];
+        setValues(next);
+        set(next);
       }
       setTimeout(() => onClose(), FILTER_SINGLE_CHOICE_CLOSE_DELAY_MS);
     }
@@ -116,9 +121,11 @@ export const FilterSheetContent = <T,>({
     () => (
       <>
         <Text className='font-bold text-2xl'>{title}</Text>
-        <Text className='mb-2 text-neutral-500'>
-          {t("search.x_items", { count: data.length })}
-        </Text>
+        {!compact && (
+          <Text className='mb-2 text-neutral-500'>
+            {t("search.x_items", { count: data.length })}
+          </Text>
+        )}
         {showSearch && (
           <Input
             placeholder={t("search.search")}
@@ -130,7 +137,7 @@ export const FilterSheetContent = <T,>({
         )}
       </>
     ),
-    [title, data.length, showSearch, search, t],
+    [compact, title, data.length, showSearch, search, t],
   );
 
   return (
