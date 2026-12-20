@@ -2,8 +2,10 @@
 
 - Mobile Library opens the combined Movie and Series grid. The heart filters
   titles before shuffle. Genres use /Genres scoped to All, Movies or Series.
-  Other libraries, admin sessions and optional links
-  remain in Settings. The phone tab now opens Settings directly.
+  Hidden video views are filtered from the combined grid and shuffle.
+- Mobile Settings opens Account and three groups (General, Connection, System).
+  [Settings guide](docs/settings.md) covers pairing, playback, subtitles, plugins,
+  storage, retained preferences and device checks. Reporting and haptics are off.
 - [Manual Local and Tailscale selection](docs/local-and-tailscale.md) replaces
   network-based switching on mobile and TV. Cached accounts release the splash
   before probing. Saved endpoints have a 3 s deadline per URL candidate.

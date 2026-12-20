@@ -20,9 +20,24 @@ A cached account opens Home while the saved address is checked. Each URL
 candidate has a three-second deadline including the response body. A normal
 explicit URL has one candidate. A bare host can try both schemes on that
 same host. If verification fails, the API stays detached. Downloads, Retry
-and the manual switch remain available on mobile with a data connection.
+and the manual switch remain available on mobile even without a data connection.
 
-Local server discovery and the initial custom header controls are hidden behind `SHOW_SERVER_EXTRAS`. Saved headers and the [settings editors](custom-headers.md) remain available.
+Local server discovery and the initial custom header controls are hidden behind `SHOW_SERVER_EXTRAS`. The [saved headers](custom-headers.md) remain effective.
+
+## Editing on a phone or tablet
+
+Under Settings → Network enter full HTTP(S) URLs and tap Save changes before
+switching. Leave the unused address empty for a single endpoint. Keep the
+selected address populated. A changed active URL must answer with the original
+Jellyfin ID. An inactive address can be saved while away from that network.
+It must pass the same identity check when manually selected.
+
+Quality profiles live on the saved server record. Auto on older installations
+becomes Original for Local and Auto for Tailscale. A previous manual cap or
+Maximum seeds both profiles until saved independently. A legacy single URL
+without a connection label starts as Local. An administrator lock still wins.
+A switch changes the default for new streams. In-player quality and Chromecast
+overrides remain separate.
 
 ## Account access
 

@@ -8,13 +8,11 @@ every request answers `403`, so the app cannot even reach `/System/Info/Public`.
 Custom headers let the user configure those headers per service. They are
 attached to every request the app makes to that service, and to nothing else.
 
-## Where they are configured
+## Saved configuration
 
-| Surface | What it configures |
-| --- | --- |
-| Settings → Network → *Custom headers* (mobile) | Jellyfin, for the connected server |
-| Settings → *Custom headers* (TV) | Jellyfin plus every integration |
-| Settings → Plugins → Seerr / Streamystats / Marlin (mobile) | That integration |
+The fork hides the Jellyfin and integration header editors on mobile and TV.
+Existing configuration still applies to its original service. Editing server
+addresses in Network never copies secrets to another host.
 
 Each integration picks one of three sources:
 

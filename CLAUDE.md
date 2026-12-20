@@ -255,8 +255,8 @@ bun run ios:install-metal-toolchain   # Fixes "missing Metal Toolchain" build er
 - File based routing under `app/`.
 - Tab groups: `(home)`, `(search)`, `(libraries)`, `(more)`, `(tv-favorites)`,
   `(tv-watchlists)`, `(tv-settings)`. The phone bar shows Home, Search, Library and
-  Settings. The `(more)` index renders Settings directly, including optional
-  watchlists, custom links and admin sessions. The library heart filters favorites.
+  Settings. The `(more)` index opens [grouped mobile Settings](docs/settings.md).
+  The library heart filters favorites. Hidden libraries also filter combined shuffle.
   Downloads stay in Home's header. TV keeps favorites, watchlists and settings in
   `(tv-*)` groups, and `(more)` is hidden (`utils/tvTabs.ts`). Routes shared by several
   tabs live in the combined group
