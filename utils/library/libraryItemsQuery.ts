@@ -235,9 +235,13 @@ export async function hiddenVideoIds(
   api: Api,
   userId: string,
   hidden: string[],
+  views?: BaseItemDto[],
 ) {
-  const views = await getUserViewApi(api).getUserViews({ userId });
-  const parents = (views.data.Items ?? []).filter(
+  const libraries =
+    views ??
+    (await getUserViewApi(api).getUserViews({ userId })).data.Items ??
+    [];
+  const parents = libraries.filter(
     (view) =>
       view.Id &&
       hidden.includes(view.Id) &&

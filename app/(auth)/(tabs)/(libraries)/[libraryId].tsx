@@ -6,10 +6,12 @@ import type {
 import { getFilterApi, getLibraryApi } from "@jellyfin/sdk/lib/utils/api";
 import { FlashList } from "@shopify/flash-list";
 import {
+  type InfiniteData,
   keepPreviousData,
   useInfiniteQuery,
   useIsFetching,
   useQuery,
+  useQueryClient,
 } from "@tanstack/react-query";
 import {
   useFocusEffect,
@@ -27,6 +29,7 @@ import React, {
 } from "react";
 import { useTranslation } from "react-i18next";
 import { FlatList, Platform, useWindowDimensions, View } from "react-native";
+import Animated, { FadeIn } from "react-native-reanimated";
 import { posterGridColumns } from "@/components/cards/posterGridColumns";
 import { useCardGrid } from "@/components/cards/useCardGrid";
 import { HeaderButton } from "@/components/common/HeaderButton";
@@ -41,8 +44,8 @@ import {
   TVLibraryContent,
   TVLibraryNotFound,
 } from "@/components/library/TVLibraryContent";
-import { TAB_HEIGHT } from "@/constants/Values";
 import useRouter from "@/hooks/useAppRouter";
+import { useHiddenVideoIds } from "@/hooks/useHiddenVideoIds";
 import { useLanguageFilters } from "@/hooks/useLanguageFilters";
 import { useLibraryFilters } from "@/hooks/useLibraryFilters";
 import { useLibraryPlayQueue } from "@/hooks/useLibraryPlayQueue";
@@ -93,7 +96,6 @@ import { supportsNameBounds } from "@/utils/jellyfin/serverVersion";
 import {
   buildLibraryItemsQuery,
   fetchVideoGenres,
-  hiddenVideoIds,
   isQueueableLibrary,
   type LibraryItemsFilter,
   libraryLanguageOptions,
@@ -115,6 +117,7 @@ import { writeToLog } from "@/utils/log";
 
 /** Items per request of the grid; more load as the list is scrolled. */
 const PAGE_SIZE = 36;
+const VIEW_STALE_TIME = 60_000;
 const OUTGOING_LIST_OPACITY = 0.4;
 /**
  * The room between the phone list's header and its first row. The filter bar
@@ -123,6 +126,7 @@ const OUTGOING_LIST_OPACITY = 0.4;
 const LIST_HEADER_GAP = 16;
 
 export const LibraryPage = ({ combined = false }: { combined?: boolean }) => {
+  const queryClient = useQueryClient();
   const [view, setView] = useState<VideoView>("all");
   const [favoritesOnly, setFavoritesOnly] = useState(false);
   const searchParams = useLocalSearchParams() as {
@@ -139,11 +143,7 @@ export const LibraryPage = ({ combined = false }: { combined?: boolean }) => {
   const [user] = useAtom(userAtom);
   const { settings } = useSettings();
   const hidden = combined ? settings.hiddenLibraries : undefined;
-  const exclusions = useQuery({
-    queryKey: ["hidden-video-ids", api?.basePath, user?.Id, hidden],
-    queryFn: () => hiddenVideoIds(api!, user!.Id!, hidden!),
-    enabled: !!api && !!user?.Id && !!hidden?.length,
-  });
+  const exclusions = useHiddenVideoIds(hidden);
   const hiddenIds = useMemo(
     () => (exclusions.data ? new Set(exclusions.data) : undefined),
     [exclusions.data],
@@ -495,9 +495,10 @@ export const LibraryPage = ({ combined = false }: { combined?: boolean }) => {
     });
   }, [library]);
 
-  const { data: genreNames } = useQuery({
+  const { data: genreNames, isPending: loadingGenres } = useQuery({
     queryKey: ["video-genres", api?.basePath, user?.Id, view, hidden],
     enabled: combined && !!api && !!user?.Id,
+    staleTime: 300_000,
     queryFn: () => fetchVideoGenres(api!, view, user!.Id!, hidden),
   });
   const groups = useMemo(() => videoGenreGroups(genreNames), [genreNames]);
@@ -663,25 +664,71 @@ export const LibraryPage = ({ combined = false }: { combined?: boolean }) => {
     ],
   );
 
-  const itemsQueryKey = [
+  const itemsKey = (target: VideoView) => [
     "library-items",
     libraryId,
     activeTab,
-    ...filterKey,
+    ...(combined
+      ? [api?.basePath, user?.Id, target, favoritesOnly, ...filterKey.slice(1)]
+      : filterKey),
     jumpParams,
     // Which sort key goes to the server can depend on its version.
-    serverVersion,
+    combined && ownFilters?.sortBy[0] !== SortByOption.DatePlayed
+      ? undefined
+      : serverVersion,
   ];
+  const itemsQueryKey = itemsKey(view);
+  const waitingForGenres =
+    combined && !!ownFilters?.genres.length && loadingGenres;
+  // A partial All page can preview a narrower view, but its offsets and
+  // totals must never drive pagination for the server-filtered list.
+  const previewType = view === "movies" ? "Movie" : "Series";
+  const canPreview =
+    combined &&
+    view !== "all" &&
+    !jumpLetter &&
+    !waitingForGenres &&
+    ownFilters?.sortBy[0] !== SortByOption.DatePlayed;
+  const allKey = itemsKey("all");
+  type VideoPages = InfiniteData<BaseItemDtoQueryResult | null, number>;
   const pagination = useInfiniteQuery({
     queryKey: itemsQueryKey,
-    queryFn: fetchItems,
+    queryFn: async ({
+      pageParam,
+    }: {
+      pageParam: number;
+    }): Promise<BaseItemDtoQueryResult | null> => {
+      // A small library may fit in a single All page. Only a fresh, complete
+      // response can supply the exact count without another trip to Jellyfin.
+      if (canPreview && pageParam === 0) {
+        const cached = queryClient.getQueryState<VideoPages>(allKey);
+        const first = cached?.data?.pages[0];
+        if (
+          cached &&
+          !cached.isInvalidated &&
+          Date.now() - cached.dataUpdatedAt < VIEW_STALE_TIME &&
+          first?.Items &&
+          first.Items.length === first.TotalRecordCount
+        ) {
+          const items = first.Items.filter((item) => item.Type === previewType);
+          return { ...first, Items: items, TotalRecordCount: items.length };
+        }
+      }
+      return fetchItems({ pageParam });
+    },
     // A jump moves within the list already on screen, so that list stays up
     // until the new page lands. Falling back to the loader would unmount the
     // page, and on TV take the focus off the letter that was just pressed.
-    placeholderData: combined || jumpLetter ? keepPreviousData : undefined,
+    placeholderData: jumpLetter
+      ? keepPreviousData
+      : canPreview
+        ? () => queryClient.getQueryData<VideoPages>(allKey)
+        : undefined,
+    staleTime: combined ? VIEW_STALE_TIME : 0,
     getNextPageParam: (_lastPage, pages) => nextStartIndex(pages),
     initialPageParam: 0,
-    enabled: !!api && !!user?.Id && !!library && !!libraryFilter,
+    enabled:
+      !!api && !!user?.Id && !!library && !!libraryFilter && !waitingForGenres,
   });
   const { data, fetchNextPage, hasNextPage, isLoading } = pagination;
 
@@ -694,24 +741,41 @@ export const LibraryPage = ({ combined = false }: { combined?: boolean }) => {
     useIsFetching({
       queryKey: ["library-items", libraryId],
       predicate: (query) =>
+        jumpLetter !== null &&
         query.state.data === undefined &&
         !isLibraryTabCountQueryKey(query.queryKey),
     }) > 0;
   const isJumpLanding = jumpLetter !== null && isFirstFetch;
 
-  const flatData = useMemo(
-    () =>
-      resolvingHidden
-        ? []
-        : visibleVideos(
-            data?.pages.flatMap((page) => page?.Items ?? []) ?? [],
-            hiddenIds,
-          ),
-    [data, resolvingHidden, hiddenIds],
+  const previewing = pagination.isPlaceholderData && !jumpLetter;
+  const flatData = useMemo(() => {
+    if (resolvingHidden || waitingForGenres) return [];
+    const items = data?.pages.flatMap((page) => page?.Items ?? []) ?? [];
+    return visibleVideos(
+      previewing ? items.filter((item) => item.Type === previewType) : items,
+      hiddenIds,
+    );
+  }, [
+    data,
+    resolvingHidden,
+    hiddenIds,
+    previewing,
+    previewType,
+    waitingForGenres,
+  ]);
+  const gridExtra = useMemo(
+    () => [orientation, nrOfCols],
+    [orientation, nrOfCols],
   );
+  // The view switch is in the scrolling header, so it is already at the top
+  // when tapped. Keep FlashList mounted and reuse its cells across views.
+  const gridKey = combined
+    ? [favoritesOnly, ...filterKey.slice(1)].join("|")
+    : filterSignature;
   // A page consisting entirely of hidden titles will not move the scroll edge.
   const lastPage = data?.pages.at(-1)?.Items;
   const skipHiddenPage =
+    !pagination.isPlaceholderData &&
     !!hiddenIds?.size &&
     !!lastPage?.length &&
     !visibleVideos(lastPage, hiddenIds).length;
@@ -1017,6 +1081,30 @@ export const LibraryPage = ({ combined = false }: { combined?: boolean }) => {
 
   // Keep tabs mounted while their new list loads. Without its own filters
   // the query has not started, which is not an empty library.
+  const skeleton = combined && !grid.data.length && (
+    <Animated.View
+      entering={FadeIn.duration(150)}
+      className='flex-row flex-wrap px-4 gap-2'
+    >
+      {Array.from({ length: nrOfCols * 3 }, (_, index) => (
+        <View
+          key={index}
+          className='rounded-xl bg-neutral-900'
+          style={{
+            width:
+              (windowWidth -
+                insets.left -
+                insets.right -
+                32 -
+                (nrOfCols - 1) * 8) /
+              nrOfCols,
+            aspectRatio: 2 / 3,
+          }}
+        />
+      ))}
+    </Animated.View>
+  );
+  if (combined && !ownFilters) return skeleton;
   if (isLibraryLoading || !ownFilters || (isLoading && !hasTabs && !combined))
     return (
       <View className='w-full h-full flex items-center justify-center'>
@@ -1027,7 +1115,7 @@ export const LibraryPage = ({ combined = false }: { combined?: boolean }) => {
   return (
     <>
       <FlashList
-        key={`${orientation}|${filterSignature}|${jump?.serial ?? 0}`}
+        key={`${orientation}|${gridKey}|${jump?.serial ?? 0}`}
         style={{ opacity: posterOpacity }}
         ListEmptyComponent={
           <View className='flex flex-col items-center justify-center h-full'>
@@ -1036,9 +1124,11 @@ export const LibraryPage = ({ combined = false }: { combined?: boolean }) => {
                 {t("home.retry")}
               </Text>
             ) : isLoading ||
+              previewing ||
+              waitingForGenres ||
               resolvingHidden ||
               (skipHiddenPage && hasNextPage) ? (
-              <Loader />
+              skeleton || <Loader />
             ) : (
               <Text className='font-bold text-xl text-neutral-500'>
                 {t("library.no_results")}
@@ -1049,11 +1139,15 @@ export const LibraryPage = ({ combined = false }: { combined?: boolean }) => {
         contentInsetAdjustmentBehavior='automatic'
         data={grid.data}
         renderItem={grid.renderItem}
-        extraData={[orientation, nrOfCols]}
+        extraData={gridExtra}
         keyExtractor={grid.keyExtractor}
         numColumns={nrOfCols}
         onEndReached={() => {
-          if (hasNextPage) {
+          if (
+            hasNextPage &&
+            !pagination.isFetching &&
+            !pagination.isPlaceholderData
+          ) {
             fetchNextPage();
           }
         }}
@@ -1110,12 +1204,9 @@ export const LibraryPage = ({ combined = false }: { combined?: boolean }) => {
         <AlphabetRail
           active={jumpLetter}
           onSelect={jumpTo}
-          // Only iOS draws its bars over the list, a transparent header and
-          // a floating tab bar. On Android the screen ends where they begin,
-          // and clearing them again there left the rail centred too high.
           style={{
             top: Platform.OS === "ios" ? headerHeight : 0,
-            bottom: Platform.OS === "ios" ? TAB_HEIGHT + insets.bottom : 0,
+            bottom: 0,
             right: insets.right,
           }}
           clearTop={listHeaderHeight}

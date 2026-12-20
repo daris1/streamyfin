@@ -50,7 +50,8 @@ export const LibraryTabs = <T extends LibraryTab | VideoView>({
 
   // The system's own control on iOS, which is glass from iOS 26 like the
   // header buttons and the tab bar around it.
-  if (Platform.OS === "ios" && !Platform.isTV) {
+  const video = tabs[0] === "all";
+  if (!video && Platform.OS === "ios" && !Platform.isTV) {
     return (
       <View className='mx-4 mt-4'>
         <Host style={{ height: SEGMENTED_CONTROL_HEIGHT }}>
@@ -73,7 +74,7 @@ export const LibraryTabs = <T extends LibraryTab | VideoView>({
   return (
     <View
       accessibilityRole='tablist'
-      className='flex flex-row mx-4 mt-4 p-1 rounded-xl bg-neutral-900'
+      className={`flex flex-row mx-4 mt-4 p-1 bg-neutral-900 ${video ? "rounded-full" : "rounded-xl"}`}
     >
       {tabs.map((tab) => {
         const selected = tab === activeTab;
@@ -82,8 +83,8 @@ export const LibraryTabs = <T extends LibraryTab | VideoView>({
             key={tab}
             accessibilityRole='tab'
             accessibilityState={{ selected }}
-            onPress={() => onSelect(tab)}
-            className={`flex-1 items-center py-1.5 rounded-lg ${
+            onPress={() => !selected && onSelect(tab)}
+            className={`flex-1 items-center justify-center ${video ? "rounded-full min-h-11" : "py-1.5 rounded-lg"} ${
               selected ? "bg-neutral-700" : ""
             }`}
           >

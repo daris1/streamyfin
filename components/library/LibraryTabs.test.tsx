@@ -29,6 +29,21 @@ describe.each(["ios", "android"] as const)("LibraryTabs on %s", (OS) => {
     expect(screen.queryByText("library.tabs.playlists")).toBeNull();
   });
 
+  test("uses the same pill switch for the combined video library", async () => {
+    const onSelect = jest.fn();
+    await render(
+      <LibraryTabs
+        tabs={["all", "movies", "series"]}
+        activeTab='all'
+        onSelect={onSelect}
+      />,
+    );
+    await fireEvent.press(screen.getByText("library.filters.all"));
+    expect(onSelect).not.toHaveBeenCalled();
+    await fireEvent.press(screen.getByText("library.item_types.movies"));
+    expect(onSelect).toHaveBeenCalledWith("movies");
+  });
+
   test("reports the tab that was pressed", async () => {
     const onSelect = jest.fn();
     await render(

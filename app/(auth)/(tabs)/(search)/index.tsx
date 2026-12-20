@@ -23,7 +23,6 @@ import {
   Pressable,
   RefreshControl,
   ScrollView,
-  TouchableOpacity,
   View,
 } from "react-native";
 import { CardRow } from "@/components/cards/CardRow";
@@ -72,15 +71,6 @@ import { loadDiscoverSliders } from "@/utils/seerr/sliders";
 import type { MovieResult, TvResult } from "@/utils/seerr/types";
 import { MediaType } from "@/utils/seerr/types";
 import { createStreamystatsApi } from "@/utils/streamystats";
-
-const exampleSearches = [
-  "Lord of the rings",
-  "Avengers",
-  "Game of Thrones",
-  "Breaking Bad",
-  "Stranger Things",
-  "The Mandalorian",
-];
 
 /** Side of an artist's round photo in the search results, in points. */
 const SEARCH_ARTIST_ARTWORK_SIZE = 80;
@@ -363,6 +353,8 @@ export default function SearchPage() {
     };
   }, []);
 
+  const librarySearchEnabled =
+    searchType === "Library" && debouncedSearch.trim().length > 0;
   const { data: moviesFound, isFetching: l1 } = useQuery({
     queryKey: ["search", "movies", debouncedSearch],
     queryFn: ({ signal }) =>
@@ -371,7 +363,7 @@ export default function SearchPage() {
         types: ["Movie"],
         signal,
       }),
-    enabled: searchType === "Library" && debouncedSearch.length > 0,
+    enabled: librarySearchEnabled,
   });
 
   const { data: seriesFound, isFetching: l2 } = useQuery({
@@ -382,7 +374,7 @@ export default function SearchPage() {
         types: ["Series"],
         signal,
       }),
-    enabled: searchType === "Library" && debouncedSearch.length > 0,
+    enabled: librarySearchEnabled,
   });
 
   const { data: episodesFound, isFetching: l3 } = useQuery({
@@ -393,7 +385,7 @@ export default function SearchPage() {
         types: ["Episode"],
         signal,
       }),
-    enabled: searchType === "Library" && debouncedSearch.length > 0,
+    enabled: librarySearchEnabled,
   });
 
   const { data: collectionsFound, isFetching: l7 } = useQuery({
@@ -404,7 +396,7 @@ export default function SearchPage() {
         types: ["BoxSet"],
         signal,
       }),
-    enabled: searchType === "Library" && debouncedSearch.length > 0,
+    enabled: librarySearchEnabled,
   });
 
   // Music search queries - always use Jellyfin since Streamystats doesn't support music
@@ -416,7 +408,7 @@ export default function SearchPage() {
         types: ["MusicArtist"],
         signal,
       }),
-    enabled: searchType === "Library" && debouncedSearch.length > 0,
+    enabled: librarySearchEnabled,
   });
 
   const { data: albumsFound, isFetching: l10 } = useQuery({
@@ -427,7 +419,7 @@ export default function SearchPage() {
         types: ["MusicAlbum"],
         signal,
       }),
-    enabled: searchType === "Library" && debouncedSearch.length > 0,
+    enabled: librarySearchEnabled,
   });
 
   const { data: songsFound, isFetching: l11 } = useQuery({
@@ -438,7 +430,7 @@ export default function SearchPage() {
         types: ["Audio"],
         signal,
       }),
-    enabled: searchType === "Library" && debouncedSearch.length > 0,
+    enabled: librarySearchEnabled,
   });
 
   const { data: playlistsFound, isFetching: l12 } = useQuery({
@@ -449,7 +441,7 @@ export default function SearchPage() {
         types: ["Playlist"],
         signal,
       }),
-    enabled: searchType === "Library" && debouncedSearch.length > 0,
+    enabled: librarySearchEnabled,
   });
 
   // The Library results in the order picked, for the phone and the TV alike.
@@ -723,6 +715,8 @@ export default function SearchPage() {
     );
   }
 
+  const emptyLibrary =
+    searchType === "Library" && (!search.trim() || !librarySearchEnabled);
   return (
     <ScrollView
       keyboardDismissMode='on-drag'
@@ -786,11 +780,13 @@ export default function SearchPage() {
           </View>
         )}
 
-        <View className='mt-2'>
-          <LoadingSkeleton isLoading={loading} />
-        </View>
+        {!emptyLibrary && (
+          <View className='mt-2'>
+            <LoadingSkeleton isLoading={loading} />
+          </View>
+        )}
 
-        {searchType === "Library" ? (
+        {emptyLibrary ? null : searchType === "Library" ? (
           <View className={l1 || l2 ? "opacity-0" : "opacity-100"}>
             <CardRow
               enableActionSheet
@@ -1004,7 +1000,10 @@ export default function SearchPage() {
         )}
 
         {searchType === "Library" &&
-          (!loading && noResults && debouncedSearch.length > 0 ? (
+          !emptyLibrary &&
+          !loading &&
+          noResults &&
+          debouncedSearch.length > 0 && (
             <View>
               <Text className='text-center text-lg font-bold mt-4'>
                 {t("search.no_results_found_for")}
@@ -1013,22 +1012,7 @@ export default function SearchPage() {
                 "{debouncedSearch}"
               </Text>
             </View>
-          ) : debouncedSearch.length === 0 ? (
-            <View className='mt-2 flex flex-col items-center space-y-2'>
-              {exampleSearches.map((e) => (
-                <TouchableOpacity
-                  onPress={() => {
-                    setSearch(e);
-                    searchBarRef.current?.setText(e);
-                  }}
-                  key={e}
-                  className='mb-2'
-                >
-                  <Text className='text-purple-600'>{e}</Text>
-                </TouchableOpacity>
-              ))}
-            </View>
-          ) : null)}
+          )}
       </View>
     </ScrollView>
   );
