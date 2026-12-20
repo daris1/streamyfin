@@ -70,7 +70,7 @@ export default function MoreLayout() {
       <Stack.Screen
         name='settings/account/page'
         options={{
-          title: t("preferences.account"),
+          title: t("home.settings.switch_user.account"),
           headerShown: !Platform.isTV,
           headerTransparent: Platform.OS === "ios",
           headerShadowVisible: false,
@@ -115,7 +115,7 @@ export default function MoreLayout() {
       <Stack.Screen
         name='settings/gestures/page'
         options={{
-          title: t("preferences.gestures"),
+          title: t("home.settings.gesture_controls.gesture_controls_title"),
           headerShown: !Platform.isTV,
           headerTransparent: Platform.OS === "ios",
           headerShadowVisible: false,

@@ -1,6 +1,12 @@
 import type { BaseItemDto } from "@jellyfin/sdk/lib/generated-client/models";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { act, render, screen, waitFor } from "@testing-library/react-native";
+import {
+  act,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+} from "@testing-library/react-native";
 import { getDefaultStore } from "jotai";
 import type { ReactNode, Ref } from "react";
 import { Platform } from "react-native";
@@ -9,9 +15,9 @@ import { makeItems } from "@/test-utils/baseItems";
 import type { makeApi } from "@/test-utils/jellyfinApi";
 import { clearMmkv } from "@/test-utils/mmkv";
 import { QueryWrapper } from "@/test-utils/queryWrapper";
+import { appRouter } from "@/test-utils/stubModules";
 import type { Home as HomeLayout } from "@/utils/atoms/settings";
 import { eventBus } from "@/utils/eventBus";
-import { storage } from "@/utils/mmkv";
 import { Home } from "./Home";
 
 jest.mock("expo-router", () => ({
@@ -60,13 +66,19 @@ jest.mock(
   "@/providers/DownloadProvider",
   () => jest.requireActual("@/test-utils/appProviders").downloadModule,
 );
-jest.mock("@/providers/IntroSheetProvider", () => ({
-  useIntroSheet: () => ({ showIntro: () => {} }),
+const mockRetry = jest.fn();
+const mockSwitchAddress = jest.fn();
+let mockOffline = false;
+jest.mock("@/hooks/useNetworkStatus", () => ({
+  useNetworkStatus: () => ({
+    isConnected: !mockOffline,
+    serverConnected: !mockOffline,
+    loading: false,
+    selected: "tailscale",
+    retryCheck: mockRetry,
+    switchAddress: mockSwitchAddress,
+  }),
 }));
-jest.mock(
-  "@/hooks/useNetworkStatus",
-  () => jest.requireActual("@/test-utils/appProviders").networkStatusModule,
-);
 jest.mock("@/hooks/useRefreshLibraryOnFocus", () => ({
   useRefreshLibraryOnFocus: () => {},
 }));
@@ -218,14 +230,25 @@ const stubServer = ({
 describe("Home (mobile)", () => {
   beforeEach(() => {
     clearMmkv();
-    // Skip the 1s intro-sheet timer so no real timer outlives a test.
-    storage.set("hasShownIntro", true);
+    mockOffline = false;
     mockRefreshPluginSettings.mockImplementation(async () => {});
     setMockSettings({ home: undefined });
   });
 
   afterEach(() => {
     clearMmkv();
+  });
+
+  it("keeps all three recovery actions available without a network", async () => {
+    mockOffline = true;
+    stubServer();
+    await render(<Home />, { wrapper: QueryWrapper });
+    await fireEvent.press(screen.getByText("home.retry"));
+    await fireEvent.press(screen.getByText("home.switch_to_local"));
+    await fireEvent.press(screen.getByText("home.go_to_downloads"));
+    expect(mockRetry).toHaveBeenCalledTimes(1);
+    expect(mockSwitchAddress).toHaveBeenCalledTimes(1);
+    expect(appRouter.push).toHaveBeenCalledWith("/(auth)/downloads");
   });
 
   // Regression: when settings.home.sections arrived asynchronously after

@@ -26,7 +26,7 @@ function SettingsMobile() {
         <ListItem
           showArrow
           icon='person-circle-outline'
-          title={t("preferences.account")}
+          title={t("home.settings.switch_user.account")}
           subtitle={
             serverConnected ? t("preferences.via", { connection }) : connection
           }
@@ -37,13 +37,13 @@ function SettingsMobile() {
         <ListItem
           showArrow
           icon='play-circle-outline'
-          title={t("preferences.playback")}
+          title={t("home.settings.playback_controls.title")}
           onPress={() => router.push("/settings/playback-controls/page")}
         />
         <ListItem
           showArrow
           icon='chatbox-ellipses-outline'
-          title={t("preferences.audio")}
+          title={t("home.settings.audio_subtitles.title")}
           onPress={() => router.push("/settings/audio-subtitles/page")}
         />
         <ListItem

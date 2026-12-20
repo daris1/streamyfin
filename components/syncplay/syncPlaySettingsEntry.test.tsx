@@ -16,9 +16,9 @@ jest.mock("@/utils/version", () => ({
 test("groups settings and keeps SyncPlay, sessions and technical tools out of the menu", async () => {
   await render(<Settings />);
   for (const [label, page] of Object.entries({
-    "preferences.account": "account",
-    "preferences.playback": "playback-controls",
-    "preferences.audio": "audio-subtitles",
+    "home.settings.switch_user.account": "account",
+    "home.settings.playback_controls.title": "playback-controls",
+    "home.settings.audio_subtitles.title": "audio-subtitles",
     "home.settings.appearance.title": "appearance",
     "preferences.language": "language",
     "home.settings.network.title": "network",

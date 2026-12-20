@@ -625,7 +625,10 @@ export const SubtitleToggles: React.FC<Props> = React.memo(
             </Text>
             <Input
               editable={!pluginSettings?.openSubtitlesApiKey?.locked}
-              className='border border-neutral-800'
+              accessibilityLabel={t(
+                "home.settings.subtitles.opensubtitles_api_key",
+              )}
+              extraClassName='border border-neutral-700'
               placeholder={t(
                 "home.settings.subtitles.opensubtitles_api_key_placeholder",
               )}

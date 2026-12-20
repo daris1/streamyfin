@@ -7,6 +7,7 @@ export function SettingsPage({ children }: PropsWithChildren) {
   return (
     <ScrollView
       contentInsetAdjustmentBehavior='automatic'
+      automaticallyAdjustKeyboardInsets
       keyboardShouldPersistTaps='handled'
       contentContainerStyle={{
         paddingLeft: insets.left + 16,

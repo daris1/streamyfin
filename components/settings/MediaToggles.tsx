@@ -50,7 +50,7 @@ export const MediaToggles: React.FC<Props> = ({ ...props }) => {
       <ListItem
         showArrow
         icon='hand-left-outline'
-        title={t("preferences.gestures")}
+        title={t("home.settings.gesture_controls.gesture_controls_title")}
         onPress={() => router.push("/settings/gestures/page")}
       />
       <ListItem
