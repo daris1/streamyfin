@@ -35,8 +35,7 @@
     "preparing": "Diskovarr is preparing recommendations.",
     "building": "Diskovarr is preparing recommendations. Tap to check again.",
     "why": "Why recommended",
-    "more": "More like this",
-    "dismiss": "Not interested"
+    "more": "More like this"
   },
   "preferences": {
     "general": "General",
@@ -1217,6 +1216,9 @@
     "submit_button": "Submit",
     "report_issue_button": "Report issue",
     "request_button": "Request",
+    "request_movie": "Request movie",
+    "watch_trailer": "Watch trailer",
+    "library_match_missing": "Could not find this title in your Jellyfin library.",
     "request_more": "Request more",
     "request_status": {
       "available": "Available",

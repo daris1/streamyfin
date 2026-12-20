@@ -22,7 +22,6 @@ import { toast } from "sonner-native";
 import { Button } from "@/components/Button";
 import { Image } from "@/components/common/ServerImage";
 import { Text } from "@/components/common/Text";
-import { DiskovarrDetails } from "@/components/diskovarr/Feed";
 import { GenreTags } from "@/components/GenreTags";
 import { OverviewText } from "@/components/OverviewText";
 import { ParallaxScrollView } from "@/components/ParallaxPage";
@@ -31,6 +30,7 @@ import { SeerrRatings } from "@/components/Ratings";
 import { AwaitTitleButton } from "@/components/seerr/AwaitTitleButton";
 import Cast from "@/components/seerr/Cast";
 import DetailFacts from "@/components/seerr/DetailFacts";
+import { DiscoverDetails } from "@/components/seerr/discover/DiscoverDetails";
 import RequestModal from "@/components/seerr/RequestModal";
 import { SeerrRequestIcon } from "@/components/seerr/SeerrRequestIcon";
 import { TVSeerrPage } from "@/components/seerr/tv";
@@ -89,6 +89,8 @@ const MobilePage: React.FC = () => {
   const navigation = useNavigation();
   const segments = useSegments();
   const from = seerrTabGroupOrHome(segments as string[]);
+  const discover = from === "(search)" && autoRequest !== "true";
+  const [sending, setSending] = useState(false);
   const {
     seerrApi,
     seerrUser,
@@ -114,7 +116,13 @@ const MobilePage: React.FC = () => {
     refetch,
   } = useQuery({
     enabled: !!seerrApi && !!result && !!result.id,
-    queryKey: ["seerr", "detail", mediaType, result.id],
+    // Match the numeric key invalidated by refreshAfterRequest.
+    queryKey: [
+      "seerr",
+      "detail",
+      mediaType,
+      discover ? Number(result.id) : result.id,
+    ],
     staleTime: 0,
     refetchOnMount: true,
     refetchOnReconnect: true,
@@ -229,10 +237,15 @@ const MobilePage: React.FC = () => {
   const setRequestBody = useCallback(
     (body: MediaRequestBody) => {
       _setRequestBody(body);
-      advancedReqModalRef?.current?.present?.();
+      if (!discover) advancedReqModalRef.current?.present();
     },
-    [_setRequestBody, advancedReqModalRef],
+    [discover],
   );
+
+  // Discover mounts the sheet only on demand, including its service and quota queries.
+  useEffect(() => {
+    if (discover && requestBody) advancedReqModalRef.current?.present();
+  }, [discover, requestBody]);
 
   const request = useCallback(async () => {
     const body: MediaRequestBody = {
@@ -250,11 +263,18 @@ const MobilePage: React.FC = () => {
       return;
     }
 
-    requestMedia(mediaTitle, body, refetch);
+    if (!discover) return requestMedia(mediaTitle, body, refetch);
+    setSending(true);
+    try {
+      await requestMedia(mediaTitle, body);
+    } finally {
+      setSending(false);
+    }
   }, [
     details,
     result,
     requestMedia,
+    discover,
     hasAdvancedRequestPermission,
     mediaTitle,
     refetch,
@@ -279,7 +299,7 @@ const MobilePage: React.FC = () => {
 
   const isAnime = useMemo(
     () =>
-      (details?.keywords.some((k) => k.id === ANIME_KEYWORD_ID) || false) &&
+      (details?.keywords?.some((k) => k.id === ANIME_KEYWORD_ID) || false) &&
       mediaType === MediaType.TV,
     [details],
   );
@@ -302,18 +322,93 @@ const MobilePage: React.FC = () => {
     [issueType, t],
   );
 
-  useEffect(() => {
-    if (details) {
-      navigation.setOptions({
-        headerRight: () => <ItemActions item={details} />,
-      });
-    }
-  }, [details]);
-
   // Set once the library has the title. Read here rather than in the press
   // handler below, which would lose the check the button was drawn behind.
   const jellyfinMediaId = details?.mediaInfo?.jellyfinMediaId;
   const backdropPath = result.backdropPath || details?.backdropPath;
+
+  const canReport = jellyfinMediaId || details?.mediaInfo?.jellyfinMediaId4k;
+  useEffect(() => {
+    if (!details) return;
+    navigation.setOptions({
+      headerRight: () =>
+        discover ? (
+          canReport ? (
+            <TouchableOpacity
+              accessibilityRole='button'
+              accessibilityLabel={t("seerr.report_issue_button")}
+              onPress={() => bottomSheetModalRef.current?.present()}
+              hitSlop={10}
+            >
+              <Ionicons name='warning-outline' size={22} color='white' />
+            </TouchableOpacity>
+          ) : null
+        ) : (
+          <ItemActions item={details} />
+        ),
+    });
+  }, [navigation, details, discover, canReport, t]);
+
+  const secondaryActions = (
+    <>
+      {/* Kept mounted while the details refetch, as after a request: remounted, it
+          would read the person's choices and titles again. */}
+      {!isLoading && (
+        <AwaitTitleButton
+          details={details}
+          mediaType={mediaType}
+          seerrUserId={seerrUser?.id}
+          className={jellyfinMediaId || offersRequest ? "mt-2" : "mt-4"}
+        />
+      )}
+      {canManageRequests && pendingRequest && (
+        <View className='flex flex-col mt-4' style={{ gap: 8 }}>
+          <View className='flex flex-row items-center' style={{ gap: 8 }}>
+            <Ionicons name='person-outline' size={16} color='#9CA3AF' />
+            <Text className='text-sm text-neutral-400'>
+              {t("seerr.requested_by", {
+                user:
+                  pendingRequest.requestedBy?.displayName ||
+                  pendingRequest.requestedBy?.username ||
+                  pendingRequest.requestedBy?.jellyfinUsername ||
+                  t("seerr.unknown_user"),
+              })}
+            </Text>
+          </View>
+          <View className='flex flex-row' style={{ gap: 8 }}>
+            <Button
+              className='flex-1 bg-green-600/50 border-green-400 ring-green-400 text-green-100'
+              color='transparent'
+              onPress={handleApproveRequest}
+              iconLeft={
+                <Ionicons name='checkmark-outline' size={20} color='white' />
+              }
+              style={{
+                borderWidth: 1,
+                borderStyle: "solid",
+              }}
+            >
+              <Text className='text-sm'>{t("seerr.approve")}</Text>
+            </Button>
+            <Button
+              className='flex-1 bg-red-600/50 border-red-400 ring-red-400 text-red-100'
+              color='transparent'
+              onPress={handleDeclineRequest}
+              iconLeft={
+                <Ionicons name='close-outline' size={20} color='white' />
+              }
+              style={{
+                borderWidth: 1,
+                borderStyle: "solid",
+              }}
+            >
+              <Text className='text-sm'>{t("seerr.decline")}</Text>
+            </Button>
+          </View>
+        </View>
+      )}
+    </>
+  );
 
   return (
     <View
@@ -323,283 +418,240 @@ const MobilePage: React.FC = () => {
         paddingRight: insets.right,
       }}
     >
-      <ParallaxScrollView
-        className='flex-1 opacity-100'
-        headerHeight={300}
-        headerImage={
-          <View>
-            {backdropPath ? (
-              <Image
-                cachePolicy={"memory-disk"}
-                transition={BACKGROUND_IMAGE_TRANSITION}
-                style={{
-                  width: "100%",
-                  height: "100%",
-                }}
-                source={{
-                  uri: seerrApi?.imageProxy(backdropPath, SEERR_BACKDROP_SIZE),
-                }}
-              />
-            ) : (
-              <View
-                style={{
-                  width: "100%",
-                  height: "100%",
-                }}
-                className='flex flex-col items-center justify-center border border-neutral-800 bg-neutral-900'
-              >
-                <Ionicons
-                  name='image-outline'
-                  size={24}
-                  color='white'
-                  style={{ opacity: 0.4 }}
-                />
-              </View>
-            )}
-          </View>
-        }
-      >
-        <View className='flex flex-col'>
-          {/* Gaps as styles here: a release build drops the space-x and
-              space-y classes. */}
-          <View style={{ gap: 16 }}>
-            <View className='px-4'>
-              <View className='flex flex-row justify-between w-full'>
-                <View className='flex flex-col w-56'>
-                  <SeerrRatings
-                    result={
-                      details ??
-                      ({ ...result, mediaType } as
-                        | MovieResult
-                        | TvResult
-                        | MovieDetails
-                        | TvDetails)
-                    }
-                  />
-                  <Text selectable className='font-bold text-2xl mb-1'>
-                    {mediaTitle}
-                  </Text>
-                  <Text className='opacity-50'>{releaseYear}</Text>
-                </View>
+      {discover ? (
+        <DiscoverDetails
+          id={Number(result.id)}
+          mediaType={mediaType}
+          details={details}
+          title={mediaTitle}
+          year={releaseYear}
+          overview={details?.overview || result.overview}
+          backdrop={
+            backdropPath
+              ? seerrApi?.imageProxy(backdropPath, SEERR_BACKDROP_SIZE)
+              : undefined
+          }
+          offersRequest={offersRequest}
+          requestMore={requestMore}
+          busy={isLoading || isFetching || sending || isSettingsLoading}
+          error={isError}
+          retry={refetch}
+          request={request}
+        >
+          {secondaryActions}
+        </DiscoverDetails>
+      ) : (
+        <ParallaxScrollView
+          className='flex-1 opacity-100'
+          headerHeight={300}
+          headerImage={
+            <View>
+              {backdropPath ? (
                 <Image
-                  className='absolute bottom-1 right-1 rounded-lg w-28 border-2 border-neutral-800/50 drop-shadow-2xl'
-                  // As a style: a release build drops the aspect-[10/15] class
-                  // from an image, and the poster came out as a thin bar.
-                  style={{ aspectRatio: POSTER_ASPECT_RATIO }}
                   cachePolicy={"memory-disk"}
                   transition={BACKGROUND_IMAGE_TRANSITION}
+                  style={{
+                    width: "100%",
+                    height: "100%",
+                  }}
                   source={{
-                    uri:
-                      posterSrc ||
-                      seerrApi?.imageProxy(details?.posterPath, "w342"),
+                    uri: seerrApi?.imageProxy(
+                      backdropPath,
+                      SEERR_BACKDROP_SIZE,
+                    ),
                   }}
                 />
-              </View>
-              <View>
-                <GenreTags
-                  genres={details?.genres?.flatMap((g) => g.name ?? []) ?? []}
-                />
-              </View>
-              {isLoading || isFetching ? (
-                <Button
-                  loading={true}
-                  disabled={true}
-                  color='purple'
-                  className='mt-4'
-                />
               ) : (
-                (jellyfinMediaId || offersRequest) && (
-                  // As on Seerr's page: play, then request, then the issue
-                  // report as a button of its own icon.
-                  <View className='flex flex-row mt-4' style={{ gap: 8 }}>
-                    {jellyfinMediaId && (
-                      <Button
-                        className='flex-1 bg-purple-600/50 border-purple-400 ring-purple-400 text-purple-100'
-                        onPress={() => {
-                          router.push({
-                            pathname:
-                              mediaType === MediaType.MOVIE
-                                ? `/(auth)/(tabs)/${from}/items/page`
-                                : `/(auth)/(tabs)/${from}/series/[id]`,
-                            params: { id: jellyfinMediaId },
-                          });
-                        }}
-                        iconLeft={
+                <View
+                  style={{
+                    width: "100%",
+                    height: "100%",
+                  }}
+                  className='flex flex-col items-center justify-center border border-neutral-800 bg-neutral-900'
+                >
+                  <Ionicons
+                    name='image-outline'
+                    size={24}
+                    color='white'
+                    style={{ opacity: 0.4 }}
+                  />
+                </View>
+              )}
+            </View>
+          }
+        >
+          <View className='flex flex-col'>
+            {/* Gaps as styles here: a release build drops the space-x and
+                space-y classes. */}
+            <View style={{ gap: 16 }}>
+              <View className='px-4'>
+                <View className='flex flex-row justify-between w-full'>
+                  <View className='flex flex-col w-56'>
+                    <SeerrRatings
+                      result={
+                        details ??
+                        ({ ...result, mediaType } as
+                          | MovieResult
+                          | TvResult
+                          | MovieDetails
+                          | TvDetails)
+                      }
+                    />
+                    <Text selectable className='font-bold text-2xl mb-1'>
+                      {mediaTitle}
+                    </Text>
+                    <Text className='opacity-50'>{releaseYear}</Text>
+                  </View>
+                  <Image
+                    className='absolute bottom-1 right-1 rounded-lg w-28 border-2 border-neutral-800/50 drop-shadow-2xl'
+                    // As a style: a release build drops the aspect-[10/15] class
+                    // from an image, and the poster came out as a thin bar.
+                    style={{ aspectRatio: POSTER_ASPECT_RATIO }}
+                    cachePolicy={"memory-disk"}
+                    transition={BACKGROUND_IMAGE_TRANSITION}
+                    source={{
+                      uri:
+                        posterSrc ||
+                        seerrApi?.imageProxy(details?.posterPath, "w342"),
+                    }}
+                  />
+                </View>
+                <View>
+                  <GenreTags
+                    genres={details?.genres?.flatMap((g) => g.name ?? []) ?? []}
+                  />
+                </View>
+                {isLoading || isFetching ? (
+                  <Button
+                    loading={true}
+                    disabled={true}
+                    color='purple'
+                    className='mt-4'
+                  />
+                ) : (
+                  (jellyfinMediaId || offersRequest) && (
+                    // As on Seerr's page: play, then request, then the issue
+                    // report as a button of its own icon.
+                    <View className='flex flex-row mt-4' style={{ gap: 8 }}>
+                      {jellyfinMediaId && (
+                        <Button
+                          className='flex-1 bg-purple-600/50 border-purple-400 ring-purple-400 text-purple-100'
+                          onPress={() => {
+                            router.push({
+                              pathname:
+                                mediaType === MediaType.MOVIE
+                                  ? `/(auth)/(tabs)/${from}/items/page`
+                                  : `/(auth)/(tabs)/${from}/series/[id]`,
+                              params: { id: jellyfinMediaId },
+                            });
+                          }}
+                          iconLeft={
+                            <Ionicons
+                              name='play-outline'
+                              size={20}
+                              color='white'
+                            />
+                          }
+                          style={{
+                            borderWidth: 1,
+                            borderStyle: "solid",
+                          }}
+                        >
+                          <Text className='text-sm'>{t("common.play")}</Text>
+                        </Button>
+                      )}
+                      {offersRequest && (
+                        <Button
+                          color='purple'
+                          className='flex-1'
+                          onPress={request}
+                          iconLeft={<SeerrRequestIcon />}
+                        >
+                          {/* Play's size, beside it. */}
+                          <Text className='text-sm'>
+                            {requestMore
+                              ? t("seerr.request_more")
+                              : t("seerr.request_button")}
+                          </Text>
+                        </Button>
+                      )}
+                      {jellyfinMediaId && !Platform.isTV && (
+                        <TouchableOpacity
+                          accessibilityRole='button'
+                          accessibilityLabel={t("seerr.report_issue_button")}
+                          onPress={() =>
+                            bottomSheetModalRef?.current?.present()
+                          }
+                          style={{
+                            aspectRatio: 1,
+                            alignSelf: "stretch",
+                            alignItems: "center",
+                            justifyContent: "center",
+                            borderRadius: 12,
+                            borderWidth: 1,
+                            borderColor: SeerrIssueColors.border,
+                            backgroundColor: SeerrIssueColors.background,
+                          }}
+                        >
                           <Ionicons
-                            name='play-outline'
+                            name='warning-outline'
                             size={20}
                             color='white'
                           />
-                        }
-                        style={{
-                          borderWidth: 1,
-                          borderStyle: "solid",
-                        }}
-                      >
-                        <Text className='text-sm'>{t("common.play")}</Text>
-                      </Button>
-                    )}
-                    {offersRequest && (
-                      <Button
-                        color='purple'
-                        className='flex-1'
-                        onPress={request}
-                        iconLeft={<SeerrRequestIcon />}
-                      >
-                        {/* Play's size, beside it. */}
-                        <Text className='text-sm'>
-                          {requestMore
-                            ? t("seerr.request_more")
-                            : t("seerr.request_button")}
-                        </Text>
-                      </Button>
-                    )}
-                    {jellyfinMediaId && !Platform.isTV && (
-                      <TouchableOpacity
-                        accessibilityRole='button'
-                        accessibilityLabel={t("seerr.report_issue_button")}
-                        onPress={() => bottomSheetModalRef?.current?.present()}
-                        style={{
-                          aspectRatio: 1,
-                          alignSelf: "stretch",
-                          alignItems: "center",
-                          justifyContent: "center",
-                          borderRadius: 12,
-                          borderWidth: 1,
-                          borderColor: SeerrIssueColors.border,
-                          backgroundColor: SeerrIssueColors.background,
-                        }}
-                      >
-                        <Ionicons
-                          name='warning-outline'
-                          size={20}
-                          color='white'
-                        />
-                      </TouchableOpacity>
-                    )}
-                  </View>
-                )
-              )}
-              {/* Kept mounted while the details refetch, as after a request: remounted, it
-                  would read the person's choices and titles again. */}
-              {!isLoading && (
-                <AwaitTitleButton
-                  details={details}
-                  mediaType={mediaType}
-                  seerrUserId={seerrUser?.id}
-                  className={jellyfinMediaId || offersRequest ? "mt-2" : "mt-4"}
+                        </TouchableOpacity>
+                      )}
+                    </View>
+                  )
+                )}
+                {secondaryActions}
+                <OverviewText
+                  text={details?.overview || result.overview}
+                  className='mt-4'
                 />
-              )}
-              {canManageRequests && pendingRequest && (
-                <View className='flex flex-col mt-4' style={{ gap: 8 }}>
-                  <View
-                    className='flex flex-row items-center'
-                    style={{ gap: 8 }}
-                  >
-                    <Ionicons name='person-outline' size={16} color='#9CA3AF' />
-                    <Text className='text-sm text-neutral-400'>
-                      {t("seerr.requested_by", {
-                        user:
-                          pendingRequest.requestedBy?.displayName ||
-                          pendingRequest.requestedBy?.username ||
-                          pendingRequest.requestedBy?.jellyfinUsername ||
-                          t("seerr.unknown_user"),
-                      })}
-                    </Text>
-                  </View>
-                  <View className='flex flex-row' style={{ gap: 8 }}>
-                    <Button
-                      className='flex-1 bg-green-600/50 border-green-400 ring-green-400 text-green-100'
-                      color='transparent'
-                      onPress={handleApproveRequest}
-                      iconLeft={
-                        <Ionicons
-                          name='checkmark-outline'
-                          size={20}
-                          color='white'
-                        />
-                      }
-                      style={{
-                        borderWidth: 1,
-                        borderStyle: "solid",
-                      }}
-                    >
-                      <Text className='text-sm'>{t("seerr.approve")}</Text>
-                    </Button>
-                    <Button
-                      className='flex-1 bg-red-600/50 border-red-400 ring-red-400 text-red-100'
-                      color='transparent'
-                      onPress={handleDeclineRequest}
-                      iconLeft={
-                        <Ionicons
-                          name='close-outline'
-                          size={20}
-                          color='white'
-                        />
-                      }
-                      style={{
-                        borderWidth: 1,
-                        borderStyle: "solid",
-                      }}
-                    >
-                      <Text className='text-sm'>{t("seerr.decline")}</Text>
-                    </Button>
-                  </View>
-                </View>
-              )}
-              <OverviewText
-                text={details?.overview || result.overview}
-                className='mt-4'
-              />
-            </View>
+              </View>
 
-            {mediaType === MediaType.TV && (
-              <SeerrSeasons
-                // Only before the first answer: a refetch keeps the list, and
-                // with it the open seasons and the scroll position.
-                isLoading={isLoading}
-                details={details as TvDetails}
-                refetch={refetch}
-                hasAdvancedRequest={hasAdvancedRequestPermission}
-                offersRequest={offersRequest}
-                onAdvancedRequest={(data) => setRequestBody(data)}
-              />
-            )}
-            <DetailFacts
-              // The rows give the vertical rhythm, the box only the sides.
-              className='px-3 border border-neutral-800 bg-neutral-900 rounded-xl'
-              details={details}
-            />
-            {from === "(search)" &&
-              !Platform.isTV &&
-              mediaType &&
-              Number(result.id) > 0 && (
-                <DiskovarrDetails
-                  target={{ mediaType, tmdbId: Number(result.id) }}
+              {mediaType === MediaType.TV && (
+                <SeerrSeasons
+                  // Only before the first answer: a refetch keeps the list, and
+                  // with it the open seasons and the scroll position.
+                  isLoading={isLoading}
+                  details={details as TvDetails}
+                  refetch={refetch}
+                  hasAdvancedRequest={hasAdvancedRequestPermission}
+                  offersRequest={offersRequest}
+                  onAdvancedRequest={(data) => setRequestBody(data)}
                 />
               )}
-            <Cast details={details} />
+              <DetailFacts
+                // The rows give the vertical rhythm, the box only the sides.
+                className='px-3 border border-neutral-800 bg-neutral-900 rounded-xl'
+                details={details}
+              />
+              <Cast details={details} />
+            </View>
           </View>
-        </View>
-      </ParallaxScrollView>
-      <RequestModal
-        ref={advancedReqModalRef}
-        requestBody={requestBody}
-        title={mediaTitle}
-        id={result.id!}
-        type={mediaType}
-        isAnime={isAnime}
-        details={
-          mediaType === MediaType.TV ? (details as TvDetails) : undefined
-        }
-        advanced={hasAdvancedRequestPermission}
-        onRequested={() => {
-          _setRequestBody(undefined);
-          advancedReqModalRef?.current?.close();
-          refetch();
-        }}
-        onDismiss={() => _setRequestBody(undefined)}
-      />
+        </ParallaxScrollView>
+      )}
+      {(!discover || requestBody) && (
+        <RequestModal
+          ref={advancedReqModalRef}
+          requestBody={requestBody}
+          title={mediaTitle}
+          id={result.id!}
+          type={mediaType}
+          isAnime={isAnime}
+          details={
+            mediaType === MediaType.TV ? (details as TvDetails) : undefined
+          }
+          advanced={hasAdvancedRequestPermission}
+          onRequested={() => {
+            _setRequestBody(undefined);
+            advancedReqModalRef?.current?.close();
+            if (!discover) refetch();
+          }}
+          onDismiss={() => _setRequestBody(undefined)}
+        />
+      )}
       {!Platform.isTV && (
         // This is till it's fixed because the menu isn't selectable on TV
         <BottomSheetModal

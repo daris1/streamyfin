@@ -1,8 +1,8 @@
-import { useMutation, useQuery } from "@tanstack/react-query";
+import { Ionicons } from "@expo/vector-icons";
+import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { ActivityIndicator, FlatList, Pressable, View } from "react-native";
-import { toast } from "sonner-native";
 import { Image } from "@/components/common/ServerImage";
 import { Text } from "@/components/common/Text";
 import { Segments } from "@/components/search/SearchTabButtons";
@@ -19,7 +19,6 @@ import {
   type Kind,
   keyOf,
   type PickItem,
-  type Pool,
   sections,
   seerrParams,
   type Target,
@@ -27,13 +26,27 @@ import {
   windowMs,
 } from "@/utils/diskovarr/model";
 
-function Row({ title, items }: { title: string; items: PickItem[] }) {
+function Row({
+  title,
+  items,
+  captions = false,
+}: {
+  title: string;
+  items: PickItem[];
+  captions?: boolean;
+}) {
   const router = useRouter();
   const { seerrApi } = useSeerr();
   if (!items.length) return null;
   return (
     <View>
-      <Text className='font-bold text-lg mb-2 px-4'>{title}</Text>
+      {captions ? (
+        <View className='mx-4 border-t border-neutral-800 pt-5 mb-3'>
+          <Text className='text-2xl'>{title}</Text>
+        </View>
+      ) : (
+        <Text className='font-bold text-lg mb-2 px-4'>{title}</Text>
+      )}
       <FlatList
         horizontal
         showsHorizontalScrollIndicator={false}
@@ -55,16 +68,26 @@ function Row({ title, items }: { title: string; items: PickItem[] }) {
                   params: { ...params, posterSrc },
                 })
               }
-              className='rounded-xl bg-neutral-900 overflow-hidden w-28 h-44 justify-center'
+              className='w-28'
             >
-              {posterSrc ? (
-                <Image
-                  source={{ uri: posterSrc }}
-                  contentFit='cover'
-                  style={{ width: "100%", height: "100%" }}
-                />
-              ) : (
-                <Text className='px-2 text-center'>{item.title}</Text>
+              <View
+                className='rounded-xl bg-neutral-900 overflow-hidden justify-center'
+                style={captions ? { aspectRatio: 2 / 3 } : { height: 176 }}
+              >
+                {posterSrc ? (
+                  <Image
+                    source={{ uri: posterSrc }}
+                    contentFit='cover'
+                    style={{ width: "100%", height: "100%" }}
+                  />
+                ) : (
+                  <Text className='px-2 text-center'>{item.title}</Text>
+                )}
+              </View>
+              {captions && posterSrc && (
+                <Text className='mt-2 text-sm' numberOfLines={2}>
+                  {item.title}
+                </Text>
               )}
             </Pressable>
           );
@@ -166,50 +189,66 @@ export function DiskovarrDetails({ target }: { target: Target }) {
   const taste = useTaste(d);
   const { watched } = useHistory(d, "all");
   const id = keyOf(target);
-  const dismiss = useMutation({
-    networkMode: "always",
-    gcTime: 0,
-    mutationFn: () => d.client.dismiss(target),
-    onSuccess: async () => {
-      const queryKey = [...d.feed, "hidden"];
-      await d.qc.cancelQueries({ queryKey });
-      d.qc.setQueryData<string[]>(queryKey, (old) => [...(old ?? []), id]);
-    },
-    onError: () => toast.error(t("diskovarr.failed")),
+  // Observe a feed refresh without starting a pool request from a detail page.
+  const pool = useQuery({
+    ...d.poolOptions,
+    enabled: false,
+    refetchInterval: false,
   });
-  if (!d.ready || !hidden.data || !taste.data) return null;
-  const pool = d.qc.getQueryData<Pool>(d.poolOptions.queryKey);
-  const reasons =
-    pool &&
-    Object.values(pool)
-      .flat()
-      .find((i: PickItem) => i && keyOf(i) === id)?.reasons;
-  const reason = Array.isArray(reasons) ? reasons[0] : undefined;
+  if (
+    !d.ready ||
+    !hidden.data ||
+    !taste.data ||
+    hidden.isError ||
+    taste.isError
+  )
+    return null;
+
+  function reasonFor(items: PickItem[]) {
+    for (const item of items) {
+      if (!item || keyOf(item) !== id || !Array.isArray(item.reasons)) continue;
+      const reason = item.reasons.find(
+        (r) => typeof r === "string" && r.trim(),
+      );
+      if (reason) return reason.trim();
+    }
+  }
+
+  let reason: string | undefined;
+  if (!hidden.data.includes(id)) {
+    if (pool.data) reason = reasonFor(Object.values(pool.data).flat());
+    // A poster opened from a similar row may only have a reason in that row.
+    if (!reason) {
+      for (const [, row] of d.qc.getQueriesData<PickItem[]>({
+        queryKey: [...d.feed, "similar"],
+      })) {
+        if (row) reason = reasonFor(row);
+        if (reason) break;
+      }
+    }
+  }
   const items =
     similar.data?.filter(
       visible(taste.data, [...hidden.data, ...watched, id], "all"),
     ) ?? [];
+  if (!reason && !items.length) return null;
   return (
-    <View style={{ gap: 12, marginVertical: 12 }}>
-      {!hidden.data.includes(id) && (
-        <>
-          {typeof reason === "string" && reason.length > 0 && (
-            <View>
-              <Text className='font-semibold'>{t("diskovarr.why")}</Text>
-              <Text className='text-neutral-400'>{reason}</Text>
-            </View>
-          )}
-          <Pressable
-            accessibilityRole='button'
-            disabled={dismiss.isPending}
-            onPress={() => dismiss.mutate()}
-            className='py-3'
-          >
-            <Text className='text-purple-400'>{t("diskovarr.dismiss")}</Text>
-          </Pressable>
-        </>
+    <View style={{ gap: 22, marginTop: 16 }}>
+      {reason && (
+        <View
+          className='mx-4 rounded-2xl p-4'
+          style={{ backgroundColor: "#18141f", gap: 10 }}
+        >
+          <View className='flex-row items-center' style={{ gap: 8 }}>
+            <Ionicons name='sparkles-outline' color='#c4a5fa' size={17} />
+            <Text className='text-base text-purple-300'>
+              {t("diskovarr.why")}
+            </Text>
+          </View>
+          <Text className='text-neutral-300 text-base'>{reason}</Text>
+        </View>
       )}
-      <Row title={t("diskovarr.more")} items={items} />
+      <Row title={t("diskovarr.more")} items={items} captions />
     </View>
   );
 }

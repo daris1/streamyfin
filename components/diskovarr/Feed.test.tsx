@@ -29,7 +29,6 @@ jest.mock("react-i18next", () => ({
   useTranslation: () => ({ t: (key: string) => key }),
 }));
 const mockPool = jest.fn();
-const mockDismiss = jest.fn();
 let mockReady = true;
 const mockMovie = {
   tmdbId: 7,
@@ -43,7 +42,6 @@ jest.mock("@/hooks/useDiskovarr", () => ({
     ready: mockReady,
     session: {},
     feed: ["diskovarr"],
-    client: { dismiss: mockDismiss },
     qc: jest.requireActual("@tanstack/react-query").useQueryClient(),
     poolOptions: { queryKey: ["diskovarr", "pool"], queryFn: mockPool },
   }),
@@ -84,13 +82,14 @@ test("offline fallback keeps requests without old discovery rows", async () => {
   expect(screen.getByText("diskovarr.connect")).toBeTruthy();
   expect(mockPool).not.toHaveBeenCalled();
 });
-test("shows the server reason and submits typed feedback", async () => {
+test("shows only the cached server reason without a dismissal or empty row", async () => {
   const view = await render(<Discover />, { wrapper: QueryWrapper });
   await screen.findByText("Seven");
   await view.rerender(
     <DiskovarrDetails target={{ tmdbId: 7, mediaType: "movie" }} />,
   );
   expect(screen.getByText("Highly Rated")).toBeTruthy();
-  await fireEvent.press(screen.getByText("diskovarr.dismiss"));
-  expect(mockDismiss).toHaveBeenCalledWith({ tmdbId: 7, mediaType: "movie" });
+  expect(screen.queryByText("diskovarr.dismiss")).toBeNull();
+  expect(screen.queryByText("diskovarr.more")).toBeNull();
+  expect(mockPool).toHaveBeenCalledTimes(1);
 });
