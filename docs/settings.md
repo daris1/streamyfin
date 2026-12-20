@@ -14,7 +14,7 @@ source catalogue is edited here. Crowdin provides the other locales.
 | Connection → Network | [Manual endpoints and quality profiles](local-and-tailscale.md) |
 | Connection → Device pairing | Authorize Quick Connect or log in on TV |
 | System → Storage & downloads | Download size, quality, iOS Live Activity and confirmed deletion |
-| System → Plugins | Seerr, Streamystats, Marlin Search, KefinTweaks, Wikidata and server refresh |
+| System → Plugins | [Diskovarr](diskovarr.md), Seerr, Streamystats, Marlin Search, KefinTweaks, Wikidata and server refresh |
 | System → About | Native version and build, Git revision when supplied by the build |
 
 Downloads follow playback quality until a separate download cap is selected.

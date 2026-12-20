@@ -1,0 +1,38 @@
+# Diskovarr on phones and tablets
+
+## Server setup
+
+1. Follow the [official installation guide](https://github.com/Lebbitheplow/diskovarr#installation). Persist the data directory and keep the session secret stable. The default port is 3232. Use HTTPS with a trusted certificate. A proxy must forward the API and auth paths, cookies and the original scheme. Enter the final URL directly because the client refuses redirects.
+2. In Diskovarr under **Admin → Connections → Jellyfin**, add the same server used by Streamyfin and a Jellyfin Dashboard API key. Test and enable it. Include every relevant movie and series library in sync. Let the library and played states finish syncing. Correct TMDB identifiers are important for matching.
+3. Configure TMDB and enable Discover. The [upstream README](https://github.com/Lebbitheplow/diskovarr#features) also describes a request service for the web interface. Configure Seerr there if required by your version. The checked recommendation route tests Discover and TMDB. Streamyfin sends requests through its existing Seerr connection.
+4. Enable Seerr in Streamyfin first. In **Settings → System → Plugins → Diskovarr**, enable the plugin, enter the base URL without an API suffix and tap **Test connection**. Use **Account** to sign in again. Enter the current Jellyfin account's password and confirm with **Test connection**. Only use a trusted Diskovarr server. HTTP exposes both the password and cookie on the network. Never put credentials in the URL.
+
+## Behaviour
+
+Streamyfin keeps the address and enable switch per Jellyfin account. The app sends the password to Diskovarr during login only. The verified session cookie goes into Expo SecureStore under a key scoped to the account and Diskovarr URL. Switching off stops new queries. Reopening the app or reconnecting checks the stored session. Expired sessions require sign-in again.
+
+Use the sliders beside Discover to select or reset genres. Saving replaces the upstream quiz, so the client reads and retains its other entries. Avoid is a scoring preference upstream. Streamyfin also removes matches from every Diskovarr row, including similarity, and omits unclassified titles when exclusions are set. Combined TV genres follow Diskovarr's TMDB mappings.
+
+Diskovarr ranks the selections. Streamyfin groups the personalised pool by preferred genres and genres present in the results. It uses up to 40 recent played Jellyfin entries for a rotating reference, resolving episodes to series. No usable history means no history row. The server's library index, watch flags, recent history and dismissal list determine exclusions. Missing metadata, deleted titles and delayed sync can limit recognition. Seerr looks up details and availability on opening a poster. No per-poster status request is made.
+
+The in-memory recommendation cache lasts about 30 minutes. Pull down or use **Refresh recommendations** to request new samples. Diskovarr can return an older pool during a background rebuild. A cold pool gets bounded automatic checks and a manual retry. Search, requests and the original Recent requests row work independently. The separate TV search interface is unchanged.
+
+## API evidence
+
+Checked [Diskovarr 3.4.12 at 5d0429c](https://github.com/Lebbitheplow/diskovarr/tree/5d0429c2d1325716e91c8daac3f0b175f949b645) in `server/server.js`, `server/routes/{auth,api}.js`, `server/db/database.js` and `server/services/{discoverRecommender,tmdb}.js`.
+
+| Method and path | Contract used |
+| --- | --- |
+| GET `/auth/providers` | Jellyfin enabled flag |
+| POST `/auth/jellyfin/login` | JSON username and password, authorized status and HttpOnly `diskovarr.react.sid` |
+| GET `/auth/check-auth` | authenticated flag and Jellyfin user identity. Linked Plex identities also use GET `/api/user/link` to check the Jellyfin name |
+| GET `/api/user/taste/suggest?type=genre` | results with genre names |
+| GET and PUT `/api/user/taste` | entries with kind, entity_name and sentiment love or avoid. Full replacement returns ok |
+| GET `/api/explore/recommendations` | topPicks, movies, tvShows, anime and optional item reasons, or status building. Trending and upcoming lists are discarded |
+| GET `/api/search/similar?tmdbId=…&type=movie&hideLibrary=true` | type movie or tv, similar array and optional sourceTitle |
+| POST `/api/explore/dismiss` | tmdbId and mediaType, success flag |
+| GET `/api/blacklist` | items with explore dismissals. No native hard genre blacklist in this revision |
+
+## Verification limits
+
+The official website returned HTTP 403 from the Cloud network. Contract checks used the official repository and mocked HTTP responses. On a real installation verify cookie capture and restore on both platforms, server sync, unavailable and expired sessions, request and playback permissions, and the switch and poster rows in portrait and landscape. No native build was run.
