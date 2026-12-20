@@ -136,6 +136,7 @@ export const HomePosters = memo(function HomePosters({
       ) : (
         <HomeCards
           grid={grid}
+          largePosters={!grid}
           title={title}
           items={items}
           loading={query.isLoading || waiting || (!items.length && skipHidden)}

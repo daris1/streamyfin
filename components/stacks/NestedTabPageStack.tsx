@@ -1,8 +1,9 @@
 import { Stack } from "expo-router";
 import type { TFunction } from "i18next";
 import type { ComponentProps } from "react";
-import { Platform } from "react-native";
+import { Platform, StyleSheet, View } from "react-native";
 import { HeaderGradient } from "@/components/common/HeaderGradient";
+import { Colors } from "@/constants/Colors";
 
 type ICommonScreenOptions = ComponentProps<typeof Stack.Screen>["options"];
 
@@ -34,6 +35,25 @@ export const stackScreenOptions: ICommonScreenOptions = {
       ? () => <HeaderGradient />
       : undefined,
 };
+
+const tabHeaderStyle = { backgroundColor: Colors.navigation };
+
+// Library scrolls under the native header on iOS. Keep its surface opaque
+// there too, while Home lets the stack position content below the header.
+export const mobileTabHeaderOptions = {
+  headerBlurEffect: "none",
+  headerShadowVisible: false,
+  headerStyle: tabHeaderStyle,
+  headerBackground:
+    Platform.OS === "ios"
+      ? () => (
+          <View
+            pointerEvents='none'
+            style={[StyleSheet.absoluteFill, tabHeaderStyle]}
+          />
+        )
+      : undefined,
+} satisfies ICommonScreenOptions;
 
 /** Index screens of the TV tab stacks — same reason as `stackScreenOptions`. */
 export const tvTabIndexScreenOptions: ICommonScreenOptions = {

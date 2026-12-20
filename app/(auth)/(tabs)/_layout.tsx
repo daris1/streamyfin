@@ -150,8 +150,8 @@ function MobileTabsLayout() {
           tabBarActiveTintColor: Colors.primary,
           tabBarInactiveTintColor: "#999",
           tabBarStyle: {
-            height: (Platform.OS === "android" ? 56 : 52) + insets.bottom,
-            backgroundColor: "#000",
+            height: (Platform.OS === "android" ? 64 : 60) + insets.bottom,
+            backgroundColor: Colors.navigation,
             borderTopColor: "#252525",
             borderTopWidth: StyleSheet.hairlineWidth,
             elevation: 0,
@@ -160,7 +160,7 @@ function MobileTabsLayout() {
             focused ? (
               <Text
                 numberOfLines={1}
-                style={{ color, fontSize: 11, paddingBottom: 3 }}
+                style={{ color, fontSize: 12, paddingBottom: 5 }}
               >
                 {children}
               </Text>
@@ -177,7 +177,7 @@ function MobileTabsLayout() {
               tabBarButtonTestID:
                 label === "settings" ? "settings-tab" : undefined,
               tabBarIcon: ({ color }) => (
-                <Ionicons name={icon} size={22} color={color} />
+                <Ionicons name={icon} size={26} color={color} />
               ),
             }}
             listeners={{

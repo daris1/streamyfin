@@ -14,11 +14,14 @@ import { GAP, INSET, usePosterLayout } from "@/hooks/usePosterLayout";
 import { useSettings } from "@/utils/atoms/settings";
 import { formatTimeLeft } from "@/utils/audiobooks/format";
 
+const RESUME_FOOTER_HEIGHT = 56;
+
 interface Props {
   title: string;
   items: BaseItemDto[];
   onResume?: (item: BaseItemDto) => void;
   grid?: boolean;
+  largePosters?: boolean;
   loading: boolean;
   loadingMore?: boolean;
   onEndReached?: () => void;
@@ -50,6 +53,7 @@ export function HomeCards({
   items,
   onResume,
   grid,
+  largePosters,
   loading,
   loadingMore,
   onEndReached,
@@ -58,11 +62,12 @@ export function HomeCards({
   const { t } = useTranslation();
   const { settings } = useSettings();
   const resume = !!onResume;
-  const { insets, available, columns, posterWidth } = usePosterLayout();
+  const { insets, available, columns, posterWidth } =
+    usePosterLayout(largePosters);
   const width = resume
     ? Math.min(
-        settings.showHeroCarousel === false ? 176 : 420,
-        Math.round(available * 0.84),
+        settings.showHeroCarousel === false ? 124 : 294,
+        Math.round(available * 0.59),
       )
     : posterWidth;
   const height = width * (resume ? 9 / 16 : 3 / 2);
@@ -132,18 +137,22 @@ export function HomeCards({
         />
         {resume && (
           <View
-            style={{ height: 76, padding: 10, justifyContent: "space-between" }}
+            className='px-2 py-1.5 justify-between'
+            style={{ height: RESUME_FOOTER_HEIGHT }}
           >
-            <Text numberOfLines={1} className='text-base font-medium'>
+            <Text numberOfLines={1} className='text-sm font-medium'>
               {item.title}
             </Text>
-            <Text numberOfLines={1} className='text-xs text-neutral-400'>
+            <Text
+              numberOfLines={1}
+              className='text-[11px] leading-4 text-neutral-400'
+            >
               {item.subtitle}
             </Text>
-            <View className='mt-1 h-[3px] rounded-full bg-neutral-700'>
+            <View className='mt-1 h-[2px] rounded-full bg-neutral-700'>
               <View
                 style={{
-                  height: 3,
+                  height: "100%",
                   borderRadius: 2,
                   backgroundColor: Colors.primary,
                   width: `${(item.progress ?? 0) * 100}%`,
@@ -160,7 +169,7 @@ export function HomeCards({
   if (!loading && !cards.length && !grid) return null;
   const placeholder = {
     width,
-    height: height + (resume ? 76 : 0),
+    height: height + (resume ? RESUME_FOOTER_HEIGHT : 0),
     borderRadius: 8,
     backgroundColor: "#191919",
   };
@@ -174,7 +183,7 @@ export function HomeCards({
               paddingLeft: insets.left,
               paddingRight: insets.right,
             }
-          : { marginBottom: 12 }
+          : { marginBottom: resume || largePosters ? GAP : 12 }
       }
     >
       {!grid && (
@@ -185,7 +194,8 @@ export function HomeCards({
             onPressSeeAll ? `${title}, ${t("common.seeAll")}` : title
           }
           onPress={onPressSeeAll}
-          className='px-4 min-h-12 flex-row items-center justify-between'
+          className='px-4 flex-row items-center justify-between'
+          style={{ minHeight: resume || largePosters ? 44 : 48 }}
         >
           <Text className='text-xl font-medium'>{title}</Text>
           {onPressSeeAll && (

@@ -6,6 +6,7 @@ export const Colors = {
   primaryLightRGB: "rgb(192 132 252)",
   text: "#ECEDEE",
   background: "#151718",
+  navigation: "#121212",
   tint: "#fff",
   icon: "#9BA1A6",
   tabIconDefault: "#9BA1A6",

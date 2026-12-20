@@ -3,14 +3,13 @@ import { useTranslation } from "react-i18next";
 import { Platform, TouchableOpacity, View } from "react-native";
 import { OutputButton } from "@/components/cast/OutputButton";
 import { HeaderIcon } from "@/components/common/HeaderIcon";
-import { Text } from "@/components/common/Text";
 import {
+  mobileTabHeaderOptions,
   nestedTabPageScreenOptions,
   stackScreenOptions,
   watchlistSheetScreenOptions,
 } from "@/components/stacks/NestedTabPageStack";
 import useRouter from "@/hooks/useAppRouter";
-import { useSafeAreaInsets } from "@/hooks/useSafeAreaInsets";
 
 // Keeps cold boot on the Home tab.
 //
@@ -34,27 +33,11 @@ import { useSafeAreaInsets } from "@/hooks/useSafeAreaInsets";
 // the `(libraries)` and `(more)` layouts.
 export const unstable_settings = { anchor: "index" };
 
-function HomeHeader() {
+function HomeHeaderActions() {
   const { t } = useTranslation();
   const router = useRouter();
-  const insets = useSafeAreaInsets();
   return (
-    <View
-      style={{
-        paddingTop: insets.top,
-        paddingLeft: insets.left + 16,
-        paddingRight: insets.right + 6,
-        backgroundColor: "#000",
-        flexDirection: "row",
-        alignItems: "center",
-      }}
-    >
-      <Text
-        accessibilityRole='header'
-        className='flex-1 text-2xl font-medium py-3'
-      >
-        {t("tabs.home")}
-      </Text>
+    <View className='flex-row items-center'>
       <OutputButton
         variant='inline'
         style={{
@@ -86,7 +69,9 @@ export default function IndexLayout() {
         options={{
           headerShown: !Platform.isTV,
           headerTransparent: false,
-          header: () => <HomeHeader />,
+          ...mobileTabHeaderOptions,
+          headerTitle: t("tabs.home"),
+          headerRight: () => <HomeHeaderActions />,
         }}
       />
       <Stack.Screen

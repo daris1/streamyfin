@@ -2,6 +2,7 @@ import { Stack } from "expo-router";
 import { useTranslation } from "react-i18next";
 import { Platform } from "react-native";
 import {
+  mobileTabHeaderOptions,
   nestedTabPageScreenOptions,
   stackScreenOptions,
   watchlistSheetScreenOptions,
@@ -28,9 +29,8 @@ export default function IndexLayout() {
         options={{
           headerShown: !Platform.isTV,
           headerTitle: t("tabs.library"),
-          headerBlurEffect: "none",
+          ...mobileTabHeaderOptions,
           headerTransparent: Platform.OS === "ios",
-          headerShadowVisible: false,
         }}
       />
       <Stack.Screen
