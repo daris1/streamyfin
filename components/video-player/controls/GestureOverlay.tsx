@@ -369,6 +369,7 @@ export const GestureOverlay = ({
       {/* Feedback overlay */}
       {feedback.visible && (
         <Animated.View
+          pointerEvents='none'
           style={{
             position: "absolute",
             top: isTopFeedback ? videoTopOffset + 6 : "50%",

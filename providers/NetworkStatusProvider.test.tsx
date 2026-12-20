@@ -1,6 +1,9 @@
 import NetInfo from "@react-native-community/netinfo";
-import { act, render, screen } from "@testing-library/react-native";
+import { act, fireEvent, render, screen } from "@testing-library/react-native";
 import { Text } from "react-native";
+import { clearMmkv } from "@/test-utils/mmkv";
+import { storage } from "@/utils/mmkv";
+import { addServerToList } from "@/utils/secureCredentials";
 import { jellyfinProbe } from "@/utils/serverUrl/probes/jellyfin";
 import {
   NetworkStatusProvider,
@@ -15,7 +18,7 @@ let mockNetState = { isConnected: true };
 const mockAddEventListener = NetInfo.addEventListener as jest.Mock;
 
 jest.mock("@/providers/JellyfinProvider", () => ({
-  userAtom: jest.requireActual("jotai").atom(null),
+  userAtom: jest.requireActual("jotai").atom({ Id: "user" }),
   useJellyfin: () => ({ switchServerUrl: mockSwitch }),
   apiAtom: jest
     .requireActual("jotai")
@@ -24,9 +27,17 @@ jest.mock("@/providers/JellyfinProvider", () => ({
 
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 
-const ServerState = () => (
-  <Text>{String(useNetworkStatus().serverConnected)}</Text>
-);
+const ServerState = () => {
+  const { serverConnected, selected, retryCheck, switchAddress } =
+    useNetworkStatus();
+  return (
+    <>
+      <Text>{String(serverConnected)}</Text>
+      <Text onPress={retryCheck}>Retry</Text>
+      <Text onPress={switchAddress}>{selected}</Text>
+    </>
+  );
+};
 
 const mount = async () => {
   await render(
@@ -41,6 +52,8 @@ const mount = async () => {
 
 describe("NetworkStatusProvider", () => {
   beforeEach(() => {
+    clearMmkv();
+    mockSwitch.mockReset();
     mockProbe.mockReset();
     mockProbe.mockResolvedValue({ status: "ok" });
     mockNetState = { isConnected: true };
@@ -69,5 +82,34 @@ describe("NetworkStatusProvider", () => {
 
     expect(mockProbe).not.toHaveBeenCalled();
     expect(screen.getByText("false")).toBeTruthy();
+  });
+
+  it("keeps Retry on the chosen route and attaches the session only after ID verification", async () => {
+    const local = "https://jellyfin.example.com",
+      tailscale = "https://media.ts.net";
+    storage.set("serverUrl", local);
+    addServerToList(local, "Media", { local, tailscale, id: "media" });
+    const fetch = jest
+      .spyOn(globalThis, "fetch")
+      .mockRejectedValue(new TypeError("offline"));
+    try {
+      await mount();
+      await fireEvent.press(screen.getByText("Retry"));
+      expect(fetch.mock.calls.map((call) => call[0])).toEqual(
+        Array(2).fill(`${local}/System/Info/Public`),
+      );
+      await fireEvent.press(screen.getByText("local"));
+      expect(screen.getByText("tailscale")).toBeTruthy();
+      expect(mockSwitch).not.toHaveBeenCalled();
+      fetch.mockResolvedValueOnce({
+        ok: true,
+        json: async () => ({ Id: "media", Version: "10.11.0" }),
+      } as Response);
+      await fireEvent.press(screen.getByText("Retry"));
+      expect(mockSwitch).toHaveBeenCalledWith(tailscale);
+      expect(storage.getString("serverUrl")).toBe(local);
+    } finally {
+      fetch.mockRestore();
+    }
   });
 });

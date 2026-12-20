@@ -679,11 +679,15 @@ export const LibraryPage = ({ combined = false }: { combined?: boolean }) => {
     onPressItem: activeTab === "playlists" ? openPlaylistAsGrid : undefined,
   });
 
-  const generalFilters = useFilterOptions().filter(
-    (option) => Platform.isTV || option.key !== FilterByOption.IsFavorite,
+  const options = useFilterOptions();
+  const generalFilters = useMemo(
+    () =>
+      Platform.isTV
+        ? options
+        : options.filter((option) => option.key !== FilterByOption.IsFavorite),
+    [options],
   );
-  // The two language filters, described once for the mobile chips and the TV
-  // buttons. Empty when the filters are not offered.
+  // TV keeps the language filters in its toolbar.
   const languageFilterEntries = useMemo(
     () =>
       languageFilters.enabled

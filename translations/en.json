@@ -196,37 +196,11 @@
       },
       "network": {
         "title": "Network",
-        "local_network": "Local network",
-        "auto_switch_enabled": "Auto-switch when at home",
-        "auto_switch_description": "Automatically switch to local URL when connected to home Wi-Fi",
-        "local_url": "Local URL",
-        "local_url_hint": "Enter your local server address (e.g. http://192.168.1.100:8096)",
-        "local_url_placeholder": "http://192.168.1.100:8096",
-        "local_url_not_saved": "Not saved: no Jellyfin server answered. Start the address with http:// or https:// to save it anyway.",
-        "local_url_unusable": "This address is not in use. Enter it again, starting with http:// or https://.",
-        "local_url_saved_unanswered": "Saved, but no Jellyfin server answered at this address.",
-        "home_wifi_networks": "Home Wi-Fi networks",
-        "add_current_network": "Add \"{{ssid}}\"",
-        "not_connected_to_wifi": "Not connected to Wi-Fi",
-        "no_networks_configured": "No networks configured",
-        "add_network_hint": "Add your home Wi-Fi network to enable auto-switching",
-        "current_wifi": "Current Wi-Fi",
-        "using_url": "Using",
-        "local": "Local URL",
-        "remote": "Remote URL",
         "not_connected": "Not connected",
         "current_server": "Current server",
         "remote_url": "Remote URL",
         "active_url": "Active URL",
-        "not_configured": "Not configured",
-        "network_added": "Network added",
-        "network_already_added": "Network already added",
-        "no_wifi_connected": "Not connected to Wi-Fi",
-        "permission_denied": "Location permission denied",
-        "permission_denied_explanation": "Location permission is required to detect the Wi-Fi network for auto-switching. Please enable it in Settings.",
-        "ssid_hidden": "SSID hidden",
-        "location_off_description": "Connected to Wi-Fi, but the network name is hidden. Enable device Location services and grant the app location permission to detect it.",
-        "open_location_settings": "Open Location settings"
+        "not_configured": "Not configured"
       },
       "user_info": {
         "user_info_title": "User info",
@@ -917,7 +891,6 @@
       "subtitle_scale": "Subtitle scale",
       "audio": "Audio",
       "speed": "Speed",
-      "playback_options": "Playback options",
       "show_technical_info": "Show technical info",
       "hide_technical_info": "Hide technical info"
     },
@@ -1280,9 +1253,7 @@
     "cast_button": "Cast button",
     "cast_connected": "Connected",
     "cast_not_connected": "Not connected",
-    "playback_position": "Playback position",
-    "toggle_orientation": "Toggle screen orientation",
-    "toggle_orientation_hint": "Toggles the screen orientation between portrait and landscape"
+    "playback_position": "Playback position"
   },
   "cast": {
     "output": {
@@ -1332,11 +1303,7 @@
     "library": "Library",
     "custom_links": "Custom links",
     "favorites": "Favorites",
-    "settings": "Settings",
-    "more": "More"
-  },
-  "more": {
-    "your_media": "Your media"
+    "settings": "Settings"
   },
   "music": {
     "title": "Music",
