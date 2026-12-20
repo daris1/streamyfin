@@ -27,7 +27,6 @@ import {
 import { SeriesHeader } from "@/components/series/SeriesHeader";
 import { TVSeriesPage } from "@/components/series/TVSeriesPage";
 import { useSeriesQueries } from "@/components/series/useSeriesQueries";
-import { SyncPlayButton } from "@/components/syncplay/SyncPlayButton";
 import { LOGO_HEIGHT } from "@/constants/Images";
 import { useLeaveWhenGone } from "@/hooks/useLeaveWhenGone";
 import { playableQueueItems, useShuffleQueue } from "@/hooks/useShuffleQueue";
@@ -165,12 +164,6 @@ const page: React.FC = () => {
       headerRight: () =>
         !isLoading && item && allEpisodes && allEpisodes.length > 0 ? (
           <HeaderButtonGroup>
-            {!Platform.isTV && <OutputButton offline={isOffline} />}
-            {shuffleButton}
-            {!Platform.isTV && !isOffline && (
-              <SyncPlayButton items={allEpisodes} title={item.Name} />
-            )}
-            <AddToFavorites item={item} />
             {!Platform.isTV && (
               <DownloadItems
                 size='large'
@@ -180,6 +173,9 @@ const page: React.FC = () => {
                 DownloadedIconComponent={SingleItemDownloadedIcon}
               />
             )}
+            {shuffleButton}
+            <AddToFavorites item={item} />
+            {!Platform.isTV && <OutputButton offline={isOffline} />}
           </HeaderButtonGroup>
         ) : null,
     });

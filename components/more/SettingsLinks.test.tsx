@@ -1,6 +1,6 @@
 import { fireEvent, render, screen } from "@testing-library/react-native";
 import { getDefaultStore } from "jotai";
-import { MoreMenu } from "@/components/more/MoreMenu";
+import { SettingsLinks } from "@/components/more/SettingsLinks";
 import { userAtom } from "@/providers/JellyfinProvider";
 
 const mockPush = jest.fn();
@@ -53,20 +53,18 @@ beforeEach(() => {
   getDefaultStore().set(userAtom, { Id: "user-1" } as never);
 });
 
-describe("More menu, phone", () => {
-  test("opens each row in the More tab", async () => {
+describe("Settings links, phone", () => {
+  test("opens each row in Settings", async () => {
     getDefaultStore().set(userAtom, {
       Id: "admin",
       Policy: { IsAdministrator: true },
     } as never);
     mockSettings = STREAMYSTATS;
-    await render(<MoreMenu />);
+    await render(<SettingsLinks />);
 
     for (const [label, href] of [
-      ["tabs.favorites", "/(auth)/(tabs)/(more)/favorites"],
       ["watchlists.title", "/(auth)/(tabs)/(more)/watchlists"],
       ["home.sessions.title", "/(auth)/(tabs)/(more)/sessions"],
-      ["tabs.settings", "/(auth)/(tabs)/(more)/settings"],
     ]) {
       await fireEvent.press(screen.getByText(label));
       expect(mockPush).toHaveBeenLastCalledWith(href);
@@ -75,33 +73,33 @@ describe("More menu, phone", () => {
 
   // The rows that used to be tabs keep the settings that hid those tabs.
   test("shows watchlists with a Streamystats server, unless they are hidden", async () => {
-    const view = await render(<MoreMenu />);
+    const view = await render(<SettingsLinks />);
     expect(screen.queryByText("watchlists.title")).toBeNull();
     await view.unmount();
 
     mockSettings = STREAMYSTATS;
-    const shown = await render(<MoreMenu />);
+    const shown = await render(<SettingsLinks />);
     expect(screen.getByText("watchlists.title")).toBeTruthy();
     await shown.unmount();
 
     mockSettings = { ...STREAMYSTATS, hideWatchlistsTab: true };
-    await render(<MoreMenu />);
+    await render(<SettingsLinks />);
     expect(screen.queryByText("watchlists.title")).toBeNull();
   });
 
   test("shows the server's links only when they are turned on", async () => {
-    const view = await render(<MoreMenu />);
+    const view = await render(<SettingsLinks />);
     expect(screen.queryByText("custom links")).toBeNull();
     await view.unmount();
 
     mockSettings = { showCustomMenuLinks: true };
-    await render(<MoreMenu />);
+    await render(<SettingsLinks />);
     expect(screen.getByText("custom links")).toBeTruthy();
   });
 
   // Sessions was a header button on Home that only administrators had.
   test("shows sessions to an administrator only", async () => {
-    const view = await render(<MoreMenu />);
+    const view = await render(<SettingsLinks />);
     expect(screen.queryByText("home.sessions.title")).toBeNull();
     await view.unmount();
 
@@ -109,14 +107,14 @@ describe("More menu, phone", () => {
       Id: "admin",
       Policy: { IsAdministrator: true },
     } as never);
-    await render(<MoreMenu />);
+    await render(<SettingsLinks />);
     expect(screen.getByText("home.sessions.title")).toBeTruthy();
   });
 
   // Home's header already has a downloads button; a row here showed the same
   // page twice.
   test("has no downloads row", async () => {
-    await render(<MoreMenu />);
+    await render(<SettingsLinks />);
     expect(screen.queryByText("home.downloads.downloads_title")).toBeNull();
   });
 });

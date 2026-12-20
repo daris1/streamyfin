@@ -24,7 +24,6 @@ import { PlayedStatus } from "@/components/PlayedStatus";
 import { SimilarItems } from "@/components/SimilarItems";
 import { CurrentSeries } from "@/components/series/CurrentSeries";
 import { SeasonEpisodesCarousel } from "@/components/series/SeasonEpisodesCarousel";
-import { SyncPlayButton } from "@/components/syncplay/SyncPlayButton";
 import { SyncPlayQueueButton } from "@/components/syncplay/SyncPlayQueueButton";
 import { LOGO_HEIGHT } from "@/constants/Images";
 import useDefaultPlaySettings from "@/hooks/useDefaultPlaySettings";
@@ -179,18 +178,12 @@ const ItemContentMobile: React.FC<ItemContentProps> = ({
         headerRight: () =>
           item && (
             <HeaderButtonGroup>
-              <OutputButton offline={isOffline} />
-              {/* A group plays from the server: a downloaded copy has
-                  nothing to start one with. */}
-              {item.Type !== "Program" && !isOffline && (
-                <SyncPlayButton items={[item]} title={item.Name} />
+              {item.Type !== "Program" && !hasNoSource(item) && (
+                <DownloadSingleItem item={itemWithSources} size='large' />
               )}
+              <OutputButton offline={isOffline} />
               {item.Type !== "Program" && (
                 <>
-                  {/* Nothing to fetch for an item with no file. */}
-                  {!Platform.isTV && !hasNoSource(item) && (
-                    <DownloadSingleItem item={itemWithSources} size='large' />
-                  )}
                   {/* Sends the item's id to another session as a Play
                       command. The server expands a container into its
                       items on the way, so only an unplayable leaf (a Book,

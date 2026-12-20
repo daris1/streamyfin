@@ -205,18 +205,15 @@ function NativeTabsLayout() {
             src={require("@/assets/icons/rectangle.stack.fill.png")}
           />
         </NativeTabs.Trigger>
-        {/* Favorites, watchlists, downloads, custom links, sessions and
-            settings: the phone bar keeps four tabs, the rest is in this menu. */}
         <NativeTabs.Trigger
           name='(more)'
           hidden={Platform.isTV}
-          testID='more-tab'
+          testID='settings-tab'
         >
-          <NativeTabs.Trigger.Label>{t("tabs.more")}</NativeTabs.Trigger.Label>
-          <NativeTabs.Trigger.Icon
-            sf='ellipsis'
-            src={require("@/assets/icons/ellipsis.png")}
-          />
+          <NativeTabs.Trigger.Label>
+            {t("tabs.settings")}
+          </NativeTabs.Trigger.Label>
+          <NativeTabs.Trigger.Icon sf='gearshape.fill' md='settings' />
         </NativeTabs.Trigger>
         <NativeTabs.Trigger
           name='(tv-settings)'

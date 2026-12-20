@@ -45,11 +45,10 @@ appId: com.fredrikburmester.streamyfin
     optional: true
 - extendedWaitUntil:
     visible:
-      id: more-tab
+      id: settings-tab
     timeout: 60000
 - tapOn:
-    id: more-tab
-- tapOn: ".*Settings.*"
+    id: settings-tab
 - scrollUntilVisible:
     element:
       text: ".*Plugins.*"

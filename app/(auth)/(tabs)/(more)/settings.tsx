@@ -8,6 +8,7 @@ import { SettingSwitch } from "@/components/common/SettingSwitch";
 import { Text } from "@/components/common/Text";
 import { ListGroup } from "@/components/list/ListGroup";
 import { ListItem } from "@/components/list/ListItem";
+import { SettingsLinks } from "@/components/more/SettingsLinks";
 import { AppLanguageSelector } from "@/components/settings/AppLanguageSelector";
 import { QuickConnect } from "@/components/settings/QuickConnect";
 import { StorageSettings } from "@/components/settings/StorageSettings";
@@ -168,6 +169,7 @@ function SettingsMobile() {
           </ListGroup>
         </View>
 
+        <SettingsLinks />
         <StorageSettings />
       </View>
     </ScrollView>

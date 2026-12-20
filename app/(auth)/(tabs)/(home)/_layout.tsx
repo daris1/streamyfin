@@ -8,7 +8,6 @@ import {
   stackScreenOptions,
   watchlistSheetScreenOptions,
 } from "@/components/stacks/NestedTabPageStack";
-import { SyncPlayButton } from "@/components/syncplay/SyncPlayButton";
 
 // Keeps cold boot on the Home tab.
 //
@@ -45,13 +44,10 @@ export default function IndexLayout() {
           headerBlurEffect: "none",
           headerTransparent: Platform.OS === "ios",
           headerShadowVisible: false,
-          // Sessions and Settings are in the More tab; the header keeps what
-          // is used while watching.
           headerRight: () =>
             Platform.isTV ? null : (
               <HeaderButtonGroup>
                 <OutputButton />
-                <SyncPlayButton />
               </HeaderButtonGroup>
             ),
         }}

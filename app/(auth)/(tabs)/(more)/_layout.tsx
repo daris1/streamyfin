@@ -11,11 +11,6 @@ import {
 import useRouter from "@/hooks/useAppRouter";
 import { useStreamystatsEnabled } from "@/hooks/useWatchlists";
 
-// The menu sits under every page of this tab, whichever way it was reached: a
-// page pushed from another tab (the intro sheet's Settings button, the link to
-// the notification settings) still gets a back button to the menu. `(more)`
-// sorts after `(home)`, so the anchor does not take cold boot away from Home;
-// see the `(home)` layout.
 export const unstable_settings = { anchor: "index" };
 
 export default function MoreLayout() {
@@ -29,7 +24,7 @@ export default function MoreLayout() {
         name='index'
         options={{
           headerShown: !Platform.isTV,
-          headerTitle: t("tabs.more"),
+          headerTitle: t("tabs.settings"),
           headerBlurEffect: "none",
           headerTransparent: Platform.OS === "ios",
           headerShadowVisible: false,
