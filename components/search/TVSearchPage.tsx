@@ -16,7 +16,6 @@ import { scaleSize } from "@/utils/scaleSize";
 import type {
   DiscoverSlider,
   MovieResult,
-  PersonResult,
   TvResult,
 } from "@/utils/seerr/types";
 import { TVSearchSection } from "./TVSearchSection";
@@ -110,8 +109,6 @@ interface TVSearchPageProps {
   series?: BaseItemDto[];
   episodes?: BaseItemDto[];
   collections?: BaseItemDto[];
-  actors?: BaseItemDto[];
-  studios?: BaseItemDto[];
   artists?: BaseItemDto[];
   albums?: BaseItemDto[];
   songs?: BaseItemDto[];
@@ -128,12 +125,10 @@ interface TVSearchPageProps {
   sortButtons?: TVSearchSortButtons;
   seerrMovies?: MovieResult[];
   seerrTv?: TvResult[];
-  seerrPersons?: PersonResult[];
   seerrLoading?: boolean;
   seerrNoResults?: boolean;
   onSeerrMoviePress?: (item: MovieResult) => void;
   onSeerrTvPress?: (item: TvResult) => void;
-  onSeerrPersonPress?: (item: PersonResult) => void;
   // Discover sliders for empty state
   discoverSliders?: DiscoverSlider[];
 }
@@ -145,8 +140,6 @@ export const TVSearchPage: React.FC<TVSearchPageProps> = ({
   series,
   episodes,
   collections,
-  actors,
-  studios,
   artists,
   albums,
   songs,
@@ -161,12 +154,10 @@ export const TVSearchPage: React.FC<TVSearchPageProps> = ({
   sortButtons,
   seerrMovies = [],
   seerrTv = [],
-  seerrPersons = [],
   seerrLoading = false,
   seerrNoResults = false,
   onSeerrMoviePress,
   onSeerrTvPress,
-  onSeerrPersonPress,
   discoverSliders,
 }) => {
   const typography = useScaledTVTypography();
@@ -207,13 +198,6 @@ export const TVSearchPage: React.FC<TVSearchPageProps> = ({
         title: t("search.collections"),
         items: collections,
       },
-      { key: "actors", title: t("search.actors"), items: actors },
-      {
-        key: "studios",
-        title: t("search.studios"),
-        items: studios,
-        orientation: "horizontal" as const,
-      },
       { key: "artists", title: t("search.artists"), items: artists },
       { key: "albums", title: t("search.albums"), items: albums },
       { key: "songs", title: t("search.songs"), items: songs },
@@ -226,8 +210,6 @@ export const TVSearchPage: React.FC<TVSearchPageProps> = ({
     series,
     episodes,
     collections,
-    actors,
-    studios,
     artists,
     albums,
     songs,
@@ -238,7 +220,6 @@ export const TVSearchPage: React.FC<TVSearchPageProps> = ({
   const isLibraryMode = searchType === "Library";
   const isDiscoverMode = searchType === "Discover";
   const currentLoading = isLibraryMode ? loading : seerrLoading;
-  const currentNoResults = isLibraryMode ? noResults : seerrNoResults;
 
   return (
     <View style={{ flex: 1 }}>
@@ -335,10 +316,7 @@ export const TVSearchPage: React.FC<TVSearchPageProps> = ({
                 // grid manually.
                 isFirstSection={false}
                 onItemPress={onItemPress}
-                // The long press marks an item played, which a studio is not.
-                onItemLongPress={
-                  section.key === "studios" ? undefined : onItemLongPress
-                }
+                onItemLongPress={onItemLongPress}
                 imageUrlGetter={
                   ["artists", "albums", "songs", "playlists"].includes(
                     section.key,
@@ -356,13 +334,11 @@ export const TVSearchPage: React.FC<TVSearchPageProps> = ({
           <TVSeerrSearchResults
             movieResults={seerrMovies}
             tvResults={seerrTv}
-            personResults={seerrPersons}
             loading={seerrLoading}
             noResults={seerrNoResults}
             searchQuery={debouncedSearch}
             onMoviePress={onSeerrMoviePress || (() => {})}
             onTvPress={onSeerrTvPress || (() => {})}
-            onPersonPress={onSeerrPersonPress || (() => {})}
           />
         )}
 
@@ -372,28 +348,31 @@ export const TVSearchPage: React.FC<TVSearchPageProps> = ({
         )}
 
         {/* No Results State */}
-        {!currentLoading && currentNoResults && debouncedSearch.length > 0 && (
-          <View style={{ alignItems: "center", paddingTop: 40 }}>
-            <Text
-              style={{
-                fontSize: typography.heading,
-                fontWeight: "bold",
-                color: "#FFFFFF",
-                marginBottom: 8,
-              }}
-            >
-              {t("search.no_results_found_for")}
-            </Text>
-            <Text
-              style={{
-                fontSize: typography.body,
-                color: "rgba(255,255,255,0.6)",
-              }}
-            >
-              "{debouncedSearch}"
-            </Text>
-          </View>
-        )}
+        {isLibraryMode &&
+          !loading &&
+          noResults &&
+          debouncedSearch.length > 0 && (
+            <View style={{ alignItems: "center", paddingTop: 40 }}>
+              <Text
+                style={{
+                  fontSize: typography.heading,
+                  fontWeight: "bold",
+                  color: "#FFFFFF",
+                  marginBottom: 8,
+                }}
+              >
+                {t("search.no_results_found_for")}
+              </Text>
+              <Text
+                style={{
+                  fontSize: typography.body,
+                  color: "rgba(255,255,255,0.6)",
+                }}
+              >
+                "{debouncedSearch}"
+              </Text>
+            </View>
+          )}
       </ScrollView>
     </View>
   );

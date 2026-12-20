@@ -4,10 +4,8 @@ import { View } from "react-native";
 import CompanySlide from "@/components/seerr/discover/CompanySlide";
 import GenreSlide from "@/components/seerr/discover/GenreSlide";
 import MovieTvSlide from "@/components/seerr/discover/MovieTvSlide";
-import RecentlyAddedSlide from "@/components/seerr/discover/RecentlyAddedSlide";
 import RecentRequestsSlide from "@/components/seerr/discover/RecentRequestsSlide";
 import { SEERR_DISCOVER_ROW_GAP } from "@/constants/Seerr";
-import { useSeerr } from "@/hooks/useSeerr";
 import { networks, studios } from "@/utils/seerr/data";
 import { discoverRows } from "@/utils/seerr/sliders";
 import type { DiscoverSlider } from "@/utils/seerr/types";
@@ -18,14 +16,9 @@ interface Props {
 }
 
 const Discover: React.FC<Props> = ({ sliders }) => {
-  const { seerrUser } = useSeerr();
-  // The rows the TV shows too (discoverRows).
-  const sortedSliders = useMemo(
-    () => discoverRows(sliders, seerrUser?.permissions ?? 0),
-    [sliders, seerrUser],
-  );
+  const sortedSliders = useMemo(() => discoverRows(sliders), [sliders]);
 
-  if (!sliders) return null;
+  if (sortedSliders.length === 0) return null;
 
   return (
     // One gap between rows, as the home screen spaces its own, set as a style:
@@ -33,8 +26,6 @@ const Discover: React.FC<Props> = ({ sliders }) => {
     <View style={{ gap: SEERR_DISCOVER_ROW_GAP, marginBottom: 32 }}>
       {sortedSliders.map((slide) => {
         switch (slide.type) {
-          case DiscoverSliderType.RECENTLY_ADDED:
-            return <RecentlyAddedSlide key={slide.id} slide={slide} />;
           case DiscoverSliderType.RECENT_REQUESTS:
             return <RecentRequestsSlide key={slide.id} slide={slide} />;
           case DiscoverSliderType.NETWORKS:
@@ -48,9 +39,7 @@ const Discover: React.FC<Props> = ({ sliders }) => {
             return <GenreSlide key={slide.id} slide={slide} />;
           case DiscoverSliderType.TRENDING:
           case DiscoverSliderType.POPULAR_MOVIES:
-          case DiscoverSliderType.UPCOMING_MOVIES:
           case DiscoverSliderType.POPULAR_TV:
-          case DiscoverSliderType.UPCOMING_TV:
             return <MovieTvSlide key={slide.id} slide={slide} />;
           default:
             return null;

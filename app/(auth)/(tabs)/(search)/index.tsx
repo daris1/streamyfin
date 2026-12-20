@@ -55,7 +55,6 @@ import { SEARCH_RESULT_LIMIT } from "@/constants/Search";
 import useRouter from "@/hooks/useAppRouter";
 import { useSafeAreaInsets } from "@/hooks/useSafeAreaInsets";
 import { useSeerr } from "@/hooks/useSeerr";
-import { useServerVersion } from "@/hooks/useServerVersion";
 import { useTVItemActionModal } from "@/hooks/useTVItemActionModal";
 import { useTVOptionModal } from "@/hooks/useTVOptionModal";
 import { apiAtom, userAtom } from "@/providers/JellyfinProvider";
@@ -64,12 +63,11 @@ import { getIntegrationHeaders } from "@/utils/customHeaders";
 import { isAbortLikeError } from "@/utils/errors";
 import { eventBus } from "@/utils/eventBus";
 import { getItemImageUrl } from "@/utils/jellyfin/image/getItemImageUrl";
-import { searchPeople, searchStudios } from "@/utils/jellyfin/search";
 import { logAndCaptureError } from "@/utils/log";
 import { isSeerrQuery } from "@/utils/seerr/queries";
 import { searchSeerr } from "@/utils/seerr/search";
 import { loadDiscoverSliders } from "@/utils/seerr/sliders";
-import type { MovieResult, PersonResult, TvResult } from "@/utils/seerr/types";
+import type { MovieResult, TvResult } from "@/utils/seerr/types";
 import { MediaType } from "@/utils/seerr/types";
 import { createStreamystatsApi } from "@/utils/streamystats";
 
@@ -82,8 +80,6 @@ const exampleSearches = [
   "The Mandalorian",
 ];
 
-// The people and studio requests are covered by utils/jellyfin/search.test.ts,
-// the TV's studio section by components/search/TVSearchPage.test.tsx.
 /** Side of an artist's round photo in the search results, in points. */
 const SEARCH_ARTIST_ARTWORK_SIZE = 80;
 
@@ -132,7 +128,6 @@ export default function SearchPage() {
   }, [search]);
 
   const [api] = useAtom(apiAtom);
-  const serverVersion = useServerVersion();
 
   const { settings } = useSettings();
   const { seerrApi } = useSeerr();
@@ -201,7 +196,6 @@ export default function SearchPage() {
             Movie: "movies",
             Series: "series",
             Episode: "episodes",
-            Person: "actors",
             BoxSet: "movies",
             Audio: "audio",
           } as Record<BaseItemKind, string>;
@@ -209,7 +203,7 @@ export default function SearchPage() {
           const searchType = types.length === 1 ? typeMap[types[0]] : "media";
           const response = await streamyStatsApi.searchIds(
             query,
-            searchType as "movies" | "series" | "episodes" | "actors" | "media",
+            searchType as "movies" | "series" | "episodes" | "media",
             SEARCH_RESULT_LIMIT,
             signal,
           );
@@ -220,7 +214,6 @@ export default function SearchPage() {
             ...response.data.movies,
             ...response.data.series,
             ...response.data.episodes,
-            ...response.data.actors,
             ...response.data.audio,
           ];
 
@@ -410,49 +403,6 @@ export default function SearchPage() {
     enabled: searchType === "Library" && debouncedSearch.length > 0,
   });
 
-  // Jellyfin's own search asks the Persons API, which can leave the musicians
-  // out. Marlin and Streamystats rank people themselves, so they keep theirs.
-  const { data: actorsFound, isFetching: l8 } = useQuery({
-    // The version picks between the two ways of leaving the musicians out,
-    // which do not answer alike, so an answer is only good for the version
-    // it was asked under.
-    queryKey: [
-      "search",
-      "actors",
-      searchEngine,
-      debouncedSearch,
-      serverVersion,
-    ],
-    queryFn: ({ signal }) =>
-      searchEngine === "Jellyfin"
-        ? searchPeople({
-            api,
-            userId: user?.Id,
-            query: debouncedSearch,
-            serverVersion,
-            signal,
-          })
-        : searchFn({
-            query: debouncedSearch,
-            types: ["Person"],
-            signal,
-          }),
-    enabled: searchType === "Library" && debouncedSearch.length > 0,
-  });
-
-  // Always Jellyfin: neither Marlin nor Streamystats indexes studios.
-  const { data: studiosFound, isFetching: l13 } = useQuery({
-    queryKey: ["search", "studios", debouncedSearch],
-    queryFn: ({ signal }) =>
-      searchStudios({
-        api,
-        userId: user?.Id,
-        query: debouncedSearch,
-        signal,
-      }),
-    enabled: searchType === "Library" && debouncedSearch.length > 0,
-  });
-
   // Music search queries - always use Jellyfin since Streamystats doesn't support music
   const { data: artistsFound, isFetching: l9 } = useQuery({
     queryKey: ["search", "artists", debouncedSearch],
@@ -504,8 +454,6 @@ export default function SearchPage() {
     series,
     episodes,
     collections,
-    actors,
-    studios,
     artists,
     albums,
     songs,
@@ -518,8 +466,6 @@ export default function SearchPage() {
       series: sorted(seriesFound),
       episodes: sorted(episodesFound),
       collections: sorted(collectionsFound),
-      actors: sorted(actorsFound),
-      studios: sorted(studiosFound),
       artists: sorted(artistsFound),
       albums: sorted(albumsFound),
       songs: sorted(songsFound),
@@ -530,8 +476,6 @@ export default function SearchPage() {
     seriesFound,
     episodesFound,
     collectionsFound,
-    actorsFound,
-    studiosFound,
     artistsFound,
     albumsFound,
     songsFound,
@@ -546,8 +490,6 @@ export default function SearchPage() {
       episodes?.length ||
       series?.length ||
       collections?.length ||
-      actors?.length ||
-      studios?.length ||
       artists?.length ||
       albums?.length ||
       songs?.length ||
@@ -558,8 +500,6 @@ export default function SearchPage() {
     movies,
     series,
     collections,
-    actors,
-    studios,
     artists,
     albums,
     songs,
@@ -567,8 +507,8 @@ export default function SearchPage() {
   ]);
 
   const loading = useMemo(() => {
-    return l1 || l2 || l3 || l7 || l8 || l9 || l10 || l11 || l12 || l13;
-  }, [l1, l2, l3, l7, l8, l9, l10, l11, l12, l13]);
+    return l1 || l2 || l3 || l7 || l9 || l10 || l11 || l12;
+  }, [l1, l2, l3, l7, l9, l10, l11, l12]);
 
   // TV item press handler
   const handleItemPress = useCallback(
@@ -621,27 +561,8 @@ export default function SearchPage() {
     [seerrTVResults, seerrOrderBy, seerrSortOrder, debouncedSearch],
   );
 
-  const seerrPersonResults = useMemo(
-    () =>
-      sortSeerrResults(
-        seerrTVResults?.filter(
-          (r) => r.mediaType === "person",
-        ) as PersonResult[],
-        seerrOrderBy,
-        seerrSortOrder,
-        (p) => p?.name,
-        debouncedSearch,
-      ),
-    [seerrTVResults, seerrOrderBy, seerrSortOrder, debouncedSearch],
-  );
-
-  const seerrTVNoResults = useMemo(() => {
-    return (
-      !seerrMovieResults?.length &&
-      !seerrTvResults?.length &&
-      !seerrPersonResults?.length
-    );
-  }, [seerrMovieResults, seerrTvResults, seerrPersonResults]);
+  const seerrTVNoResults =
+    !seerrMovieResults?.length && !seerrTvResults?.length;
 
   // Fetch discover settings for TV (when no search query in Discover mode)
   const { data: discoverSliders } = useQuery({
@@ -693,13 +614,6 @@ export default function SearchPage() {
       });
     },
     [router, seerrApi],
-  );
-
-  const handleSeerrPersonPress = useCallback(
-    (item: PersonResult) => {
-      router.push(`/(auth)/seerr/person/${item.id}` as any);
-    },
-    [router],
   );
 
   // The sort of the tab on screen: Seerr's for Discover, the Library's
@@ -782,8 +696,6 @@ export default function SearchPage() {
         series={series}
         episodes={episodes}
         collections={collections}
-        actors={actors}
-        studios={studios}
         artists={artists}
         albums={albums}
         songs={songs}
@@ -798,12 +710,10 @@ export default function SearchPage() {
         sortButtons={tvSortButtons}
         seerrMovies={seerrMovieResults}
         seerrTv={seerrTvResults}
-        seerrPersons={seerrPersonResults}
         seerrLoading={seerrTVLoading}
         seerrNoResults={seerrTVNoResults}
         onSeerrMoviePress={handleSeerrMoviePress}
         onSeerrTvPress={handleSeerrTvPress}
-        onSeerrPersonPress={handleSeerrPersonPress}
         discoverSliders={discoverSliders}
       />
     );
@@ -883,19 +793,6 @@ export default function SearchPage() {
               title={t("search.collections")}
               items={collections ?? []}
               kind='portrait'
-              hideIfEmpty
-            />
-            <CardRow
-              enableActionSheet
-              title={t("search.actors")}
-              items={actors ?? []}
-              kind='portrait'
-              hideIfEmpty
-            />
-            <CardRow
-              title={t("search.studios")}
-              items={studios ?? []}
-              kind='wide'
               hideIfEmpty
             />
             {/* Music search results */}

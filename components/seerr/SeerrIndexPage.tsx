@@ -16,14 +16,13 @@ import Discover from "@/components/seerr/discover/Discover";
 import { useSeerr } from "@/hooks/useSeerr";
 import { searchSeerr } from "@/utils/seerr/search";
 import { loadDiscoverSliders } from "@/utils/seerr/sliders";
-import type { MovieResult, PersonResult, TvResult } from "@/utils/seerr/types";
+import type { MovieResult, TvResult } from "@/utils/seerr/types";
 import { MediaType } from "@/utils/seerr/types";
 import { useReactNavigationQuery } from "@/utils/useReactNavigationQuery";
 import { Text } from "../common/Text";
 import SeerrPoster from "../posters/SeerrPoster";
 import { LoadingSkeleton } from "../search/LoadingSkeleton";
 import { SearchItemWrapper } from "../search/SearchItemWrapper";
-import PersonPoster from "./PersonPoster";
 
 // The sort moved next to the search screen's other sorts; its importers keep
 // finding it here.
@@ -103,18 +102,6 @@ export const SeerrIndexPage: React.FC<Props> = ({
     [seerrResults, sortType, order, searchQuery],
   );
 
-  const seerrPersonResults = useMemo(
-    () =>
-      sortSeerrResults(
-        seerrResults?.filter((r) => r.mediaType === "person") as PersonResult[],
-        sortType,
-        order,
-        (p) => p.name,
-        searchQuery,
-      ),
-    [seerrResults, sortType, order, searchQuery],
-  );
-
   if (!searchQuery.length)
     return (
       <View className='flex flex-col'>
@@ -128,7 +115,6 @@ export const SeerrIndexPage: React.FC<Props> = ({
 
       {!seerrMovieResults?.length &&
         !seerrTvResults?.length &&
-        !seerrPersonResults?.length &&
         !f1 &&
         !f2 &&
         !l1 &&
@@ -156,19 +142,6 @@ export const SeerrIndexPage: React.FC<Props> = ({
           items={seerrTvResults}
           renderItem={(item: TvResult) => (
             <SeerrPoster item={item} key={item.id} />
-          )}
-        />
-        <SearchItemWrapper
-          header={t("search.actors")}
-          items={seerrPersonResults}
-          renderItem={(item: PersonResult) => (
-            <PersonPoster
-              className='mr-2'
-              key={item.id}
-              id={item.id.toString()}
-              name={item.name}
-              posterPath={item.profilePath}
-            />
           )}
         />
       </View>

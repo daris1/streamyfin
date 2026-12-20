@@ -39,9 +39,6 @@ jest.mock(
     jest.requireActual("@/test-utils/tvItemActionModal")
       .tvItemActionModalModule,
 );
-jest.mock("@/hooks/useServerVersion", () => ({
-  useServerVersion: () => "10.9.0",
-}));
 jest.mock("@/hooks/useSeerr", () => ({
   useSeerr: () => ({ seerrApi: undefined }),
 }));
@@ -53,8 +50,6 @@ const stubServer = () => {
   api.mock
     .onGet(/\/Items\?/)
     .reply(() => [200, { Items: makeItems(10, "Result") }]);
-  api.mock.onGet(/\/Persons/).reply(200, { Items: [] });
-  api.mock.onGet(/\/Studios/).reply(200, { Items: [] });
 };
 
 const resetRun = () => {

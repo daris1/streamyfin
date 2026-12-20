@@ -1,7 +1,6 @@
 import isPlainObject from "lodash/isPlainObject";
 import sortBy from "lodash/sortBy";
 import type { SeerrApi } from "@/hooks/useSeerr";
-import { canSeeRecentlyAdded } from "./permissions";
 import {
   type DiscoverSlider,
   DiscoverSliderType,
@@ -10,16 +9,13 @@ import {
 
 /** The rows of Seerr's Discover the app draws, the others being left out. */
 const DRAWN = new Set([
-  DiscoverSliderType.RECENTLY_ADDED,
   DiscoverSliderType.RECENT_REQUESTS,
   DiscoverSliderType.TRENDING,
   DiscoverSliderType.POPULAR_MOVIES,
   DiscoverSliderType.MOVIE_GENRES,
-  DiscoverSliderType.UPCOMING_MOVIES,
   DiscoverSliderType.STUDIOS,
   DiscoverSliderType.POPULAR_TV,
   DiscoverSliderType.TV_GENRES,
-  DiscoverSliderType.UPCOMING_TV,
   DiscoverSliderType.NETWORKS,
 ]);
 
@@ -65,23 +61,15 @@ export const loadDiscoverSliders = async (
 
 /**
  * The rows Discover shows, on the phone and the TV alike: those the server
- * enables, in its order, that the app draws, the recently added only to
- * those Seerr shows it to. The first one is where the TV puts the focus.
+ * enables, in its order, that the app draws. The first one is where the TV puts the focus.
  *
  * Read through slidersOf once more: the query's answer is kept on the device
  * for a day, so one stored before the response was checked still gets here.
  */
-export const discoverRows = (
-  sliders: unknown,
-  permissions: number,
-): DiscoverSlider[] =>
+export const discoverRows = (sliders: unknown): DiscoverSlider[] =>
   sortBy(
     slidersOf(sliders).filter(
-      (slider) =>
-        slider.enabled &&
-        DRAWN.has(slider.type) &&
-        (slider.type !== DiscoverSliderType.RECENTLY_ADDED ||
-          canSeeRecentlyAdded(permissions)),
+      (slider) => slider.enabled && DRAWN.has(slider.type),
     ),
     "order",
   );

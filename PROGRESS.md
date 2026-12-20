@@ -1,5 +1,8 @@
 # Fork status
 
+- Phone and TV omit Actors and Studios from Library and Seerr search results.
+  Discover skips Upcoming movies, Upcoming TV and Recently added. Recent requests
+  and the Studios browsing row retain their server settings and order.
 - Mobile Library opens the combined Movie and Series grid. The heart filters
   titles before shuffle. All, Movies and Series offer up to ten translated genre groups from visible libraries.
   Saved selections apply only where available. Grid and shuffle share one OR filter.

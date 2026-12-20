@@ -142,8 +142,6 @@ const SECTIONS: { key: string; type: BaseItemDto["Type"]; count: number }[] = [
   { key: "Series", type: "Series", count: 10 },
   { key: "Episode", type: "Episode", count: 8 },
   { key: "BoxSet", type: "BoxSet", count: 6 },
-  { key: "Actor", type: "Person", count: 8 },
-  { key: "Studio", type: "Studio", count: 5 },
   { key: "Artist", type: "MusicArtist", count: 6 },
   { key: "Album", type: "MusicAlbum", count: 6 },
   { key: "Song", type: "Audio", count: 10 },
@@ -187,8 +185,6 @@ const Harness = () => {
       series={section("Series")}
       episodes={section("Episode")}
       collections={section("BoxSet")}
-      actors={section("Actor")}
-      studios={section("Studio")}
       artists={section("Artist")}
       albums={section("Album")}
       songs={section("Song")}
@@ -209,7 +205,6 @@ const Harness = () => {
       }}
       seerrMovies={movieResults(6)}
       seerrTv={tvResults(6)}
-      seerrPersons={[]}
       discoverSliders={sliders}
     />
   );

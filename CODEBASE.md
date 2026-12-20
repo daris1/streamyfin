@@ -5,6 +5,7 @@ Expo 58, React Native TV 0.88, TypeScript and Bun. One app for Android, iOS and 
 | Task | Start here |
 | --- | --- |
 | Startup, routing | `index.ts` registers audio, `app/_layout.tsx` wires providers, Query cache and navigation. Routes under `app/(auth)/(tabs)`. Use `hooks/useAppRouter.ts` for offline navigation. |
+| Search and Discover | `(search)/index.tsx` runs Library and TV queries. `components/seerr/SeerrIndexPage.tsx` handles mobile Seerr results. `utils/seerr/sliders.ts` filters Discover rows before mounting and TV focus selection. |
 | Mobile Library | `(libraries)/index.tsx` uses the combined grid in `[libraryId].tsx`. Genre options, grid and queue share video types in `utils/library/libraryItemsQuery.ts`. `utils/library/videoGenres.ts` groups German and English names for the combined grid. `components/filters/ActiveLibraryFilters.tsx` renders removable mobile filter pills and the icon-only reset button. `videoSortOptions` in `utils/atoms/filters.ts` limits combined sorting. See `hooks/useLibraryPlayQueue.ts`. |
 | Mobile details | `components/ItemContent.tsx` and the series route share `components/item/DetailActions.tsx`. Labelled `RoundButton` controls keep the icon and caption in one touch target. |
 | UI | `components/`, `hooks/`, `constants/`. Check TV counterparts and explicit `Platform.isTV` branches. Server images use `components/common/ServerImage`. |
