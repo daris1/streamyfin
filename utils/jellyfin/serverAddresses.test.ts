@@ -56,3 +56,37 @@ it("persists manual choices even on failure and refuses another server", async (
   expect(await resolveServer(tailscale)).toBe(tailscale);
   expect(fetch).toHaveBeenCalledTimes(5);
 });
+
+it("bounds both unreachable routes and retries only Local after restart", async () => {
+  jest.useFakeTimers();
+  try {
+    addServerToList(tailscale, "Media", {
+      local,
+      tailscale,
+      id: "media",
+      selected: "tailscale",
+    });
+    const fetch = jest
+      .spyOn(globalThis, "fetch")
+      .mockImplementation(() => new Promise<Response>(() => {}));
+    fetch.mockResolvedValueOnce({
+      ok: true,
+      json: () => new Promise(() => {}),
+    } as Response);
+    for (const target of [tailscale, local, local]) {
+      const result = resolveServer(tailscale);
+      await jest.advanceTimersByTimeAsync(3000);
+      expect(await result).toBeUndefined();
+      expect(fetch).toHaveBeenLastCalledWith(
+        `${target}/System/Info/Public`,
+        expect.objectContaining({
+          signal: expect.objectContaining({ aborted: true }),
+        }),
+      );
+      if (target === tailscale) switchConnection(tailscale);
+    }
+    expect(fetch).toHaveBeenCalledTimes(3);
+  } finally {
+    jest.useRealTimers();
+  }
+});

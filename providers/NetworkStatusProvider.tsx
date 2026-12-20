@@ -69,7 +69,7 @@ export function NetworkStatusProvider({ children }: { children: ReactNode }) {
   const wasServerConnected = useRef<boolean | null>(null);
 
   const [user] = useAtom(userAtom);
-  const { switchServerUrl } = useJellyfin();
+  const { switchServerUrl, checkingSavedServer } = useJellyfin();
   const generation = useRef(0);
   const key = user?.Id ? storage.getString("serverUrl") : undefined;
   const pair = key ? savedAddresses(key) : undefined;
@@ -107,7 +107,10 @@ export function NetworkStatusProvider({ children }: { children: ReactNode }) {
           if (current()) setServerConnected(reachable);
         }
       } catch {
-        if (current()) setServerConnected(false);
+        if (current()) {
+          if (change) setApi(null);
+          setServerConnected(false);
+        }
       } finally {
         if (attempt === generation.current) setLoading(false);
       }
@@ -150,23 +153,23 @@ export function NetworkStatusProvider({ children }: { children: ReactNode }) {
     wasServerConnected.current = serverConnected;
   }, [serverConnected, queryClient]);
 
+  // NetInfo may deliver its first event after startup has already failed.
+  const status =
+    paired && checkingSavedServer
+      ? null
+      : paired && !api
+        ? false
+        : serverConnected;
   const value = useMemo<NetworkStatusContextType>(
     () => ({
       isConnected,
-      serverConnected,
+      serverConnected: status,
       loading,
       retryCheck,
       selected,
       switchAddress,
     }),
-    [
-      isConnected,
-      serverConnected,
-      loading,
-      retryCheck,
-      selected,
-      switchAddress,
-    ],
+    [isConnected, status, loading, retryCheck, selected, switchAddress],
   );
 
   return (

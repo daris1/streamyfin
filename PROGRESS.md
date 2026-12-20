@@ -1,14 +1,16 @@
 # Fork status
 
 - Mobile Library opens the combined Movie and Series grid. The heart filters
-  titles before shuffle. Other libraries, admin sessions and optional links
+  titles before shuffle. Genres use /Genres scoped to All, Movies or Series.
+  Other libraries, admin sessions and optional links
   remain in Settings. The phone tab now opens Settings directly.
 - [Manual Local and Tailscale selection](docs/local-and-tailscale.md) replaces
-  network-based switching on mobile and TV. Existing account keys stay stable.
+  network-based switching on mobile and TV. Cached accounts release the splash
+  before probing. Saved endpoints have a 3 s deadline per URL candidate.
 - [Classic player](docs/player-quick-menus.md) supports pinch, double tap and
   five speed presets. Mobile headers omit SyncPlay and swap output and download.
 - Device verification pending for gestures, account switching, TV focus,
-  orientation, filtered shuffle and offline recovery.
+  orientation, category genres, filtered shuffle and offline cold starts.
 
 - Build Apps on relevant pushes to develop/master or manual dispatch produces
   `streamyfin-arm64-release` (APK + SHA256SUMS, 7 days). CI uses Expo's default

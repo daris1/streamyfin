@@ -16,6 +16,12 @@ below it switches to the other address and retries with the saved session.
 The choice survives failure and restart. Network changes, foreground events
 and Wi-Fi names never select another address. Single addresses have no switch.
 
+A cached account opens Home while the saved address is checked. Each URL
+candidate has a three-second deadline including the response body. A normal
+explicit URL has one candidate. A bare host can try both schemes on that
+same host. If verification fails, the API stays detached. Downloads, Retry
+and the manual switch remain available on mobile with a data connection.
+
 Local server discovery and the initial custom header controls are hidden behind `SHOW_SERVER_EXTRAS`. Saved headers and the [settings editors](custom-headers.md) remain available.
 
 ## Account access
@@ -23,6 +29,11 @@ Local server discovery and the initial custom header controls are hidden behind 
 New password and Quick Connect logins go straight to Home. Streamyfin stores the session token in SecureStore with **No protection**. Anyone using the device can select that saved account without a PIN or password, even after sign-out. Remove the saved account to revoke quick access. Restoring an existing session does not change its protection.
 
 ## Device checks
+
+- With mobile data only and Tailscale disabled, start on Tailscale, switch
+  to unreachable Local, retry, open Downloads, then force-stop and reopen.
+  Check that Local remains selected, all three actions return and switching
+  back works after enabling Tailscale without signing in again.
 
 1. Try each address on its own. Verify Connect is disabled when both fields are blank.
 2. Enter both addresses and sign in on the LAN. Verify Home opens without a save prompt.

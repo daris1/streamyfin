@@ -59,7 +59,7 @@ export async function resolveServer(address: string) {
   if (!pair) return address;
   const selected = selectedConnection(address, pair);
   try {
-    const result = await checkJellyfinServer(pair[selected]);
+    const result = await checkJellyfinServer(pair[selected], undefined, 3000);
     if (result && result.id === pair.id) return result.url;
   } catch (error) {
     if (!(error instanceof ServerTooOldError)) throw error;

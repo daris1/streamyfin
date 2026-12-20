@@ -54,6 +54,7 @@ import {
   resolveServer,
   type ServerAddresses,
   savedAddresses,
+  selectedConnection,
 } from "@/utils/jellyfin/serverAddresses";
 import { endsSession } from "@/utils/jellyfin/sessionExpiry";
 import {
@@ -164,6 +165,7 @@ interface JellyfinContextValue {
   ) => Promise<void>;
   removeSavedCredential: (serverUrl: string, userId: string) => Promise<void>;
   removeSavedServer: (serverUrl: string) => Promise<void>;
+  checkingSavedServer: boolean;
   switchServerUrl: (newUrl: string) => void;
 }
 
@@ -1193,10 +1195,26 @@ export const JellyfinProvider: React.FC<{ children: ReactNode }> = ({
         const storedUser = getUserFromStorage();
 
         if (serverUrl && token) {
+          const pair = savedAddresses(serverUrl);
+          if (pair && storedUser?.Id) {
+            // Routing and downloads need only the cached account. Never hold
+            // the native splash while checking the selected endpoint.
+            setUser(storedUser);
+            setLoaded(true);
+          }
           const activeUrl = await resolveServer(serverUrl);
-          if (!activeUrl) {
-            if (storedUser?.Id) setUser(storedUser);
-            return;
+          if (!activeUrl) return;
+          if (pair) {
+            const current = savedAddresses(serverUrl);
+            if (
+              !current ||
+              current.id !== pair.id ||
+              selectedConnection(serverUrl, current) !==
+                selectedConnection(serverUrl, pair) ||
+              getTokenFromStorage() !== token ||
+              getServerUrlFromStorage() !== serverUrl
+            )
+              return;
           }
           const apiInstance = createApiWithCustomHeaders(
             jellyfin,
@@ -1346,6 +1364,7 @@ export const JellyfinProvider: React.FC<{ children: ReactNode }> = ({
       removeSavedCredentialMutation.mutateAsync({ serverUrl, userId }),
     removeSavedServer: (serverUrl) =>
       removeSavedServerMutation.mutateAsync(serverUrl),
+    checkingSavedServer: !initialLoaded,
     switchServerUrl,
   };
 

@@ -89,6 +89,25 @@ describe("NetworkStatusProvider", () => {
     expect(screen.getByText("false")).toBeTruthy();
   });
 
+  it("shows the saved Local choice after offline startup even before NetInfo responds", async () => {
+    const local = "http://192.168.1.2:8096";
+    const tailscale = "https://media.ts.net";
+    storage.set("serverUrl", tailscale);
+    addServerToList(tailscale, "Media", {
+      local,
+      tailscale,
+      selected: "local",
+      id: "media",
+    });
+    getDefaultStore().set(apiAtom, null);
+    mockAddEventListener.mockImplementation(() => () => undefined);
+    await mount();
+    expect(screen.getByText("false")).toBeTruthy();
+    expect(screen.getByText("Retry")).toBeTruthy();
+    expect(screen.getByText("local")).toBeTruthy();
+    expect(mockSwitch).not.toHaveBeenCalled();
+  });
+
   it("keeps Retry on the chosen route and attaches the session only after ID verification", async () => {
     const local = "https://jellyfin.example.com",
       tailscale = "https://media.ts.net";

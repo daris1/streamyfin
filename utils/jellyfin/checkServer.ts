@@ -134,7 +134,14 @@ export async function checkJellyfinServer(
     // A dead HTTPS port on a LAN IP can leave the connection hanging instead
     // of refusing it, which would block the http fallback forever.
     const abort = new AbortController();
-    const timeout = setTimeout(() => abort.abort(), probeTimeoutMs);
+    // Native fetch (including body reads) need not settle when aborted.
+    let timeout: ReturnType<typeof setTimeout> | undefined;
+    const deadline = new Promise<never>((_, reject) => {
+      timeout = setTimeout(() => {
+        reject(new Error("Server probe timed out"));
+        abort.abort();
+      }, probeTimeoutMs);
+    });
     try {
       // The root has no saved headers of its own yet: it borrows those of
       // the address as typed, and keeps them once they get through.
@@ -143,13 +150,16 @@ export async function checkJellyfinServer(
         customHeaders === undefined && isRoot && saved.length === 0;
       const sentHeaders = borrowed ? getServerCustomHeaders(typedUrl) : saved;
       const headers = normalizeCustomHeaders(sentHeaders);
-      const response = await fetch(
-        `${url}/System/Info/Public`,
-        optionsWithOptionalHeaders(
-          { mode: "cors" as const, signal: abort.signal },
-          headers,
+      const response = await Promise.race([
+        deadline,
+        fetch(
+          `${url}/System/Info/Public`,
+          optionsWithOptionalHeaders(
+            { mode: "cors" as const, signal: abort.signal },
+            headers,
+          ),
         ),
-      );
+      ]);
       if (!response.ok) {
         // WARN, not ERROR: probe failures are routine (http probe against an
         // https-only server, typos, offline) and must not become Sentry
@@ -161,7 +171,10 @@ export async function checkJellyfinServer(
         continue;
       }
 
-      const data = (await response.json()) as PublicSystemInfo;
+      const data = (await Promise.race([
+        deadline,
+        response.json(),
+      ])) as PublicSystemInfo;
       const supported = isSupportedVersion(data.Version);
       // The root is a guess, and what answers there can be another service
       // than the one typed. What it calls itself goes with the entry as

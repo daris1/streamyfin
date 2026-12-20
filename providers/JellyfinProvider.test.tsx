@@ -1450,6 +1450,35 @@ describe("JellyfinProvider launch", () => {
     expect(store.get(tvLaunchReadyAtom)).toBe(true);
   });
 
+  it("releases the splash with the cached account while Local is still pending", async () => {
+    signedInAtLaunch();
+    addServerToList(SERVER, "Media", {
+      local: LOCAL_SERVER,
+      tailscale: SERVER,
+      selected: "local",
+      id: USER.ServerId,
+    });
+    mockSegments(["(auth)", "(tabs)", "(home)"]);
+    let fail!: () => void;
+    const pending = new Promise<Response>((_, reject) => {
+      fail = () => reject(new TypeError("offline"));
+    });
+    const probe = jest.spyOn(globalThis, "fetch").mockReturnValue(pending);
+    try {
+      await renderProvider();
+      await waitFor(() => expect(SplashScreen.hideAsync).toHaveBeenCalled());
+      expect(probe.mock.calls.map(([url]) => url)).toEqual([
+        `${LOCAL_SERVER}/System/Info/Public`,
+      ]);
+      expect(store.get(userAtom)?.Id).toBe(USER.Id);
+      expect(store.get(apiAtom)).toBeNull();
+      expect(storage.getString("token")).toBe(TOKEN);
+    } finally {
+      await act(async () => fail());
+      probe.mockRestore();
+    }
+  });
+
   it("hides the splash screen once on a signed-in launch without redirecting", async () => {
     signedInAtLaunch();
     const hideSplash = jest.mocked(SplashScreen.hideAsync);
