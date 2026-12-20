@@ -6,8 +6,6 @@ concurrency:
 
 on:
   workflow_dispatch: # Allow manual testing
-  pull_request: # Show in PR checks and provide status updates
-    types: [opened, synchronize, reopened]
   workflow_run: # Triggered when build workflows complete
     workflows:
       - "🏗️ Build Apps"
@@ -16,7 +14,7 @@ on:
 
 jobs:
   comment-artifacts:
-    if: github.event_name == 'workflow_dispatch' || github.event_name == 'pull_request' || (github.event_name == 'workflow_run' && github.event.workflow_run.event == 'pull_request')
+    if: github.event_name == 'workflow_dispatch' || (github.event.workflow_run.event == 'pull_request' && github.event.workflow_run.conclusion != 'skipped')
     name: 📦 Post Build Artifacts
     runs-on: ubuntu-26.04
     permissions:

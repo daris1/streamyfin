@@ -1,0 +1,91 @@
+name: Android ARM64 release
+
+on:
+  workflow_call:
+
+permissions:
+  contents: read
+
+jobs:
+  apk:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    env:
+      EXPO_TV: "0"
+      EXPO_PUBLIC_GIT_BRANCH: ${{ github.head_ref || github.ref_name }}
+      EXPO_PUBLIC_GIT_COMMIT: ${{ github.sha }}
+      EXPO_PUBLIC_GIT_RUN_NUMBER: ${{ github.run_number }}
+      ANDROID_API: "37"
+      BUILD_TOOLS: "37.0.0"
+      NDK_VERSION: "29.0.14206865"
+      CMAKE_VERSION: "3.30.5"
+      JAVA_VERSION: "17.0.17+10"
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        with:
+          bun-version: "1.4.5"
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.bun/install/cache
+          key: ${{ runner.os }}-${{ runner.arch }}-bun-${{ hashFiles('bun.lock') }}
+          restore-keys: ${{ runner.os }}-${{ runner.arch }}-bun-
+      - run: bun install --frozen-lockfile
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: ${{ env.JAVA_VERSION }}
+      - name: Install missing Android tools
+        run: |
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" \
+            "platforms;android-$ANDROID_API" "build-tools;$BUILD_TOOLS" \
+            "ndk;$NDK_VERSION" "cmake;$CMAKE_VERSION"
+      - name: Generate Android project
+        run: bun expo prebuild --platform android --no-install
+      - name: Cache Gradle dependencies, wrapper and reusable task outputs
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            ~/.gradle/wrapper/dists
+            ~/.gradle/caches/modules-2
+            ~/.gradle/caches/build-cache-1
+          key: arm64-${{ runner.os }}-${{ hashFiles('.github/workflows/android-arm64.yml', 'android/gradle/wrapper/gradle-wrapper.properties') }}-${{ hashFiles('bun.lock', 'android/*.gradle*', 'android/app/*.gradle*', 'modules/**/build.gradle', 'patches/**') }}
+          restore-keys: arm64-${{ runner.os }}-${{ hashFiles('.github/workflows/android-arm64.yml', 'android/gradle/wrapper/gradle-wrapper.properties') }}-
+      - name: Assemble release for ARM64 only
+        working-directory: android
+        env:
+          NODE_ENV: production
+        run: |
+          # Override Expo's multi-ABI defaults only in this generated project.
+          cat >> app/build.gradle <<'GRADLE'
+
+          android {
+              ndkVersion System.getenv("NDK_VERSION")
+              externalNativeBuild.cmake.version = System.getenv("CMAKE_VERSION")
+          }
+          GRADLE
+          ./gradlew :app:assembleRelease --build-cache --max-workers=2 \
+            -PreactNativeArchitectures=arm64-v8a \
+            -Pandroid.compileSdkVersion="$ANDROID_API" \
+            -Pandroid.buildToolsVersion="$BUILD_TOOLS"
+      - name: Verify signature, ABI and size
+        run: |
+          apk=android/app/build/outputs/apk/release/app-release.apk
+          "$ANDROID_HOME/build-tools/$BUILD_TOOLS/apksigner" verify "$apk"
+          abis=$(unzip -Z1 "$apk" | awk -F/ '$1 == "lib" && /\.so$/ {print $2}' | sort -u)
+          test "$abis" = arm64-v8a
+          mv "$apk" streamyfin-arm64-v8a.apk
+          sha256sum streamyfin-arm64-v8a.apk > SHA256SUMS
+          stat -c '%n • %s bytes' streamyfin-arm64-v8a.apk >> "$GITHUB_STEP_SUMMARY"
+          cat SHA256SUMS >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: streamyfin-arm64-release
+          path: |
+            streamyfin-arm64-v8a.apk
+            SHA256SUMS
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 7

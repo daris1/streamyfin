@@ -1,31 +1,34 @@
 name: 🏗️ Build Apps
 
 concurrency:
-  group: ${{ github.workflow }}-${{ github.ref }}
-  # A push to develop must finish: its iOS artifacts are the binaries that pull
-  # requests and merge queue entries repack (see the fingerprint job). So must
-  # the weekly full build and a manual run, which share develop's group.
-  cancel-in-progress: ${{ !contains(fromJSON('["push", "schedule", "workflow_dispatch"]'), github.event_name) }}
+  group: ${{ github.workflow }}-${{ github.event_name }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'push' }}
 
 on:
-  workflow_dispatch:
-    inputs:
-      full_build:
-        description: Build every app in full, without repacking an earlier build
-        type: boolean
-        default: false
-  # Every repack uploads the binary it started from again, so without this a
-  # native binary could be reused for months, built with a toolchain long
-  # gone. A weekly full build on develop gives every later repack a binary at
-  # most a week old.
-  schedule:
-    - cron: "0 3 * * 1"
-  pull_request:
-    branches: [develop, master]
-  merge_group:
-    types: [checks_requested]
   push:
     branches: [develop, master]
+    paths-ignore:
+      - "**/*.md"
+      - "docs/**"
+      - "assets/images/screenshots/**"
+      - "e2e/**"
+      - "**/*.test.*"
+      - "test-utils/**"
+      - "tests/**"
+      - ".github/ISSUE_TEMPLATE/**"
+  pull_request:
+    branches: [develop, master]
+    types: [labeled]
+  workflow_dispatch:
+    inputs:
+      all_platforms:
+        description: Use the multi-platform pipeline for phone, TV and Apple targets
+        type: boolean
+        default: false
+      full_build:
+        description: Skip repacking in the multi-platform pipeline
+        type: boolean
+        default: false
 
 # Exposed to `expo prebuild` (app.config.ts → extra.build) so Settings can show the
 # branch + commit + Actions run a CI build was made from. EAS cloud builds use
@@ -37,13 +40,19 @@ env:
   EXPO_PUBLIC_GIT_RUN_NUMBER: ${{ github.run_number }}
 
 jobs:
+  arm64:
+    if: ${{ github.event_name != 'pull_request' && !inputs.all_platforms }}
+    permissions:
+      contents: read
+    uses: ./.github/workflows/android-arm64.yml
+
   # Hashes the native project with `@expo/fingerprint` and finds an earlier
   # build with the same hash for each job. A job with a match repacks that IPA
   # or APK with this commit's JS on Linux in a few minutes. For iOS that frees a
   # macOS runner, the scarce resource the merge queue waits on; for Android it
   # skips the Gradle build, which is then the longest job in the queue.
   fingerprint:
-    if: (!contains(github.event.head_commit.message, '[skip ci]'))
+    if: inputs.all_platforms || github.event.label.name == 'build-all'
     runs-on: ubuntu-26.04
     name: 🧬 Native Fingerprint
     permissions:
@@ -115,8 +124,7 @@ jobs:
 
       - name: 🔎 Find an earlier build to repack
         id: find
-        # Left out, every job builds in full: the weekly rebuild and on request.
-        if: github.event_name != 'schedule' && !inputs.full_build
+        if: ${{ !inputs.full_build }}
         env:
           GITHUB_TOKEN: ${{ github.token }}
           REPOSITORY_ID: ${{ github.repository_id }}
@@ -149,7 +157,7 @@ jobs:
   # the Gradle build below runs when it did not succeed.
   repack-android-phone:
     needs: fingerprint
-    if: ${{ !cancelled() && !contains(github.event.head_commit.message, '[skip ci]') && needs.fingerprint.outputs.android_phone_source != '' }}
+    if: ${{ !cancelled() && needs.fingerprint.outputs.android_phone_source != '' }}
     runs-on: ubuntu-26.04
     # A repack takes 2 to 3 minutes; a hung one fails here and the build runs.
     timeout-minutes: 15
@@ -224,7 +232,7 @@ jobs:
     # always() keeps a skipped repack job from skipping this required check,
     # which would count as a pass. The full build runs when no earlier APK can
     # be repacked or the repack job did not succeed.
-    if: ${{ always() && !cancelled() && !contains(github.event.head_commit.message, '[skip ci]') && (needs.fingerprint.outputs.android_phone_source == '' || needs.repack-android-phone.result != 'success') }}
+    if: ${{ always() && !cancelled() && needs.fingerprint.result != 'skipped' && (needs.fingerprint.outputs.android_phone_source == '' || needs.repack-android-phone.result != 'success') }}
     runs-on: ubuntu-26.04
     name: 🤖 Build Android APK (Phone)
     permissions:
@@ -234,9 +242,6 @@ jobs:
       FINGERPRINT: ${{ needs.fingerprint.outputs.android_hash }}
 
     steps:
-      # Checkout stays out of the parallel group: the runner rewrites the
-      # shared event.json as each step starts, and checkout crashes with
-      # "Unexpected end of JSON input" when it reads the file mid-write.
       - name: 📥 Checkout code
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -244,52 +249,50 @@ jobs:
           fetch-depth: 0
           show-progress: false
 
-      - parallel:
-          - name: 🗑️ Free Disk Space
-            uses: BRAINSia/free-disk-space@7048ffbf50819342ac964ef3998a51c2564a8a75 # v2.1.3
-            with:
-              tool-cache: false
-              mandb: true
-              android: false
-              dotnet: true
-              haskell: true
-              large-packages: false
-              docker-images: true
-              swap-storage: false
+      - name: 🗑️ Free Disk Space
+        uses: BRAINSia/free-disk-space@7048ffbf50819342ac964ef3998a51c2564a8a75 # v2.1.3
+        with:
+          tool-cache: false
+          mandb: true
+          android: false
+          dotnet: true
+          haskell: true
+          large-packages: false
+          docker-images: true
+          swap-storage: false
 
-          - name: 🍞 Setup Bun
-            uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
-            with:
-              # renovate: datasource=npm depName=bun
-              bun-version: "1.4.5"
+      - name: 🍞 Setup Bun
+        uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        with:
+          # renovate: datasource=npm depName=bun
+          bun-version: "1.4.5"
 
-          - name: ☕ Set up JDK 17
-            # ubuntu-26.04 defaults to JDK 25, which breaks the RN/AGP native build
-            # (Kotlin falls back to JVM_23, the foojay toolchain + CMake configure
-            # fail). Pin Temurin 17 for a deterministic Android build.
-            uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
-            with:
-              distribution: temurin
-              java-version: "17"
+      - name: ☕ Set up JDK 17
+        # ubuntu-26.04 defaults to JDK 25, which breaks the RN/AGP native build
+        # (Kotlin falls back to JVM_23, the foojay toolchain + CMake configure
+        # fail). Pin Temurin 17 for a deterministic Android build.
+        uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: "17"
 
-      - parallel:
-          - name: 💾 Cache Bun dependencies
-            uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
-            with:
-              path: ~/.bun/install/cache
-              key: ${{ runner.os }}-${{ runner.arch }}-bun-${{ hashFiles('bun.lock') }}
-              restore-keys: |
-                ${{ runner.os }}-${{ runner.arch }}-bun-
+      - name: 💾 Cache Bun dependencies
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.bun/install/cache
+          key: ${{ runner.os }}-${{ runner.arch }}-bun-${{ hashFiles('bun.lock') }}
+          restore-keys: |
+            ${{ runner.os }}-${{ runner.arch }}-bun-
 
-          - name: 💾 Cache Gradle global
-            uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
-            with:
-              path: |
-                ~/.gradle/caches/modules-2
-                ~/.gradle/wrapper
-              key: ${{ runner.os }}-${{ runner.arch }}-gradle-${{ hashFiles('**/*.gradle*', '**/gradle-wrapper.properties') }}
-              restore-keys: |
-                ${{ runner.os }}-${{ runner.arch }}-gradle-
+      - name: 💾 Cache Gradle global
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            ~/.gradle/caches/modules-2
+            ~/.gradle/wrapper
+          key: ${{ runner.os }}-${{ runner.arch }}-gradle-${{ hashFiles('**/*.gradle*', '**/gradle-wrapper.properties') }}
+          restore-keys: |
+            ${{ runner.os }}-${{ runner.arch }}-gradle-
 
       - name: 📦 Install dependencies
         run: |
@@ -334,7 +337,7 @@ jobs:
 
   repack-android-tv:
     needs: fingerprint
-    if: ${{ !cancelled() && !contains(github.event.head_commit.message, '[skip ci]') && needs.fingerprint.outputs.android_tv_source != '' }}
+    if: ${{ !cancelled() && needs.fingerprint.outputs.android_tv_source != '' }}
     runs-on: ubuntu-26.04
     # A repack takes 2 to 3 minutes; a hung one fails here and the build runs.
     timeout-minutes: 15
@@ -409,7 +412,7 @@ jobs:
     # always() keeps a skipped repack job from skipping this required check,
     # which would count as a pass. The full build runs when no earlier APK can
     # be repacked or the repack job did not succeed.
-    if: ${{ always() && !cancelled() && !contains(github.event.head_commit.message, '[skip ci]') && (needs.fingerprint.outputs.android_tv_source == '' || needs.repack-android-tv.result != 'success') }}
+    if: ${{ always() && !cancelled() && needs.fingerprint.result != 'skipped' && (needs.fingerprint.outputs.android_tv_source == '' || needs.repack-android-tv.result != 'success') }}
     runs-on: ubuntu-26.04
     name: 🤖 Build Android APK (TV)
     permissions:
@@ -426,52 +429,50 @@ jobs:
           fetch-depth: 0
           show-progress: false
 
-      - parallel:
-          - name: 🗑️ Free Disk Space
-            uses: BRAINSia/free-disk-space@7048ffbf50819342ac964ef3998a51c2564a8a75 # v2.1.3
-            with:
-              tool-cache: false
-              mandb: true
-              android: false
-              dotnet: true
-              haskell: true
-              large-packages: false
-              docker-images: true
-              swap-storage: false
+      - name: 🗑️ Free Disk Space
+        uses: BRAINSia/free-disk-space@7048ffbf50819342ac964ef3998a51c2564a8a75 # v2.1.3
+        with:
+          tool-cache: false
+          mandb: true
+          android: false
+          dotnet: true
+          haskell: true
+          large-packages: false
+          docker-images: true
+          swap-storage: false
 
-          - name: 🍞 Setup Bun
-            uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
-            with:
-              # renovate: datasource=npm depName=bun
-              bun-version: "1.4.5"
+      - name: 🍞 Setup Bun
+        uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        with:
+          # renovate: datasource=npm depName=bun
+          bun-version: "1.4.5"
 
-          - name: ☕ Set up JDK 17
-            # ubuntu-26.04 defaults to JDK 25, which breaks the RN/AGP native build
-            # (Kotlin falls back to JVM_23, the foojay toolchain + CMake configure
-            # fail). Pin Temurin 17 for a deterministic Android build.
-            uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
-            with:
-              distribution: temurin
-              java-version: "17"
+      - name: ☕ Set up JDK 17
+        # ubuntu-26.04 defaults to JDK 25, which breaks the RN/AGP native build
+        # (Kotlin falls back to JVM_23, the foojay toolchain + CMake configure
+        # fail). Pin Temurin 17 for a deterministic Android build.
+        uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: "17"
 
-      - parallel:
-          - name: 💾 Cache Bun dependencies
-            uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
-            with:
-              path: ~/.bun/install/cache
-              key: ${{ runner.os }}-${{ runner.arch }}-bun-${{ hashFiles('bun.lock') }}
-              restore-keys: |
-                ${{ runner.os }}-${{ runner.arch }}-bun-
+      - name: 💾 Cache Bun dependencies
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.bun/install/cache
+          key: ${{ runner.os }}-${{ runner.arch }}-bun-${{ hashFiles('bun.lock') }}
+          restore-keys: |
+            ${{ runner.os }}-${{ runner.arch }}-bun-
 
-          - name: 💾 Cache Gradle global
-            uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
-            with:
-              path: |
-                ~/.gradle/caches/modules-2
-                ~/.gradle/wrapper
-              key: ${{ runner.os }}-${{ runner.arch }}-gradle-${{ hashFiles('**/*.gradle*', '**/gradle-wrapper.properties') }}
-              restore-keys: |
-                ${{ runner.os }}-${{ runner.arch }}-gradle-
+      - name: 💾 Cache Gradle global
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            ~/.gradle/caches/modules-2
+            ~/.gradle/wrapper
+          key: ${{ runner.os }}-${{ runner.arch }}-gradle-${{ hashFiles('**/*.gradle*', '**/gradle-wrapper.properties') }}
+          restore-keys: |
+            ${{ runner.os }}-${{ runner.arch }}-gradle-
 
       - name: 📦 Install dependencies
         run: |
@@ -517,7 +518,7 @@ jobs:
   # source. Otherwise the signed job below signs this run's unsigned IPA.
   repack-ios-phone:
     needs: fingerprint
-    if: ${{ !cancelled() && !contains(github.event.head_commit.message, '[skip ci]') && needs.fingerprint.outputs.ios_phone_source != '' && (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == 'streamyfin/streamyfin') }}
+    if: ${{ !cancelled() && needs.fingerprint.outputs.ios_phone_source != '' && (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == 'streamyfin/streamyfin') }}
     runs-on: ubuntu-26.04
     # A repack takes 2 to 3 minutes; a hung one fails here and the build runs.
     timeout-minutes: 15
@@ -589,7 +590,7 @@ jobs:
     # always() keeps a skipped repack job from skipping this required check,
     # which would count as a pass. Fail this check if neither unsigned job
     # produced an IPA. Fork pull requests cannot fetch signing credentials.
-    if: ${{ always() && !cancelled() && !contains(github.event.head_commit.message, '[skip ci]') && (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == 'streamyfin/streamyfin') && (needs.fingerprint.outputs.ios_phone_source == '' || needs.repack-ios-phone.result != 'success') }}
+    if: ${{ always() && !cancelled() && needs.fingerprint.result != 'skipped' && (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == 'streamyfin/streamyfin') && (needs.fingerprint.outputs.ios_phone_source == '' || needs.repack-ios-phone.result != 'success') }}
     runs-on: ubuntu-26.04
     timeout-minutes: 15
     name: 🍎 Build iOS IPA (Phone)
@@ -692,7 +693,7 @@ jobs:
 
   repack-ios-phone-unsigned:
     needs: fingerprint
-    if: ${{ !cancelled() && !contains(github.event.head_commit.message, '[skip ci]') && needs.fingerprint.outputs.ios_phone_unsigned_source != '' }}
+    if: ${{ !cancelled() && needs.fingerprint.outputs.ios_phone_unsigned_source != '' }}
     runs-on: ubuntu-26.04
     # A repack takes 2 to 3 minutes; a hung one fails here and the build runs.
     timeout-minutes: 15
@@ -760,7 +761,7 @@ jobs:
   build-ios-phone-unsigned:
     needs: [fingerprint, repack-ios-phone-unsigned]
     # Build the signing job's input when no earlier unsigned IPA can be repacked.
-    if: ${{ always() && !cancelled() && !contains(github.event.head_commit.message, '[skip ci]') && (needs.fingerprint.outputs.ios_phone_unsigned_source == '' || needs.repack-ios-phone-unsigned.result != 'success') }}
+    if: ${{ always() && !cancelled() && needs.fingerprint.result != 'skipped' && (needs.fingerprint.outputs.ios_phone_unsigned_source == '' || needs.repack-ios-phone-unsigned.result != 'success') }}
     runs-on: xcode-27
     timeout-minutes: 60
     name: 🍎 Build iOS IPA (Phone - Unsigned)
@@ -839,7 +840,7 @@ jobs:
 
   repack-ios-tv-unsigned:
     needs: fingerprint
-    if: ${{ !cancelled() && !contains(github.event.head_commit.message, '[skip ci]') && needs.fingerprint.outputs.ios_tv_unsigned_source != '' }}
+    if: ${{ !cancelled() && needs.fingerprint.outputs.ios_tv_unsigned_source != '' }}
     runs-on: ubuntu-26.04
     # A repack takes 2 to 3 minutes; a hung one fails here and the build runs.
     timeout-minutes: 15
@@ -908,7 +909,7 @@ jobs:
     # which would count as a pass. The full build runs when no earlier IPA can
     # be repacked or the repack job did not succeed.
     needs: [fingerprint, repack-ios-tv-unsigned]
-    if: ${{ always() && !cancelled() && !contains(github.event.head_commit.message, '[skip ci]') && (needs.fingerprint.outputs.ios_tv_unsigned_source == '' || needs.repack-ios-tv-unsigned.result != 'success') }}
+    if: ${{ always() && !cancelled() && needs.fingerprint.result != 'skipped' && (needs.fingerprint.outputs.ios_tv_unsigned_source == '' || needs.repack-ios-tv-unsigned.result != 'success') }}
     runs-on: xcode-27
     timeout-minutes: 60
     name: 🍎 Build tvOS IPA (Unsigned)

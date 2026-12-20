@@ -922,11 +922,44 @@ describe("perf-comment.yml contract", () => {
   });
 });
 
+describe("Android release defaults", () => {
+  test("only the ARM64 job runs without an explicit multi-platform request", () => {
+    const builds = withoutComments(readWorkflow("build-apps.yml"));
+    expect(builds).toContain("uses: ./.github/workflows/android-arm64.yml");
+    expect(builds).toMatch(/all_platforms:[\s\S]*?default: false/);
+    expect(builds).toContain(
+      "if: inputs.all_platforms || github.event.label.name == 'build-all'",
+    );
+    const fallbacks = builds
+      .split("\n")
+      .filter((line) => line.includes("if: ${{ always()"));
+    expect(fallbacks.length).toBeGreaterThan(0);
+    for (const line of fallbacks) {
+      expect(line).toContain("needs.fingerprint.result != 'skipped'");
+    }
+  });
+
+  test("verifies the release before uploading it", () => {
+    const workflow = withoutComments(readWorkflow("android-arm64.yml"));
+    expect(workflow).toContain(":app:assembleRelease");
+    expect(workflow).toContain("-PreactNativeArchitectures=arm64-v8a");
+    const upload = workflow.indexOf("uses: actions/upload-artifact@");
+    for (const check of [
+      'apksigner" verify',
+      'test "$abis" = arm64-v8a',
+      "sha256sum ",
+    ]) {
+      expect(workflow.indexOf(check)).toBeGreaterThan(-1);
+      expect(workflow.indexOf(check)).toBeLessThan(upload);
+    }
+  });
+});
+
 describe("linting.yml", () => {
-  // CONTRIBUTING.md asks for `bun run test` before a pull request, and CI runs
-  // the same commands as one job each. Both lists are kept by hand: CI gained
-  // the bench's own tests and the local gate did not.
-  const ciCommands = listUnder(readWorkflow("linting.yml"), "command");
+  // Keep the single-install gate aligned with the local scripts.
+  const ciCommands = [
+    ...readWorkflow("linting.yml").matchAll(/^ +- run: bun run ([\w:-]+)/gm),
+  ].map((match) => match[1]);
   const localGate: string[] = JSON.parse(
     readFileSync(join(root, "package.json"), "utf8"),
   )
@@ -936,7 +969,16 @@ describe("linting.yml", () => {
   const CI_ONLY = ["check"];
 
   test("bun run test runs every command of the CI gate", () => {
-    expect(ciCommands).toContain("test:unit");
+    expect(ciCommands).toEqual(
+      expect.arrayContaining([
+        "check",
+        "typecheck",
+        "i18n:check",
+        "e2e:bench:test",
+        "test:unit",
+        "doctor",
+      ]),
+    );
     // A non-empty list here names the scripts to chain into `test` in
     // package.json.
     expect(
