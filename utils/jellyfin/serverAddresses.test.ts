@@ -90,3 +90,30 @@ it("bounds both unreachable routes and retries only Local after restart", async 
     jest.useRealTimers();
   }
 });
+
+it("keeps the original account key and independent quality profiles across switches", () => {
+  const profiles = {
+    local: { key: "Max", value: undefined },
+    tailscale: { key: "2 Mb/s", value: 2000000 },
+  };
+  addServerToList(local, "Media", { local, tailscale, id: "media", profiles });
+  switchConnection(local);
+  expect(getPreviousServers()).toMatchObject([
+    {
+      address: local,
+      addresses: {
+        selected: "tailscale",
+        profiles: { tailscale: { value: 2000000 } },
+      },
+    },
+  ]);
+  switchConnection(local);
+  expect(getPreviousServers()[0].addresses?.profiles?.local.key).toBe("Max");
+});
+it("remembers a Tailscale-only login without offering a blank Local endpoint", async () => {
+  jest.spyOn(globalThis, "fetch").mockResolvedValue(info("media"));
+  const result = await connectServer("", tailscale);
+  addServerToList(tailscale, "Media", result?.addresses);
+  switchConnection(tailscale);
+  expect(getPreviousServers()[0].addresses?.selected).toBe("tailscale");
+});

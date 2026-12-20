@@ -1,21 +1,28 @@
 import NetInfo from "@react-native-community/netinfo";
 import { useQueryClient } from "@tanstack/react-query";
-import { useAtom } from "jotai";
+import { useAtom, useAtomValue, useSetAtom } from "jotai";
 import {
   createContext,
   type ReactNode,
   useCallback,
   useContext,
   useEffect,
+  useLayoutEffect,
   useMemo,
   useRef,
   useState,
 } from "react";
+import { Platform } from "react-native";
 import { apiAtom, useJellyfin, userAtom } from "@/providers/JellyfinProvider";
+import { settingsAtom } from "@/utils/atoms/settings";
 import {
   customHeadersVersionAtom,
   getJellyfinHeaders,
 } from "@/utils/customHeaders";
+import {
+  connectionQualityAtom,
+  profilesFor,
+} from "@/utils/jellyfin/connectionProfiles";
 import {
   type Connection,
   resolveServer,
@@ -27,6 +34,8 @@ import { storage } from "@/utils/mmkv";
 import { jellyfinProbe } from "@/utils/serverUrl/probes/jellyfin";
 
 interface NetworkStatusContextType {
+  active: Connection;
+  reloadAddress: () => Promise<void>;
   isConnected: boolean;
   serverConnected: boolean | null;
   loading: boolean;
@@ -76,6 +85,21 @@ export function NetworkStatusProvider({ children }: { children: ReactNode }) {
   const selected = key && pair ? selectedConnection(key, pair) : undefined;
 
   const paired = !!selected;
+  const active = selected ?? "local";
+  const canSwitch = pair?.local && pair.tailscale ? selected : undefined;
+  const legacy = useAtomValue(settingsAtom)?.defaultBitrate;
+  const setQuality = useSetAtom(connectionQualityAtom);
+  const quality =
+    key && !Platform.isTV ? profilesFor(pair, legacy)[active] : null;
+  useLayoutEffect(() => {
+    setQuality((previous) =>
+      previous?.key === quality?.key && previous?.value === quality?.value
+        ? previous
+        : quality,
+    );
+  }, [setQuality, quality?.key, quality?.value]);
+
+  const [revision, setRevision] = useState(0);
   const validateConnection = useCallback(
     async (manual = false, change = false) => {
       const attempt = ++generation.current;
@@ -84,22 +108,22 @@ export function NetworkStatusProvider({ children }: { children: ReactNode }) {
         (!key || storage.getString("serverUrl") === key);
       if (manual) setLoading(true);
       try {
-        if (key && paired && manual) {
+        if (key && manual && savedAddresses(key)) {
           if (change) switchConnection(key);
           const url = await resolveServer(key);
           if (!current()) return;
           // A failed switch leaves the session offline. Other tabs must
           // not continue using the previous endpoint if it recovers.
-          if (change && !url) setApi(null);
+          if (!url) setApi(null);
           if (url && url !== api?.basePath) switchServerUrl(url);
           setServerConnected(!!url);
           return;
         }
         if (!api?.basePath) {
-          if (paired) setServerConnected(false);
+          if (key && savedAddresses(key)) setServerConnected(false);
           return;
         }
-        if (key && paired) {
+        if (key && savedAddresses(key)) {
           const url = await resolveServer(key);
           if (current()) setServerConnected(url === api.basePath);
         } else {
@@ -108,20 +132,24 @@ export function NetworkStatusProvider({ children }: { children: ReactNode }) {
         }
       } catch {
         if (current()) {
-          if (change) setApi(null);
+          if (manual && key && savedAddresses(key)) setApi(null);
           setServerConnected(false);
         }
       } finally {
         if (attempt === generation.current) setLoading(false);
       }
     },
-    [api?.basePath, setApi, key, paired, switchServerUrl, customHeadersVersion],
+    [api?.basePath, setApi, key, switchServerUrl, customHeadersVersion],
   );
 
   const retryCheck = useCallback(
     () => validateConnection(true),
     [validateConnection],
   );
+  const reloadAddress = useCallback(async () => {
+    await validateConnection(true);
+    setRevision((value) => value + 1);
+  }, [validateConnection]);
   const switchAddress = useCallback(
     () => validateConnection(true, true),
     [validateConnection],
@@ -166,10 +194,22 @@ export function NetworkStatusProvider({ children }: { children: ReactNode }) {
       serverConnected: status,
       loading,
       retryCheck,
-      selected,
+      selected: canSwitch,
+      active,
+      reloadAddress,
       switchAddress,
     }),
-    [isConnected, status, loading, retryCheck, selected, switchAddress],
+    [
+      isConnected,
+      status,
+      loading,
+      retryCheck,
+      canSwitch,
+      active,
+      reloadAddress,
+      switchAddress,
+      revision,
+    ],
   );
 
   return (

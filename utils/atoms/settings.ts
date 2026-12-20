@@ -1,3 +1,4 @@
+import { connectionQualityAtom } from "@/utils/jellyfin/connectionProfiles";
 // pluginSettingsAtom reads the stored plugin settings with storage.get while
 // this module loads, and nothing else this file imports adds that method.
 import "@/augmentations/mmkv";
@@ -467,6 +468,7 @@ export type Settings = {
   streamyStatsSeriesRecommendations?: boolean;
   streamyStatsPromotedWatchlists?: boolean;
   downloadQuality?: DownloadOption;
+  downloadBitrate?: Bitrate;
   /** iOS only: show a Lock Screen / Dynamic Island Live Activity while a download runs. */
   showDownloadLiveActivity: boolean;
   defaultBitrate?: Bitrate;
@@ -1113,14 +1115,28 @@ export const pluginSettingsAtom = atom<PluginLockableSettings | undefined>(
  * `selectAtom` of it) instead of calling `useSettings`, which also pulls in the
  * mutation helpers and a load effect.
  */
-export const effectiveSettingsAtom = atom<Settings>((get) =>
-  resolveEffectiveSettings(
+export const effectiveSettingsAtom = atom<Settings>((get) => {
+  const plugin = get(pluginSettingsAtom);
+  const settings = resolveEffectiveSettings(
     get(settingsAtom),
-    get(pluginSettingsAtom),
+    plugin,
     defaultValues,
     normalizePluginValue,
-  ),
-);
+  );
+  const quality = get(connectionQualityAtom);
+  return {
+    ...settings,
+    ...(quality && !plugin?.defaultBitrate?.locked
+      ? { defaultBitrate: quality }
+      : {}),
+    sentryEnabled: false,
+    disableHapticFeedback: true,
+    hideRemoteSessionButton: true,
+    showCustomMenuLinks: false,
+    subtitlesOnMuteAllowRestart: false,
+    audioTranscodeMode: AudioTranscodeMode.Auto,
+  };
+});
 
 /**
  * The plugin's settings under the app's names, logged with their secrets

@@ -1,12 +1,14 @@
 import type { CustomHeader } from "@/utils/customHeaders";
 import { addServerToList, getPreviousServers } from "@/utils/secureCredentials";
 import { checkJellyfinServer, ServerTooOldError } from "./checkServer";
+import type { Profiles } from "./connectionProfiles";
 
 export interface ServerAddresses {
   local: string;
   tailscale: string;
   id: string;
   selected?: Connection;
+  profiles?: Profiles;
 }
 
 export function savedAddresses(address: string) {
@@ -26,7 +28,7 @@ export function selectedConnection(
 
 export function switchConnection(address: string) {
   const pair = savedAddresses(address);
-  if (!pair) return;
+  if (!pair?.local || !pair.tailscale) return;
   const selected =
     selectedConnection(address, pair) === "local" ? "tailscale" : "local";
   addServerToList(address, undefined, { ...pair, selected });
@@ -48,7 +50,7 @@ export async function connectServer(
   return {
     ...result,
     addresses:
-      local && tailscale && result.id
+      result.id && (tailscale || local)
         ? { local, tailscale, [selected]: result.url, id: result.id, selected }
         : undefined,
   };

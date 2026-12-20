@@ -1090,3 +1090,30 @@ describe("a remote quality that is not an object at all", () => {
     );
   });
 });
+
+it("enforces disabled features even with old preferences and plugin overrides", () => {
+  const store = getDefaultStore();
+  const raw = store.get(settingsAtom);
+  const plugin = store.get(pluginSettingsAtom);
+  try {
+    store.set(settingsAtom, {
+      disableHapticFeedback: false,
+      subtitlesOnMuteAllowRestart: true,
+      hideRemoteSessionButton: false,
+      showCustomMenuLinks: true,
+    });
+    store.set(pluginSettingsAtom, {
+      sentryEnabled: { locked: true, value: true },
+    });
+    expect(store.get(effectiveSettingsAtom)).toMatchObject({
+      sentryEnabled: false,
+      disableHapticFeedback: true,
+      hideRemoteSessionButton: true,
+      showCustomMenuLinks: false,
+      subtitlesOnMuteAllowRestart: false,
+    });
+  } finally {
+    store.set(settingsAtom, raw);
+    store.set(pluginSettingsAtom, plugin);
+  }
+});
