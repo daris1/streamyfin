@@ -33,7 +33,7 @@ export function ActiveLibraryFilters({
   if (favorites)
     chips.push({
       key: "favorites",
-      label: t("favorites.favorites"),
+      label: t("tabs.favorites"),
       remove: clearFavorites,
     });
   if (!chips.length) return null;

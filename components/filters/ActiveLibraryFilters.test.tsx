@@ -19,6 +19,7 @@ test("removes one genre independently and resets all three filter sources", asyn
       favorites
     />,
   );
+  expect(screen.getByText("tabs.favorites")).toBeTruthy();
   fireEvent.press(screen.getByText("crime"));
   expect(setGenres).toHaveBeenCalledWith(["action"]);
   expect(clearFilter).not.toHaveBeenCalled();
