@@ -169,6 +169,15 @@ function SettingsMobile() {
           </ListGroup>
         </View>
 
+        <View className='mb-4'>
+          <ListGroup>
+            <ListItem
+              title={t("library.other_libraries")}
+              showArrow
+              onPress={() => router.push("/settings/other-libraries")}
+            />
+          </ListGroup>
+        </View>
         <SettingsLinks />
         <StorageSettings />
       </View>

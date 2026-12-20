@@ -6,7 +6,7 @@ have their own menus and layouts.
 
 | Button | Choices |
 | --- | --- |
-| Current speed | Playback rate, using the existing speed presets and scope |
+| Current speed | 1× (default), 1.25×, 1.5×, 1.75× and 2× |
 | Speaker | Available audio tracks |
 | CC | Subtitle size in 0.1× steps, subtitle tracks including Off, and timing when supported |
 | HQ | Streaming quality and technical information |
@@ -26,6 +26,13 @@ An unnamed chapter uses the Chapters label. Chapter markers and navigation
 remain available. The manual rotation button is hidden. Existing orientation
 settings still apply.
 
+## Classic gestures
+
+Spread two fingers to fill or pinch to fit. Double tap the left or right half
+of the video to seek ten seconds back or forward. Live TV ignores double-tap
+seeking. Both gestures have switches under Gesture Controls. A single tap waits
+up to 280 ms for the second tap. Swipes keep their configured intervals.
+
 ## Device checks
 
 1. Play a movie with chapters and multiple audio and subtitle tracks. Open each
@@ -37,4 +44,6 @@ settings still apply.
    and playback position after the stream reloads.
 4. Tap outside over the play button. Only the menu should close. Check chapter
    navigation, picture in picture and zoom after dismissal.
-5. Play a download and check its selected tracks and technical information.
+5. Check both gestures with controls shown and hidden. Verify hold speed and
+   the volume and brightness drags still release on interruption.
+6. Play a download and check its selected tracks and technical information.

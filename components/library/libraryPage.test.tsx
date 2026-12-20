@@ -233,11 +233,13 @@ const renderLibrary = async (
   store.set(apiAtom, api as never);
   // Required here so the platform each test sets is the one the page sees.
   const LibraryPage =
-    require("@/app/(auth)/(tabs)/(libraries)/[libraryId]").default;
+    libraryId === undefined
+      ? require("@/app/(auth)/(tabs)/(libraries)/[libraryId]").LibraryPage
+      : require("@/app/(auth)/(tabs)/(libraries)/[libraryId]").default;
   await render(
     <QueryClientProvider client={client}>
       <JotaiProvider store={store}>
-        <LibraryPage />
+        <LibraryPage combined={libraryId === undefined} />
       </JotaiProvider>
     </QueryClientProvider>,
     { wrapper: UnderNativeTabs },
@@ -318,6 +320,15 @@ const shows = (total: number) =>
     Id: `show-${index + 1}`,
     Name: `Show ${index + 1}`,
   }));
+
+test("opens the combined grid without fetching a parent library", async () => {
+  stubReactNative({ OS: "android", isTV: false });
+  const { requested } = await renderLibrary(undefined);
+  expect(await screen.findByText("library.filters.genres")).toBeTruthy();
+  expect(screen.queryByText("library.filters.years")).toBeNull();
+  expect(screen.queryByText("library.filters.tags")).toBeNull();
+  expect(requested.some((url) => url?.includes("combined-video"))).toBe(false);
+});
 
 test("renders the phone filter header without mounting TV sheets", async () => {
   stubReactNative({ OS: "ios", isTV: false });

@@ -833,6 +833,7 @@
     }
   },
   "library": {
+    "other_libraries": "Other libraries",
     "no_results": "No results",
     "no_libraries_found": "No libraries found",
     "jump_to_letter": "Jump to letter",

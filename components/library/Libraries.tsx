@@ -35,17 +35,20 @@ export const Libraries: React.FC = () => {
     enabled: !!api && !!user?.Id,
   });
 
-  // A books library opens the audiobook screens, which TV does not have.
+  // Movies and series already have their own shared grid.
   const libraries = useMemo(
     () =>
       data
         ?.filter((l) => !settings?.hiddenLibraries?.includes(l.Id!))
-        .filter((l) => !Platform.isTV || l.CollectionType !== "books") || [],
+        .filter(
+          (l) =>
+            l.CollectionType !== "movies" && l.CollectionType !== "tvshows",
+        ) || [],
     [data, settings?.hiddenLibraries],
   );
 
   useEffect(() => {
-    for (const item of data || []) {
+    for (const item of libraries) {
       queryClient.prefetchQuery({
         queryKey: ["library", item.Id],
         queryFn: async () => {
@@ -59,7 +62,7 @@ export const Libraries: React.FC = () => {
         staleTime: 60 * 1000,
       });
     }
-  }, [data, api, queryClient, user?.Id]);
+  }, [libraries, api, queryClient, user?.Id]);
 
   const insets = useSafeAreaInsets();
 
@@ -70,7 +73,7 @@ export const Libraries: React.FC = () => {
       </View>
     );
 
-  if (!libraries)
+  if (!libraries.length)
     return (
       <View className='h-full w-full flex justify-center items-center'>
         <Text className='text-lg text-neutral-500'>

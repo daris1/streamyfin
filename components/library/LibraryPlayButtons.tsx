@@ -9,15 +9,17 @@ import { HeaderIcon } from "@/components/common/HeaderIcon";
 const DISABLED_TINT = "#737373";
 
 interface Props {
-  onPlayAll: () => void;
+  favoritesOnly: boolean;
+  onToggleFavorites: () => void;
   onShuffle: () => void;
   /** Nothing to queue, or a queue is already being fetched. */
   disabled: boolean;
 }
 
-/** Play All and Shuffle for the header of a library page. */
+/** Favorites and Shuffle for the header of a library page. */
 export const LibraryPlayButtons: React.FC<Props> = ({
-  onPlayAll,
+  favoritesOnly,
+  onToggleFavorites,
   onShuffle,
   disabled,
 }) => {
@@ -27,12 +29,15 @@ export const LibraryPlayButtons: React.FC<Props> = ({
   return (
     <HeaderButtonGroup>
       <HeaderButton
-        onPress={onPlayAll}
-        disabled={disabled}
+        onPress={onToggleFavorites}
+        accessibilityState={{ selected: favoritesOnly }}
         accessibilityRole='button'
-        accessibilityLabel={t("library.play_all")}
+        accessibilityLabel={t("tabs.favorites")}
       >
-        <HeaderIcon name='play' tintColor={tintColor} />
+        <HeaderIcon
+          name={favoritesOnly ? "favorited" : "favorite"}
+          tintColor={favoritesOnly ? "#f43f5e" : "white"}
+        />
       </HeaderButton>
       <HeaderButton
         onPress={onShuffle}

@@ -228,6 +228,13 @@ export default function MoreLayout() {
         }}
       />
       <Stack.Screen
+        name='settings/other-libraries'
+        options={{
+          title: t("library.other_libraries"),
+          headerShown: !Platform.isTV,
+        }}
+      />
+      <Stack.Screen
         name='settings/network/page'
         options={{
           title: t("home.settings.network.title"),

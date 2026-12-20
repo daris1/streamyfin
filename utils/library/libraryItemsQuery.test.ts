@@ -154,3 +154,27 @@ describe("library items query", () => {
     },
   );
 });
+
+it.each([
+  ["all", ["Movie", "Series"]],
+  ["movies", ["Movie"]],
+  ["series", ["Series"]],
+] as const)(
+  "combines %s with genres, favorites and watch state",
+  (videoView, types) => {
+    const filter = { ...horrorMovies, videoView, favoritesOnly: true };
+    for (const query of [
+      buildLibraryItemsQuery(filter),
+      buildLibraryQueueQuery(filter, { shuffle: true }),
+    ]) {
+      expect(query.parentId).toBeUndefined();
+      expect(query.includeItemTypes).toEqual(types);
+      expect(query.filters).toEqual(
+        expect.arrayContaining(["IsFavorite", "IsUnplayed"]),
+      );
+      expect(query.genres).toEqual(["Horror"]);
+      if (videoView !== "movies")
+        expect(query.filters).not.toContain("IsNotFolder");
+    }
+  },
+);

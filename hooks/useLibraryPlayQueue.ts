@@ -4,6 +4,7 @@ import { useAtomValue } from "jotai";
 import { useCallback, useContext, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner-native";
+import { PLAY_QUEUE_MAX_ITEMS } from "@/constants/Playback";
 import { useShuffleQueue } from "@/hooks/useShuffleQueue";
 import { apiAtom } from "@/providers/JellyfinProvider";
 import {
@@ -37,13 +38,33 @@ export const useLibraryPlayQueue = (filter: LibraryItemsFilter | null) => {
           buildLibraryQueueQuery(filter, { shuffle }),
           libraryLanguageOptions(filter),
         );
+        let items = response.data.Items ?? [];
+        // Shuffle the filtered titles first. A favorite series can have no
+        // favorite episodes, so expand it without reapplying title filters.
+        if (filter.videoView && items[0]?.Type === "Series" && items[0].Id) {
+          if (navigation?.isFocused?.() === false) return;
+          const episodes = await getLibraryApi(api).getItems({
+            userId: filter.userId,
+            parentId: items[0].Id,
+            recursive: true,
+            includeItemTypes: ["Episode"],
+            sortBy: ["Random"],
+            fields: ["MediaSources"],
+            excludeLocationTypes: ["Virtual"],
+            limit: PLAY_QUEUE_MAX_ITEMS,
+            enableTotalRecordCount: false,
+          });
+          items = episodes.data.Items ?? [];
+        } else if (filter.videoView) {
+          items = items.filter((item) => item.Type === "Movie");
+        }
         // The answer can arrive after the user left the page, or after an
         // earlier tap already opened the player. Starting then would present
         // a player nobody asked for, or swap the queue under the one playing.
         if (navigation?.isFocused?.() === false) return;
         // The grid can show items while the queue comes back empty: an audio
         // playlist, or a library whose last match was just deleted.
-        if (!startQueue(response.data.Items ?? [])) {
+        if (!startQueue(items)) {
           toast(t("library.no_results"));
         }
       } catch (error) {

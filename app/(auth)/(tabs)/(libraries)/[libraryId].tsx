@@ -32,8 +32,6 @@ import { useCardGrid } from "@/components/cards/useCardGrid";
 import { HeaderButton } from "@/components/common/HeaderButton";
 import { Text } from "@/components/common/Text";
 import { FilterButton } from "@/components/filters/FilterButton";
-import { OfficialRatingsFilterButton } from "@/components/filters/OfficialRatingsFilterButton";
-import { ResetFiltersButton } from "@/components/filters/ResetFiltersButton";
 import { Loader } from "@/components/Loader";
 import { AlphabetRail } from "@/components/library/AlphabetRail";
 import { LibraryPlayButtons } from "@/components/library/LibraryPlayButtons";
@@ -86,10 +84,7 @@ import {
 } from "@/utils/atoms/filters";
 import { alphabetJumpParams } from "@/utils/jellyfin/alphabetJump";
 import { describeValueShape, isJellyfinId } from "@/utils/jellyfin/itemId";
-import {
-  getLanguageFilterLabel,
-  withSelectedLanguages,
-} from "@/utils/jellyfin/languageFilters";
+import { withSelectedLanguages } from "@/utils/jellyfin/languageFilters";
 import { nextStartIndex } from "@/utils/jellyfin/search";
 import { supportsNameBounds } from "@/utils/jellyfin/serverVersion";
 import {
@@ -97,6 +92,8 @@ import {
   isQueueableLibrary,
   type LibraryItemsFilter,
   libraryLanguageOptions,
+  VIDEO_VIEWS,
+  type VideoView,
 } from "@/utils/library/libraryItemsQuery";
 import {
   getLibraryTabFilters,
@@ -115,7 +112,9 @@ const OUTGOING_LIST_OPACITY = 0.4;
  */
 const LIST_HEADER_GAP = 16;
 
-const LibraryPage = () => {
+export const LibraryPage = ({ combined = false }: { combined?: boolean }) => {
+  const [view, setView] = useState<VideoView>("all");
+  const [favoritesOnly, setFavoritesOnly] = useState(false);
   const searchParams = useLocalSearchParams() as {
     libraryId: string;
     sortBy?: string;
@@ -123,7 +122,8 @@ const LibraryPage = () => {
     filterBy?: string;
     fromSeeAll?: string;
   };
-  const { libraryId, fromSeeAll } = searchParams;
+  const { fromSeeAll } = searchParams;
+  const libraryId = combined ? "combined-video" : searchParams.libraryId;
 
   const [api] = useAtom(apiAtom);
   const [user] = useAtom(userAtom);
@@ -231,22 +231,36 @@ const LibraryPage = () => {
         _setFilterBy([urlFilterBy]);
       } else {
         const fp = getFilterByPreference(libraryId, filterByPreference);
-        _setFilterBy(fp ? [fp] : []);
+        _setFilterBy(
+          fp && (Platform.isTV || fp !== FilterByOption.IsFavorite) ? [fp] : [],
+        );
       }
 
       // Genres / ratings / years / tags / languages have no URL params, only the
       // per-library memory.
       setSelectedGenres(getMultiFilterPreference(libraryId, genrePreference));
       setSelectedOfficialRatings(
-        getMultiFilterPreference(libraryId, officialRatingPreference),
+        Platform.isTV
+          ? getMultiFilterPreference(libraryId, officialRatingPreference)
+          : [],
       );
-      setSelectedYears(getMultiFilterPreference(libraryId, yearPreference));
-      setSelectedTags(getMultiFilterPreference(libraryId, tagPreference));
+      setSelectedYears(
+        Platform.isTV
+          ? getMultiFilterPreference(libraryId, yearPreference)
+          : [],
+      );
+      setSelectedTags(
+        Platform.isTV ? getMultiFilterPreference(libraryId, tagPreference) : [],
+      );
       setSelectedAudioLanguages(
-        getMultiFilterPreference(libraryId, audioLanguagePreference),
+        Platform.isTV
+          ? getMultiFilterPreference(libraryId, audioLanguagePreference)
+          : [],
       );
       setSelectedSubtitleLanguages(
-        getMultiFilterPreference(libraryId, subtitleLanguagePreference),
+        Platform.isTV
+          ? getMultiFilterPreference(libraryId, subtitleLanguagePreference)
+          : [],
       );
 
       // Last, and in the same batch: from here on the atoms are this library's.
@@ -384,7 +398,7 @@ const LibraryPage = () => {
 
   const nrOfCols = posterGridColumns(windowWidth);
 
-  const { data: library, isLoading: isLibraryLoading } = useQuery({
+  const { data: folder, isLoading: isLibraryLoading } = useQuery({
     queryKey: ["library", libraryId],
     queryFn: async () => {
       if (!api) return null;
@@ -394,14 +408,30 @@ const LibraryPage = () => {
       });
       return response.data;
     },
-    enabled: !!api && !!user?.Id && !!libraryId,
+    enabled: !combined && !!api && !!user?.Id && !!libraryId,
     staleTime: 60 * 1000,
   });
+
+  const library = useMemo<BaseItemDto | null | undefined>(
+    () =>
+      combined
+        ? {
+            Name: t("tabs.library"),
+            CollectionType:
+              view === "movies"
+                ? "movies"
+                : view === "series"
+                  ? "tvshows"
+                  : undefined,
+          }
+        : folder,
+    [combined, view, t, folder],
+  );
 
   // Collections and playlists that hold items of this library (Jellyfin 12).
   // The policy is covered by utils/library/libraryTabs.test.ts, the counts by
   // hooks/useLibraryTabs.test.tsx.
-  const tabState = useLibraryTabs(library);
+  const tabState = useLibraryTabs(folder);
   const { tabs, activeTab, setActiveTab } = tabState;
   const hasTabs = tabs.length > 1;
   const hasFilterBar = libraryTabUsesFilterBar(activeTab);
@@ -411,13 +441,15 @@ const LibraryPage = () => {
   // selection can only have been made through those buttons, an older server
   // ignores the parameters, and waiting for the version would send a first,
   // unfiltered request on a cold cache.
-  const languageFilters = useLanguageFilters(library);
+  const languageFilters = useLanguageFilters(
+    Platform.isTV ? folder : undefined,
+  );
   // Shared with the language filters above: one request for both.
   const serverVersion = useServerVersion();
 
   // Only a TV library has episodes still to air. `/Shows/Upcoming` answers for
   // any parent, with nothing.
-  const showUpcoming = library?.CollectionType === "tvshows";
+  const showUpcoming = !combined && library?.CollectionType === "tvshows";
   const openUpcoming = useCallback(() => {
     router.push({
       pathname: "/(auth)/(tabs)/(libraries)/upcoming",
@@ -442,6 +474,7 @@ const LibraryPage = () => {
   const filterKey =
     hasFilterBar && ownFilters
       ? [
+          [view, String(favoritesOnly)],
           ownFilters.genres,
           ownFilters.officialRatings,
           ownFilters.years,
@@ -511,6 +544,8 @@ const LibraryPage = () => {
       ownFilters && {
         userId: user?.Id,
         libraryId,
+        videoView: combined ? view : undefined,
+        favoritesOnly,
         collectionType: library?.CollectionType,
         sortBy: ownFilters.sortBy[0],
         sortOrder: ownFilters.sortOrder[0],
@@ -523,7 +558,16 @@ const LibraryPage = () => {
         subtitleLanguages: ownFilters.subtitleLanguages,
         serverVersion,
       },
-    [user?.Id, libraryId, library?.CollectionType, ownFilters, serverVersion],
+    [
+      combined,
+      view,
+      favoritesOnly,
+      user?.Id,
+      libraryId,
+      library?.CollectionType,
+      ownFilters,
+      serverVersion,
+    ],
   );
 
   const fetchItems = useCallback(
@@ -544,7 +588,9 @@ const LibraryPage = () => {
           parentId: itemsQuery.parentId,
           recursive: itemsQuery.recursive,
           ...getLibraryTabFilters(activeTab, itemsQuery),
-          ...getLibraryTabQuery(activeTab, library, Platform.isTV),
+          ...(combined
+            ? itemsQuery
+            : getLibraryTabQuery(activeTab, library, Platform.isTV)),
           ...jumpParams,
           limit: PAGE_SIZE,
           startIndex: pageParam,
@@ -559,7 +605,15 @@ const LibraryPage = () => {
 
       return response.data || null;
     },
-    [api, library, libraryFilter, activeTab, hasFilterBar, jumpParams],
+    [
+      combined,
+      api,
+      library,
+      libraryFilter,
+      activeTab,
+      hasFilterBar,
+      jumpParams,
+    ],
   );
 
   const itemsQueryKey = [
@@ -577,7 +631,7 @@ const LibraryPage = () => {
     // A jump moves within the list already on screen, so that list stays up
     // until the new page lands. Falling back to the loader would unmount the
     // page, and on TV take the focus off the letter that was just pressed.
-    placeholderData: jumpLetter ? keepPreviousData : undefined,
+    placeholderData: combined || jumpLetter ? keepPreviousData : undefined,
     getNextPageParam: (_lastPage, pages) => nextStartIndex(pages),
     initialPageParam: 0,
     enabled: !!api && !!user?.Id && !!library && !!libraryFilter,
@@ -625,7 +679,9 @@ const LibraryPage = () => {
     onPressItem: activeTab === "playlists" ? openPlaylistAsGrid : undefined,
   });
 
-  const generalFilters = useFilterOptions();
+  const generalFilters = useFilterOptions().filter(
+    (option) => Platform.isTV || option.key !== FilterByOption.IsFavorite,
+  );
   // The two language filters, described once for the mobile chips and the TV
   // buttons. Empty when the filters are not offered.
   const languageFilterEntries = useMemo(
@@ -678,10 +734,6 @@ const LibraryPage = () => {
         }}
         data={[
           {
-            key: "reset",
-            component: <ResetFiltersButton libraryId={libraryId} />,
-          },
-          {
             key: "genre",
             component: (
               <FilterButton
@@ -694,7 +746,7 @@ const LibraryPage = () => {
                     api,
                   ).getQueryFiltersLegacy({
                     userId: user?.Id,
-                    parentId: libraryId,
+                    parentId: combined ? undefined : libraryId,
                   });
                   return response.data.Genres || [];
                 }}
@@ -705,85 +757,6 @@ const LibraryPage = () => {
               />
             ),
           },
-          {
-            key: "year",
-            component: (
-              <FilterButton
-                className='mr-1'
-                id={libraryId}
-                queryKey='yearFilter'
-                queryFn={async () => {
-                  if (!api) return null;
-                  const response = await getFilterApi(
-                    api,
-                  ).getQueryFiltersLegacy({
-                    userId: user?.Id,
-                    parentId: libraryId,
-                  });
-                  return response.data.Years || [];
-                }}
-                set={setYears}
-                values={selectedYears}
-                title={t("library.filters.years")}
-                renderItemLabel={(item) => item.toString()}
-              />
-            ),
-          },
-          {
-            key: "tags",
-            component: (
-              <FilterButton
-                className='mr-1'
-                id={libraryId}
-                queryKey='tagsFilter'
-                queryFn={async () => {
-                  if (!api) return null;
-                  const response = await getFilterApi(
-                    api,
-                  ).getQueryFiltersLegacy({
-                    userId: user?.Id,
-                    parentId: libraryId,
-                  });
-                  return response.data.Tags || [];
-                }}
-                set={setTags}
-                values={selectedTags}
-                title={t("library.filters.tags")}
-                renderItemLabel={(item) => item.toString()}
-              />
-            ),
-          },
-          {
-            key: "officialRatings",
-            component: (
-              <OfficialRatingsFilterButton
-                libraryId={libraryId}
-                collectionType={library?.CollectionType}
-                enabled={!!library}
-                set={setOfficialRatings}
-                values={selectedOfficialRatings}
-                title={t("library.filters.official_ratings")}
-              />
-            ),
-          },
-          ...languageFilterEntries.map((filter) => ({
-            key: filter.key,
-            component: (
-              <FilterButton
-                className='mr-1'
-                id={libraryId}
-                queryKey={filter.key}
-                options={filter.options.map((option) => option.value)}
-                set={filter.set}
-                values={filter.selected}
-                title={filter.title}
-                renderItemLabel={(item) =>
-                  getLanguageFilterLabel(filter.options, item)
-                }
-                multiple
-              />
-            ),
-          })),
           {
             key: "sortBy",
             component: (
@@ -827,7 +800,7 @@ const LibraryPage = () => {
                 className='mr-1'
                 id={libraryId}
                 queryKey='filters'
-                queryFn={async () => generalFilters.map((s) => s.key)}
+                options={generalFilters.map((s) => s.key)}
                 set={setFilter}
                 values={filterBy}
                 title={t("library.filters.filter_by")}
@@ -848,14 +821,7 @@ const LibraryPage = () => {
       user?.Id,
       selectedGenres,
       setGenres,
-      selectedYears,
-      setYears,
-      selectedTags,
-      setTags,
-      library,
-      selectedOfficialRatings,
-      setOfficialRatings,
-      languageFilterEntries,
+      combined,
       sortBy,
       setSortBy,
       sortOrder,
@@ -878,7 +844,9 @@ const LibraryPage = () => {
   // The queue is the items tab's list: a collections or playlists tab lists
   // containers, which no player opens one after another.
   const canQueue =
-    hasFilterBar && !!library && isQueueableLibrary(library.CollectionType);
+    hasFilterBar &&
+    !!library &&
+    (combined || isQueueableLibrary(library.CollectionType));
   const isEmpty = flatData.length === 0;
   // The header has one right-hand slot, so everything that goes there is set
   // in one place. A show library gets Upcoming and is never queueable, so the
@@ -895,7 +863,8 @@ const LibraryPage = () => {
         : canQueue
           ? () => (
               <LibraryPlayButtons
-                onPlayAll={playAll}
+                favoritesOnly={favoritesOnly}
+                onToggleFavorites={() => setFavoritesOnly((value) => !value)}
                 onShuffle={shuffle}
                 disabled={isEmpty || isStarting}
               />
@@ -908,7 +877,7 @@ const LibraryPage = () => {
     openUpcoming,
     t,
     canQueue,
-    playAll,
+    favoritesOnly,
     shuffle,
     isEmpty,
     isStarting,
@@ -948,7 +917,7 @@ const LibraryPage = () => {
 
   // Keep tabs mounted while their new list loads. Without its own filters
   // the query has not started, which is not an empty library.
-  if (isLibraryLoading || !ownFilters || (isLoading && !hasTabs))
+  if (isLibraryLoading || !ownFilters || (isLoading && !hasTabs && !combined))
     return (
       <View className='w-full h-full flex items-center justify-center'>
         <Loader />
@@ -989,6 +958,13 @@ const LibraryPage = () => {
               setListHeaderHeight(event.nativeEvent.layout.height)
             }
           >
+            {combined && (
+              <LibraryTabs
+                tabs={VIDEO_VIEWS}
+                activeTab={view}
+                onSelect={setView}
+              />
+            )}
             {hasTabs && (
               <LibraryTabs
                 tabs={tabs}

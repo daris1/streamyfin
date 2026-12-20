@@ -1,6 +1,7 @@
 import { useTranslation } from "react-i18next";
 import { Platform, TouchableOpacity, View } from "react-native";
 import { Text } from "@/components/common/Text";
+import type { VideoView } from "@/utils/library/libraryItemsQuery";
 import {
   LIBRARY_TAB_LABEL_KEYS,
   type LibraryTab,
@@ -26,14 +27,24 @@ const { pickerStyle, tag } = Platform.isTV
  */
 const SEGMENTED_CONTROL_HEIGHT = 36;
 
-interface Props {
-  tabs: LibraryTab[];
-  activeTab: LibraryTab;
-  onSelect: (tab: LibraryTab) => void;
+const LABELS = {
+  ...LIBRARY_TAB_LABEL_KEYS,
+  all: "library.filters.all",
+  movies: "library.item_types.movies",
+  series: "library.item_types.series",
+} as const;
+interface Props<T extends LibraryTab | VideoView> {
+  tabs: readonly T[];
+  activeTab: T;
+  onSelect: (tab: T) => void;
 }
 
 /** The segmented control that switches a library between its tabs. */
-export const LibraryTabs: React.FC<Props> = ({ tabs, activeTab, onSelect }) => {
+export const LibraryTabs = <T extends LibraryTab | VideoView>({
+  tabs,
+  activeTab,
+  onSelect,
+}: Props<T>) => {
   const { t } = useTranslation();
 
   // The system's own control on iOS, which is glass from iOS 26 like the
@@ -49,7 +60,7 @@ export const LibraryTabs: React.FC<Props> = ({ tabs, activeTab, onSelect }) => {
           >
             {tabs.map((tab) => (
               <SwiftUIText key={tab} modifiers={[tag(tab)]}>
-                {t(LIBRARY_TAB_LABEL_KEYS[tab])}
+                {t(LABELS[tab])}
               </SwiftUIText>
             ))}
           </Picker>
@@ -85,7 +96,7 @@ export const LibraryTabs: React.FC<Props> = ({ tabs, activeTab, onSelect }) => {
                 selected ? "text-white" : "text-neutral-400"
               }`}
             >
-              {t(LIBRARY_TAB_LABEL_KEYS[tab])}
+              {t(LABELS[tab])}
             </Text>
           </TouchableOpacity>
         );

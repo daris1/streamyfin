@@ -14,7 +14,12 @@ import { sortsSeriesDatePlayedQuickly } from "@/utils/jellyfin/serverVersion";
 type CollectionType = BaseItemDto["CollectionType"];
 
 /** What the filter bar of a library page currently selects. */
+export const VIDEO_VIEWS = ["all", "movies", "series"] as const;
+export type VideoView = (typeof VIDEO_VIEWS)[number];
+
 export interface LibraryItemsFilter {
+  videoView?: VideoView;
+  favoritesOnly?: boolean;
   userId?: string;
   libraryId: string;
   collectionType?: CollectionType;
@@ -84,6 +89,8 @@ export const serverSortBy = (
  */
 export const buildLibraryItemsQuery = ({
   userId,
+  videoView,
+  favoritesOnly,
   libraryId,
   collectionType,
   sortBy,
@@ -97,21 +104,31 @@ export const buildLibraryItemsQuery = ({
 }: LibraryItemsFilter): LibraryApiGetItemsRequest => {
   return {
     userId,
-    parentId: libraryId,
+    parentId: videoView ? undefined : libraryId,
+    ...(videoView ? { collapseBoxSetItems: false } : {}),
     sortBy: [
       serverSortBy(sortBy, collectionType, serverVersion),
       "SortName",
       "ProductionYear",
     ],
     sortOrder: [sortOrder],
-    filters: filterBy,
+    filters: favoritesOnly
+      ? [...new Set<ItemFilter>([...filterBy, "IsFavorite"])]
+      : filterBy,
     // true is needed for merged versions
     recursive: true,
     genres,
     officialRatings,
     tags,
     years: years.map((year) => Number.parseInt(year, 10)),
-    includeItemTypes: getLibraryItemTypes(collectionType),
+    includeItemTypes:
+      videoView === "all"
+        ? ["Movie", "Series"]
+        : videoView === "movies"
+          ? ["Movie"]
+          : videoView === "series"
+            ? ["Series"]
+            : getLibraryItemTypes(collectionType),
   };
 };
 
@@ -154,8 +171,12 @@ export const buildLibraryQueueQuery = (
   return {
     ...query,
     ...(shuffle ? { sortBy: ["Random"], sortOrder: undefined } : {}),
-    filters: [...filter.filterBy, "IsNotFolder"],
-    mediaTypes: ["Video"],
+    ...(filter.videoView && filter.videoView !== "movies"
+      ? {}
+      : {
+          filters: [...(query.filters ?? []), "IsNotFolder" as const],
+          mediaTypes: ["Video" as const],
+        }),
     // A server that groups movies into collections would answer with the box
     // sets, which no player can open.
     collapseBoxSetItems: false,

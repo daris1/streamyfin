@@ -5,7 +5,9 @@ Expo 58, React Native TV 0.88, TypeScript and Bun. One app for Android, iOS and 
 | Task | Start here |
 | --- | --- |
 | Startup, routing | `index.ts` registers audio, `app/_layout.tsx` wires providers, Query cache and navigation. Routes under `app/(auth)/(tabs)`. Use `hooks/useAppRouter.ts` for offline navigation. |
+| Mobile Library | `(libraries)/index.tsx` uses the combined grid in `[libraryId].tsx`. See `utils/library/libraryItemsQuery.ts` and `hooks/useLibraryPlayQueue.ts`. |
 | UI | `components/`, `hooks/`, `constants/`. Check TV counterparts and explicit `Platform.isTV` branches. Server images use `components/common/ServerImage`. |
+| Manual server selection | `providers/NetworkStatusProvider.tsx`, `utils/jellyfin/serverAddresses.ts`, [account behavior](docs/local-and-tailscale.md). |
 | Server and state | `providers/JellyfinProvider.tsx`, `utils/jellyfin/`, `utils/atoms/settings.ts`, `utils/mmkv.ts`. Seerr lives in `utils/seerr/`. |
 | Video and casting | `providers/NativePlayerProvider.tsx`, `app/(auth)/player/`, `utils/directPlayer/`, `utils/cast/`, `utils/syncplay/`. Native engines in `modules/mpv-player` and `modules/exoplayer-player`. |
 | Music and books | `providers/{Music,Audiobook}PlayerProvider.tsx`, `utils/music/{persistence,nativeQueue}.ts`, `services/PlaybackService.ts`. |

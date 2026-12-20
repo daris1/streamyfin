@@ -1,11 +1,14 @@
 # Fork status
 
-- Integrated LAN-first login and automatic Tailscale fallback on mobile and TV
-  (0de91a65). New logins save accounts without a PIN, even across sign-out.
-  See [connection and account behavior](docs/local-and-tailscale.md).
-- Integrated [mobile direct-player quick menus](docs/player-quick-menus.md)
-  (e514f710) for speed, audio, subtitles, quality and chapter selection.
-  Device checks pending for network handover, account switching and playback.
+- Mobile Library opens the combined Movie and Series grid. The heart filters
+  titles before shuffle. Other libraries, admin sessions and optional links
+  remain in Settings. The phone tab now opens Settings directly.
+- [Manual Local and Tailscale selection](docs/local-and-tailscale.md) replaces
+  network-based switching on mobile and TV. Existing account keys stay stable.
+- [Classic player](docs/player-quick-menus.md) supports pinch, double tap and
+  five speed presets. Mobile headers omit SyncPlay and swap output and download.
+- Device verification pending for gestures, account switching, TV focus,
+  orientation, filtered shuffle and offline recovery.
 
 - Build Apps on relevant pushes to develop/master or manual dispatch produces
   `streamyfin-arm64-release` (APK + SHA256SUMS, 7 days). CI uses Expo's default
@@ -20,6 +23,6 @@
 - SDK package is android-37.0, Expo compileSdk is 37. Crowdin is manual and
   requires CROWDIN_PROJECT_ID and CROWDIN_PERSONAL_TOKEN. Seerr refresh is manual.
   Discord and upstream-only conflict labeling are disabled.
-- Pending verification in Actions and on devices: first ARM64 build, warm-cache
+- Pending verification in Actions and on devices: warm-cache
   time, APK bytes, cold launch and RAM, playback restoration and TV language picker.
   Compare against upstream base `985dd5aa` under matching conditions.
