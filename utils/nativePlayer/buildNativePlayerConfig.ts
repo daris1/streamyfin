@@ -802,7 +802,7 @@ export async function buildNativePlayerConfig(params: {
       volumeSwipeEnabled:
         !Platform.isTV && settings.enableRightSideVolumeSwipe !== false,
       holdToSpeedEnabled: !Platform.isTV && settings.enableHoldToSpeed,
-      holdToSpeedRate: settings.holdToSpeedRate,
+      holdToSpeedRate: videoSpeed(settings.holdToSpeedRate, 2),
       pinchToZoomEnabled: !Platform.isTV && settings.enablePinchToZoom,
       doubleTapToSeekEnabled: !Platform.isTV && settings.enableDoubleTapToSeek,
       confirmExitEnabled: settings.confirmBeforeStoppingPlayback,

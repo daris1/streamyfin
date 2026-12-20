@@ -161,7 +161,10 @@ const DropdownView = ({
       style={[
         styles.row,
         active === "speed" && {
-          height: Math.min(44, (maxHeight - 14) / PLAYBACK_SPEEDS.length),
+          height: Math.max(
+            0,
+            Math.min(44, (maxHeight - 14) / PLAYBACK_SPEEDS.length),
+          ),
           minHeight: 0,
           paddingVertical: 0,
         },
@@ -247,7 +250,10 @@ const DropdownView = ({
             },
           ]}
         >
-          <ScrollView contentContainerStyle={{ padding: 6 }}>
+          <ScrollView
+            scrollEnabled={active !== "speed"}
+            contentContainerStyle={{ padding: 6 }}
+          >
             {active !== "speed" && (
               <Text style={styles.heading}>{labels[active]}</Text>
             )}

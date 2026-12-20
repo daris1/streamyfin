@@ -2,6 +2,7 @@ import { Ionicons } from "@expo/vector-icons";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Animated, Pressable, useWindowDimensions } from "react-native";
 import { Text } from "@/components/common/Text";
+import { videoSpeed } from "@/constants/PlaybackSpeed";
 import { useHaptic } from "@/hooks/useHaptic";
 import { useSettings } from "@/utils/atoms/settings";
 import { CONTROLS_CONSTANTS } from "./constants";
@@ -208,7 +209,7 @@ export const GestureOverlay = ({
       }).start();
       showFeedback(
         "play-forward",
-        `${settings.holdToSpeedRate}x`,
+        `${videoSpeed(settings.holdToSpeedRate, 2)}x`,
         undefined,
         true,
         "top",

@@ -262,3 +262,32 @@ describe("library Play All and Shuffle", () => {
     expect(mockPlayMedia).toHaveBeenCalledTimes(1);
   });
 });
+
+test("shuffle expands a favorite series without requiring favorite episodes", async () => {
+  const { api, wrapper, store } = setup([]);
+  api.mock.resetHandlers();
+  api.mock
+    .onGet(/\/Items/)
+    .replyOnce(200, { Items: [{ Id: "show", Type: "Series" }] });
+  api.mock
+    .onGet(/\/Items/)
+    .replyOnce(200, { Items: [{ ...movie("episode"), Type: "Episode" }] });
+  const { result } = await renderHook(
+    () =>
+      useLibraryPlayQueue({
+        ...horrorMovies,
+        videoView: "all",
+        favoritesOnly: true,
+      }),
+    { wrapper },
+  );
+  await act(() => result.current.shuffle());
+  const [titles, episodes] = api.mock.history.get.map(
+    (request) => new URL(request.url!).searchParams,
+  );
+  expect(titles.getAll("filters")).toContain("IsFavorite");
+  expect(episodes.get("parentId")).toBe("show");
+  expect(episodes.get("includeItemTypes")).toBe("Episode");
+  expect(episodes.has("filters")).toBe(false);
+  expect(store.get(shuffleQueueAtom)?.items[0].Id).toBe("episode");
+});

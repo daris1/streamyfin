@@ -46,6 +46,7 @@ export const LibraryTabs = <T extends LibraryTab | VideoView>({
   onSelect,
 }: Props<T>) => {
   const { t } = useTranslation();
+  const label = (tab: LibraryTab | VideoView) => t(LABELS[tab]);
 
   // The system's own control on iOS, which is glass from iOS 26 like the
   // header buttons and the tab bar around it.
@@ -60,7 +61,7 @@ export const LibraryTabs = <T extends LibraryTab | VideoView>({
           >
             {tabs.map((tab) => (
               <SwiftUIText key={tab} modifiers={[tag(tab)]}>
-                {t(LABELS[tab])}
+                {label(tab)}
               </SwiftUIText>
             ))}
           </Picker>
@@ -96,7 +97,7 @@ export const LibraryTabs = <T extends LibraryTab | VideoView>({
                 selected ? "text-white" : "text-neutral-400"
               }`}
             >
-              {t(LABELS[tab])}
+              {label(tab)}
             </Text>
           </TouchableOpacity>
         );

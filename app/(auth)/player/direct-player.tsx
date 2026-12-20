@@ -54,6 +54,7 @@ import {
 } from "@/components/video-player/controls/utils/playback-speed-settings";
 import { VideoPlayerView } from "@/components/video-player/VideoPlayerView";
 import { PROGRESS_REPORT_INTERVAL } from "@/constants/Playback";
+import { videoSpeed } from "@/constants/PlaybackSpeed";
 import useRouter from "@/hooks/useAppRouter";
 import { useHaptic } from "@/hooks/useHaptic";
 import { useNetworkStatus } from "@/hooks/useNetworkStatus";
@@ -427,7 +428,9 @@ export default function DirectPlayerPage() {
   const handleHoldSpeedStart = useCallback(async () => {
     if (speedBeforeHoldRef.current !== null) return;
     speedBeforeHoldRef.current = currentPlaybackSpeed;
-    await videoRef.current?.setSpeed?.(settings?.holdToSpeedRate ?? 2.0);
+    await videoRef.current?.setSpeed?.(
+      videoSpeed(settings?.holdToSpeedRate ?? 2, 2),
+    );
   }, [currentPlaybackSpeed, settings?.holdToSpeedRate]);
 
   const handleHoldSpeedEnd = useCallback(async () => {
