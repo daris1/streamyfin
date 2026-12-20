@@ -1,6 +1,6 @@
 import { Ionicons } from "@expo/vector-icons";
 import { useTranslation } from "react-i18next";
-import { TouchableOpacity, View } from "react-native";
+import { StyleSheet, TouchableOpacity, View } from "react-native";
 import { FilterChip } from "./FilterChip";
 
 interface Props {
@@ -39,7 +39,10 @@ export function ActiveLibraryFilters({
   if (!chips.length) return null;
 
   return (
-    <View className='flex-row items-center px-[15px] pb-3'>
+    <View
+      className='flex-row items-center mx-[15px] pb-1 border-neutral-800'
+      style={{ borderTopWidth: StyleSheet.hairlineWidth }}
+    >
       <View className='flex-1 flex-row flex-wrap gap-y-1'>
         {chips.map(({ key, label, remove }) => (
           <FilterChip

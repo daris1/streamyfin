@@ -34,4 +34,5 @@ test("removes one genre independently and resets all three filter sources", asyn
     <ActiveLibraryFilters {...props} genres={[]} favorites={false} />,
   );
   expect(screen.queryByRole("button", reset)).toBeNull();
+  expect(screen.toJSON()).toBeNull();
 });

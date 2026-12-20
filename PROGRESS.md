@@ -1,7 +1,10 @@
 # Fork status
 
 - Mobile Home shows Continue watching, New movies, New series and Favorites.
-  The carousel setting switches between large and compact resume cards.
+  The carousel setting switches between two sizes of compact 16:9 resume cards.
+  The three poster rows fit about three titles on phones and more on tablets.
+  Full grids and Discover retain their sizing. Home and Library share a native
+  header surface with the taller mobile tab bar.
   Poster rows and their full grids share pages. Favorites uses the signed-in
   Jellyfin user's favorite movies and series. Next up, additional media and
   plugin rows remain available. Server-defined Home layouts keep their order.
@@ -14,7 +17,7 @@
   libraries and switch latency. No tests or APK build were run for this change.
 
 - Phone and TV omit Actors and Studios from Library and Seerr search results.
-- Mobile Discover shares the Library video tabs and Home poster sizing.
+- Mobile Discover shares the Library video tabs and Home grid sizing.
   Compact Seerr request cards show availability and approval states.
   Category grids reuse filtered [Diskovarr](docs/diskovarr.md) results.
   Up to five preferred-first genre rows have at least three distinct picks.
@@ -30,7 +33,8 @@
   titles before shuffle. All, Movies and Series offer up to ten translated genre groups from visible libraries.
   Saved selections apply only where available. Grid and shuffle share one OR filter.
   Seven video sorts default to Name. Tap a group or optional filter again to clear it.
-  Active filters reuse the toolbar chips with a close icon and wrap onto new lines. The purple reset icon on the right
+  A thin divider appears only above selected filters. Muted purple chips
+  wrap onto new lines and keep their close icons. The purple reset icon on the right
   clears genres, Filter by and the heart,
   preserving the current view, sort field and direction.
   Hidden video views are filtered from the combined grid and shuffle.

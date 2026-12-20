@@ -871,6 +871,9 @@ export const LibraryPage = ({ combined = false }: { combined?: boolean }) => {
       combined ? t(`library.filters.video_genres.${item}`) : item,
     [combined, t],
   );
+  const filterLabel =
+    generalFilters.find(({ key }) => key === filterBy[0])?.value ?? filterBy[0];
+  const hasActiveFilters = genreKeys.length > 0 || !!filterLabel || favoritesOnly;
   const FilterBar = useCallback(
     () => (
       <FlatList
@@ -879,7 +882,8 @@ export const LibraryPage = ({ combined = false }: { combined?: boolean }) => {
         contentContainerStyle={{
           display: "flex",
           paddingHorizontal: 15,
-          paddingVertical: LIST_HEADER_GAP,
+          paddingTop: LIST_HEADER_GAP,
+          paddingBottom: hasActiveFilters ? LIST_HEADER_GAP / 2 : LIST_HEADER_GAP,
           flexDirection: "row",
         }}
         data={[
@@ -980,6 +984,7 @@ export const LibraryPage = ({ combined = false }: { combined?: boolean }) => {
       api,
       user?.Id,
       genreKeys,
+      hasActiveFilters,
       genreLabel,
       setGenres,
       combined,
@@ -1179,10 +1184,7 @@ export const LibraryPage = ({ combined = false }: { combined?: boolean }) => {
                   genres={genreKeys}
                   genreLabel={genreLabel}
                   setGenres={setGenres}
-                  filterLabel={
-                    generalFilters.find(({ key }) => key === filterBy[0])
-                      ?.value ?? filterBy[0]
-                  }
+                  filterLabel={filterLabel}
                   clearFilter={() => setFilter([])}
                   favorites={favoritesOnly}
                   clearFavorites={() => setFavoritesOnly(false)}
