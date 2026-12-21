@@ -13,21 +13,19 @@ import { ItemImage } from "@/components/common/ItemImage";
 import { Image } from "@/components/common/ServerImage";
 import { DownloadSingleItem } from "@/components/DownloadItem";
 import { ItemCollections } from "@/components/ItemCollections";
+import { DetailPlayback, useDetailPlayback } from "@/components/item/DetailPlayback";
+import { useDetailCover } from "@/hooks/useDetailCover";
 import { DetailActions } from "@/components/item/DetailActions";
 import { ItemCredits } from "@/components/item/ItemCredits";
 import { ItemPeopleSections } from "@/components/item/ItemPeopleSections";
 import { UnplayableNotice } from "@/components/item/UnplayableNotice";
-import { MediaSourceButton } from "@/components/MediaSourceButton";
 import { OverviewText } from "@/components/OverviewText";
 import { ParallaxScrollView } from "@/components/ParallaxPage";
-import { PlayButton } from "@/components/PlayButton";
 import { PlayedStatus } from "@/components/PlayedStatus";
 import { SimilarItems } from "@/components/SimilarItems";
 import { CurrentSeries } from "@/components/series/CurrentSeries";
 import { SeasonEpisodesCarousel } from "@/components/series/SeasonEpisodesCarousel";
-import { SyncPlayQueueButton } from "@/components/syncplay/SyncPlayQueueButton";
 import { LOGO_HEIGHT } from "@/constants/Images";
-import useDefaultPlaySettings from "@/hooks/useDefaultPlaySettings";
 import { useImageColorsReturn } from "@/hooks/useImageColorsReturn";
 import { useOrientation } from "@/hooks/useOrientation";
 import { useSafeAreaInsets } from "@/hooks/useSafeAreaInsets";
@@ -80,13 +78,6 @@ const ItemContentMobile: React.FC<ItemContentProps> = ({
   const [api] = useAtom(apiAtom);
   const isOffline = useOfflineMode();
   const { getDownloadedItemById } = useDownload();
-  // A download pins the tracks it was pulled with, and only the record knows
-  // them: resolving against the server media source hands back an index for a
-  // stream the local file may not contain.
-  const downloadedTracks =
-    isOffline && item?.Id
-      ? getDownloadedItemById(item.Id)?.userData
-      : undefined;
   const { settings } = useSettings();
   const { orientation } = useOrientation();
   const navigation = useNavigation();
@@ -96,7 +87,10 @@ const ItemContentMobile: React.FC<ItemContentProps> = ({
   const itemColors = useImageColorsReturn({ item });
 
   const [loadingLogo, setLoadingLogo] = useState(true);
-  const [headerHeight, setHeaderHeight] = useState(HEADER_HEIGHT);
+  const headerHeight =
+    orientation === ScreenOrientation.OrientationLock.PORTRAIT_UP
+      ? HEADER_HEIGHT
+      : LANDSCAPE_HEADER_HEIGHT;
   const { width: windowWidth } = useWindowDimensions();
 
   // The header image is requested for the portrait header in either
@@ -106,9 +100,10 @@ const ItemContentMobile: React.FC<ItemContentProps> = ({
   const headerImageHeight =
     item?.Type === "Movie" ? MOVIE_HEADER_HEIGHT : HEADER_HEIGHT;
 
-  const [selectedOptions, setSelectedOptions] = useState<
-    SelectedOptions | undefined
-  >(undefined);
+  const playback = useDetailPlayback(itemWithSources ?? item);
+  const { selectedOptions } = playback;
+  const cover = useDetailCover();
+  const movie = item?.Type === "Movie";
 
   // On Jellyfin 12 each version keeps its own resume point and played state.
   // A downloaded item keeps the page as it was: Play can open the download,
@@ -132,14 +127,6 @@ const ItemContentMobile: React.FC<ItemContentProps> = ({
     [item, versionItem],
   );
 
-  // Use itemWithSources for play settings since it has MediaSources data
-  const {
-    defaultAudioIndex,
-    defaultBitrate,
-    defaultMediaSource,
-    defaultSubtitleIndex,
-  } = useDefaultPlaySettings(itemWithSources ?? item, settings);
-
   const logoUrl = useMemo(
     () =>
       getItemImageUrl(api, item, "logo", {
@@ -155,23 +142,6 @@ const ItemContentMobile: React.FC<ItemContentProps> = ({
   const loading = useMemo(() => {
     return Boolean(logoUrl && loadingLogo);
   }, [loadingLogo, logoUrl]);
-
-  // Needs to automatically change the selected to the default values for default indexes.
-  useEffect(() => {
-    setSelectedOptions(() => ({
-      bitrate: defaultBitrate,
-      mediaSource: defaultMediaSource ?? undefined,
-      subtitleIndex:
-        downloadedTracks?.subtitleStreamIndex ?? defaultSubtitleIndex ?? -1,
-      audioIndex: downloadedTracks?.audioStreamIndex ?? defaultAudioIndex,
-    }));
-  }, [
-    defaultAudioIndex,
-    defaultBitrate,
-    defaultSubtitleIndex,
-    defaultMediaSource,
-    downloadedTracks,
-  ]);
 
   useEffect(() => {
     if (!Platform.isTV && itemWithSources) {
@@ -231,15 +201,6 @@ const ItemContentMobile: React.FC<ItemContentProps> = ({
     settings.hideWatchlistsTab,
   ]);
 
-  useEffect(() => {
-    if (item) {
-      if (orientation !== ScreenOrientation.OrientationLock.PORTRAIT_UP)
-        setHeaderHeight(LANDSCAPE_HEADER_HEIGHT);
-      else if (item.Type === "Movie") setHeaderHeight(MOVIE_HEADER_HEIGHT);
-      else setHeaderHeight(HEADER_HEIGHT);
-    }
-  }, [item, orientation]);
-
   if (!item || !selectedOptions) return null;
 
   return (
@@ -252,7 +213,9 @@ const ItemContentMobile: React.FC<ItemContentProps> = ({
     >
       <ParallaxScrollView
         className='flex-1'
-        headerHeight={headerHeight}
+        headerHeight={movie ? cover.headerHeight : headerHeight}
+        artworkHeight={movie ? MOVIE_HEADER_HEIGHT : undefined}
+        logoHeight={movie ? cover.logoHeight : undefined}
         headerImage={
           <View style={[{ flex: 1 }]}>
             <ItemImage
@@ -260,6 +223,8 @@ const ItemContentMobile: React.FC<ItemContentProps> = ({
               item={item}
               width={windowWidth}
               height={headerImageHeight}
+              contentFit='cover'
+              contentPosition={movie ? "bottom" : "center"}
               style={{
                 width: "100%",
                 height: "100%",
@@ -274,7 +239,7 @@ const ItemContentMobile: React.FC<ItemContentProps> = ({
                 uri: logoUrl,
               }}
               style={{
-                height: LOGO_HEIGHT,
+                height: movie ? cover.logoHeight : LOGO_HEIGHT,
                 width: "100%",
               }}
               contentFit='contain'
@@ -287,40 +252,24 @@ const ItemContentMobile: React.FC<ItemContentProps> = ({
         }
       >
         <View className='flex flex-col bg-transparent shrink'>
-          <View className='flex flex-col px-4 w-full pt-2 mb-2 shrink'>
+          <View
+            onLayout={movie ? cover.measureActions : undefined}
+            className='flex flex-col px-4 w-full pt-2 mb-2 shrink'
+          >
             <ItemHeader item={item} className='mb-2' />
 
             {/* A Book, a Season or a folder can land on this page (home
                 rows, the libraries tab, a deep link) but has no stream:
                 say so rather than offer a Play button that cannot work. */}
             {isPlayableItem(item) ? (
-              <View className='flex flex-row px-0 mb-2 justify-between space-x-2'>
-                <PlayButton
-                  selectedOptions={selectedOptions}
-                  item={playButtonItem ?? item}
-                  colors={itemColors}
-                  // The resume point shown is still the primary version's.
-                  disabled={isVersionPending}
-                />
-                <View className='w-1' />
-                <SyncPlayQueueButton
-                  items={[item]}
-                  color={itemColors.primary}
-                  iconColor={itemColors.text}
-                  // Its own gap to the next button, the one Play has: it is
-                  // only there in a group, so a spacer in the row would be
-                  // there always.
-                  trailingGap={12}
-                />
-                {!isOffline && (
-                  <MediaSourceButton
-                    selectedOptions={selectedOptions}
-                    setSelectedOptions={setSelectedOptions}
-                    item={itemWithSources}
-                    colors={itemColors}
-                  />
-                )}
-              </View>
+              <DetailPlayback
+                {...playback}
+                item={item}
+                playItem={playButtonItem ?? item}
+                source={itemWithSources}
+                colors={itemColors}
+                disabled={isVersionPending}
+              />
             ) : (
               <UnplayableNotice item={item} className='mb-2' />
             )}

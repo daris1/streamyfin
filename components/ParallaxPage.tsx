@@ -43,8 +43,11 @@ export const PARALLAX_HEADER_HEIGHT = 400;
 interface Props extends ViewProps {
   headerImage: ReactElement;
   logo?: ReactElement;
+  logoHeight?: number;
   episodePoster?: ReactElement;
   headerHeight?: number;
+  /** Keep the original artwork scale and clip from the top. */
+  artworkHeight?: number;
   onEndReached?: (() => void) | null | undefined;
 }
 
@@ -53,7 +56,9 @@ export const ParallaxScrollView: React.FC<PropsWithChildren<Props>> = ({
   headerImage,
   episodePoster,
   headerHeight = PARALLAX_HEADER_HEIGHT,
+  artworkHeight,
   logo,
+  logoHeight = LOGO_HEIGHT,
   onEndReached,
   ...props
 }: Props) => {
@@ -110,11 +115,11 @@ export const ParallaxScrollView: React.FC<PropsWithChildren<Props>> = ({
         }}
       >
         <Animated.View ref={originRef} collapsable={false} />
-        {logo && (
+        {logo && logoHeight > 0 && (
           <View
             style={{
-              top: headerHeight - 200,
-              height: LOGO_HEIGHT,
+              top: headerHeight - logoHeight - 70,
+              height: logoHeight,
             }}
             className='absolute left-0 w-full z-40 px-4 flex justify-center items-center'
           >
@@ -131,7 +136,22 @@ export const ParallaxScrollView: React.FC<PropsWithChildren<Props>> = ({
             headerAnimatedStyle,
           ]}
         >
-          {headerImage}
+          {artworkHeight ? (
+            <View style={{ flex: 1, overflow: "hidden" }}>
+              <View
+                style={{
+                  position: "absolute",
+                  bottom: 0,
+                  width: "100%",
+                  height: Math.max(artworkHeight, headerHeight),
+                }}
+              >
+                {headerImage}
+              </View>
+            </View>
+          ) : (
+            headerImage
+          )}
         </Animated.View>
 
         <View

@@ -13,6 +13,8 @@ import {
 import { HeaderIcon } from "@/components/common/HeaderIcon";
 import { Image } from "@/components/common/ServerImage";
 import { Text } from "@/components/common/Text";
+import { SeriesPlayback } from "@/components/item/DetailPlayback";
+import { useDetailCover } from "@/hooks/useDetailCover";
 import { DetailActions } from "@/components/item/DetailActions";
 import { ItemCredits } from "@/components/item/ItemCredits";
 import { ParallaxScrollView } from "@/components/ParallaxPage";
@@ -38,6 +40,7 @@ import { getSeriesPlaybackTarget } from "@/utils/seriesPlaybackTarget";
 const HEADER_HEIGHT = 400;
 
 const page: React.FC = () => {
+  const cover = useDetailCover();
   const navigation = useNavigation();
   const { t } = useTranslation();
   const { width: windowWidth } = useWindowDimensions();
@@ -167,8 +170,10 @@ const page: React.FC = () => {
 
   // Counted the way the queue is built: a series of placeholders for
   // missing episodes has nothing to shuffle, and one episode is no shuffle.
+  const playable = playableQueueItems(allEpisodes ?? []);
+  const target = getSeriesPlaybackTarget(playable);
   const shuffleButton =
-    allEpisodes && playableQueueItems(allEpisodes).length > 1 ? (
+    allEpisodes && playable.length > 1 ? (
       <HeaderButton
         onPress={() => startShuffle(allEpisodes, { isOffline })}
         accessibilityRole='button'
@@ -181,13 +186,17 @@ const page: React.FC = () => {
   return (
     <OfflineModeProvider isOffline={isOffline}>
       <ParallaxScrollView
-        headerHeight={HEADER_HEIGHT}
+        headerHeight={cover.headerHeight}
+        artworkHeight={HEADER_HEIGHT}
+        logoHeight={cover.logoHeight}
         headerImage={
           backdropUrl ? (
             <Image
               source={{
                 uri: backdropUrl,
               }}
+              contentFit='cover'
+              contentPosition='bottom'
               style={{
                 width: "100%",
                 height: "100%",
@@ -210,7 +219,7 @@ const page: React.FC = () => {
                 uri: logoUrl,
               }}
               style={{
-                height: LOGO_HEIGHT,
+                height: cover.logoHeight,
                 width: "100%",
               }}
               contentFit='contain'
@@ -218,18 +227,21 @@ const page: React.FC = () => {
           ) : undefined
         }
       >
-        <View className='flex flex-col pt-4'>
-          <SeriesHeader item={item}>{shuffleButton}</SeriesHeader>
+        <View className='flex flex-col'>
+          <View className='pt-4' onLayout={cover.measureActions}>
+            <SeriesHeader item={item}>{shuffleButton}</SeriesHeader>
+            {target && <SeriesPlayback key={target.Id} episode={target} />}
+            {!isOffline && !isLoading && (
+              <DetailActions
+                item={item}
+                download={allEpisodes?.length ? allEpisodes : null}
+              />
+            )}
+          </View>
           {!isOffline && (
             <View className='mb-4'>
               <NextUp seriesId={seriesId} />
             </View>
-          )}
-          {!isOffline && !isLoading && (
-            <DetailActions
-              item={item}
-              download={allEpisodes?.length ? allEpisodes : null}
-            />
           )}
           <View className='px-4 mb-4'>
             <Text>{item.Overview}</Text>
