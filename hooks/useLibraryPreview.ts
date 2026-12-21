@@ -110,6 +110,7 @@ export async function videoPage(
   filter: LibraryItemsFilter,
   startIndex: number,
   jump: AlphabetJumpParams,
+  signal?: AbortSignal,
 ) {
   const response = await getLibraryApi(api).getItems(
     {
@@ -118,7 +119,9 @@ export async function videoPage(
       ...pageOptions,
       startIndex,
     },
-    libraryLanguageOptions(filter),
+    signal
+      ? { ...libraryLanguageOptions(filter), signal }
+      : libraryLanguageOptions(filter),
   );
   return response.data || null;
 }

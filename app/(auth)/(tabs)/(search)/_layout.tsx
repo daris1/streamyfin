@@ -2,12 +2,13 @@ import { Stack } from "expo-router";
 import { useTranslation } from "react-i18next";
 import { Platform } from "react-native";
 import {
+  mobileTabHeaderOptions,
   nestedTabPageScreenOptions,
   stackScreenOptions,
   watchlistSheetScreenOptions,
 } from "@/components/stacks/NestedTabPageStack";
 
-export default function SearchLayout() {
+export default function DiscoverLayout() {
   const { t } = useTranslation();
   return (
     <Stack screenOptions={stackScreenOptions}>
@@ -15,10 +16,9 @@ export default function SearchLayout() {
         name='index'
         options={{
           headerShown: !Platform.isTV,
-          headerTitle: t("tabs.search"),
-          headerBlurEffect: "none",
+          headerTitle: Platform.isTV ? t("tabs.search") : t("search.discover"),
+          ...mobileTabHeaderOptions,
           headerTransparent: Platform.OS === "ios",
-          headerShadowVisible: false,
         }}
       />
       {Object.entries(nestedTabPageScreenOptions).map(([name, options]) => (

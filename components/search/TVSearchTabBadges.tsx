@@ -3,7 +3,7 @@ import { useTranslation } from "react-i18next";
 import { View } from "react-native";
 import { TVFilterButton } from "@/components/tv/TVFilterButton";
 
-type SearchType = "Library" | "Discover";
+export type SearchType = "Library" | "Discover";
 
 /** The search's sort, given once something is typed. */
 export interface TVSearchSortButtons {

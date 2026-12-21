@@ -22,6 +22,18 @@ jest.mock("@/components/music/MusicPlaybackEngine", () => ({
   MusicPlaybackEngine: () => null,
 }));
 
+jest.mock("expo-router/js-tabs", () => {
+  const Tabs = ({ children }: { children: ReactNode }) => children;
+  Tabs.Screen = ({ name, options }: {
+    name: string;
+    options: Record<string, unknown>;
+  }) => {
+    if (options.href !== null) mockTriggers[name] = options;
+    return null;
+  };
+  return { Tabs };
+});
+
 // The native tab bar is not in Jest: a stand-in that keeps the props each
 // trigger was given.
 const mockTriggers: Record<string, Record<string, unknown>> = {};
@@ -54,26 +66,23 @@ beforeEach(() => {
   stubReactNative();
 });
 
-describe("the Search tab", () => {
-  // Selecting a search tab that activates its field turns closing the field
-  // into leaving the tab: iOS goes back to the tab you came from.
-  test("does not activate its field when selected, so closing it stays on Search", async () => {
-    const search = await renderTabs();
-    expect(search.role).toBe("search");
-    expect(search.disableAutomaticSearchActivation).toBe(true);
+describe("Discover and TV Search", () => {
+  test("places Discover between Home and Library on mobile", async () => {
+    const discover = await renderTabs();
+    expect(Object.keys(mockTriggers)).toEqual([
+      "(home)",
+      "(search)",
+      "(libraries)",
+      "(more)",
+    ]);
+    expect(discover.title).toBe("search.discover");
+    expect(discover.tabBarAccessibilityLabel).toBe(discover.title);
   });
 
-  // On iOS 27 a search tab that is not activated on selection loses its own
-  // place in the bar; prominent puts it back on its own surface.
-  test("keeps its own surface in the phone bar", async () => {
-    const search = await renderTabs();
-    expect(search.prominent).toBe(true);
-  });
-
-  test("stays a plain labelled tab on TV", async () => {
+  test("keeps the plain TV Search tab", async () => {
     stubReactNative({ isTV: true });
     const search = await renderTabs();
     expect(search.role).toBeUndefined();
-    expect(search.prominent).toBe(false);
+    expect(search.disableAutomaticSearchActivation).toBeUndefined();
   });
 });

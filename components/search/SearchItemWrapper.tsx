@@ -1,32 +1,25 @@
 import { FlashList } from "@shopify/flash-list";
-import { useAtom } from "jotai";
 import type React from "react";
-import type { PropsWithChildren } from "react";
-import { apiAtom, userAtom } from "@/providers/JellyfinProvider";
 import { Text } from "../common/Text";
 
 type SearchItemWrapperProps<T> = {
-  items?: T[];
-  renderItem: (item: any) => React.ReactElement | null;
-  header?: string;
-  onEndReached?: (() => void) | null | undefined;
+  items: T[];
+  renderItem: (item: T) => React.ReactElement | null;
+  header: string;
 };
 
 export const SearchItemWrapper = <T,>({
   items,
   renderItem,
   header,
-  onEndReached,
-}: PropsWithChildren<SearchItemWrapperProps<T>>) => {
-  const [_api] = useAtom(apiAtom);
-  const [_user] = useAtom(userAtom);
-
-  if (!items || items.length === 0) return null;
+}: SearchItemWrapperProps<T>) => {
+  if (!items.length) return null;
 
   return (
     <>
       <Text className='font-bold text-lg px-4 mb-2'>{header}</Text>
       <FlashList
+        keyboardShouldPersistTaps='handled'
         horizontal
         contentContainerStyle={{
           paddingHorizontal: 16,
@@ -35,8 +28,6 @@ export const SearchItemWrapper = <T,>({
         showsHorizontalScrollIndicator={false}
         keyExtractor={(_, index) => index.toString()}
         data={items}
-        onEndReachedThreshold={1}
-        onEndReached={onEndReached}
         renderItem={({ item }) => (item ? renderItem(item) : null)}
       />
     </>

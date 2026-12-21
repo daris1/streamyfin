@@ -3,12 +3,14 @@ import {
   HeaderButton,
   HeaderButtonGroup,
 } from "@/components/common/HeaderButton";
+import { SearchButton } from "@/components/search/SearchHeader";
 import { HeaderIcon } from "@/components/common/HeaderIcon";
 
 /** Tint of a header icon whose button cannot be pressed right now. */
 const DISABLED_TINT = "#737373";
 
 interface Props {
+  onSearch?: () => void;
   favoritesOnly: boolean;
   onToggleFavorites: () => void;
   onShuffle: () => void;
@@ -16,8 +18,9 @@ interface Props {
   disabled: boolean;
 }
 
-/** Favorites and Shuffle for the header of a library page. */
+/** The combined Library adds Search beside Favorites and Shuffle. */
 export const LibraryPlayButtons: React.FC<Props> = ({
+  onSearch,
   favoritesOnly,
   onToggleFavorites,
   onShuffle,
@@ -28,6 +31,7 @@ export const LibraryPlayButtons: React.FC<Props> = ({
 
   return (
     <HeaderButtonGroup>
+      {onSearch && <SearchButton onPress={onSearch} />}
       <HeaderButton
         onPress={onToggleFavorites}
         accessibilityState={{ selected: favoritesOnly }}

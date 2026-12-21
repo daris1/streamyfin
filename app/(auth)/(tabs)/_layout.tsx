@@ -25,6 +25,7 @@ import {
 } from "@/hooks/useTVBackHandler";
 import { useSettings } from "@/utils/atoms/settings";
 import { eventBus } from "@/utils/eventBus";
+import { DISCOVER_TAB } from "@/utils/seerr/navigation";
 import {
   isTVTabGone,
   showsWatchlists,
@@ -84,7 +85,6 @@ function TVTabLayout() {
       if (key === currentTab) return;
 
       if (key === "(home)") eventBus.emit("scrollToTop");
-      if (key === "(search)") eventBus.emit("searchTabPressed");
 
       router.replace(`/(auth)/(tabs)/${key}`);
     },
@@ -132,10 +132,10 @@ function TVHomeBackHandler() {
 }
 
 const mobileTabs = [
-  ["(home)", "home", "home-outline"],
-  ["(search)", "search", "search-outline"],
-  ["(libraries)", "library", "library-outline"],
-  ["(more)", "settings", "settings-outline"],
+  ["(home)", "tabs.home", "home-outline"],
+  [DISCOVER_TAB, "search.discover", "compass-outline"],
+  ["(libraries)", "tabs.library", "library-outline"],
+  ["(more)", "tabs.settings", "settings-outline"],
 ] as const;
 
 function MobileTabsLayout() {
@@ -174,10 +174,10 @@ function MobileTabsLayout() {
             key={name}
             name={name}
             options={{
-              title: t(`tabs.${label}`),
-              tabBarAccessibilityLabel: t(`tabs.${label}`),
+              title: t(label),
+              tabBarAccessibilityLabel: t(label),
               tabBarButtonTestID:
-                label === "settings" ? "settings-tab" : undefined,
+                name === "(more)" ? "settings-tab" : undefined,
               tabBarIcon: ({ color }) => (
                 <Ionicons
                   name={icon}
@@ -188,8 +188,7 @@ function MobileTabsLayout() {
             }}
             listeners={{
               tabPress: () => {
-                if (label === "home") eventBus.emit("scrollToTop");
-                if (label === "search") eventBus.emit("searchTabPressed");
+                if (name === "(home)") eventBus.emit("scrollToTop");
               },
             }}
           />
@@ -229,18 +228,7 @@ function NativeTabsLayout() {
             src={require("@/assets/icons/house.fill.png")}
           />
         </NativeTabs.Trigger>
-        <NativeTabs.Trigger
-          name='(search)'
-          // On tvOS the search role turns the tab into a bare magnifier; without
-          // it the tab keeps its label, as the TV bar always had.
-          role={Platform.isTV ? undefined : "search"}
-          // A search tab that activates its field when selected is left when
-          // the field closes: iOS goes back to the previous tab. Without the
-          // activation iOS 27 folds the tab into the bar, hence prominent.
-          disableAutomaticSearchActivation
-          prominent={!Platform.isTV}
-          listeners={{ tabPress: () => eventBus.emit("searchTabPressed") }}
-        >
+        <NativeTabs.Trigger name='(search)'>
           <NativeTabs.Trigger.Label>
             {t("tabs.search")}
           </NativeTabs.Trigger.Label>

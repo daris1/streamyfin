@@ -20,6 +20,7 @@ import type {
 } from "@/utils/seerr/types";
 import { TVSearchSection } from "./TVSearchSection";
 import {
+  type SearchType,
   type TVSearchSortButtons,
   TVSearchTabBadges,
 } from "./TVSearchTabBadges";
@@ -97,8 +98,6 @@ const TVLoadingSkeleton: React.FC = () => {
     </View>
   );
 };
-
-type SearchType = "Library" | "Discover";
 
 interface TVSearchPageProps {
   search: string;

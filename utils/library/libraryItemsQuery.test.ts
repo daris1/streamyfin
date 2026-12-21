@@ -27,6 +27,26 @@ const horrorMovies: LibraryItemsFilter = {
 };
 
 describe("library items query", () => {
+  test("search keeps the view and filters and leaves ranking to Jellyfin", () => {
+    const filter = { ...horrorMovies, searchTerm: "Alien", favoritesOnly: true };
+    const request = buildLibraryItemsQuery({ ...filter, videoView: "movies" });
+    expect(request).toMatchObject({
+      searchTerm: "Alien",
+      includeItemTypes: ["Movie"],
+      filters: ["IsUnplayed", "IsFavorite"],
+      genres: ["Horror"],
+    });
+    expect(request.sortBy).toBeUndefined();
+    expect(request.sortOrder).toBeUndefined();
+    expect(request.parentId).toBeUndefined();
+    expect(
+      buildLibraryItemsQuery({ ...filter, videoView: "all" }).includeItemTypes,
+    ).toEqual(expect.arrayContaining(["Series", "Episode", "BoxSet", "Audio"]));
+    expect(
+      visibleVideos([{ Id: "episode", SeriesId: "hidden" }], new Set(["hidden"])),
+    ).toEqual([]);
+  });
+
   // The grid and the rating choices ask for the same kind of item.
   test.each([
     ["movies", ["Movie"]],

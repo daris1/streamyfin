@@ -1,13 +1,7 @@
-import type React from "react";
 import { useMemo } from "react";
 import { useTranslation } from "react-i18next";
-import { View, type ViewProps } from "react-native";
-import {
-  SeerrSearchSort,
-  type SortOrder,
-  sortSeerrResults,
-} from "@/components/search/searchSort";
-import Discover from "@/components/seerr/discover/Discover";
+import { View } from "react-native";
+import { sortSeerrResults } from "@/components/search/searchSort";
 import { useSeerr } from "@/hooks/useSeerr";
 import { searchSeerr } from "@/utils/seerr/search";
 import type { MovieResult, TvResult } from "@/utils/seerr/types";
@@ -18,21 +12,7 @@ import SeerrPoster from "../posters/SeerrPoster";
 import { LoadingSkeleton } from "../search/LoadingSkeleton";
 import { SearchItemWrapper } from "../search/SearchItemWrapper";
 
-// The sort moved next to the search screen's other sorts; its importers keep
-// finding it here.
-export { SeerrSearchSort };
-
-interface Props extends ViewProps {
-  searchQuery: string;
-  sortType?: SeerrSearchSort;
-  order?: SortOrder;
-}
-
-export const SeerrIndexPage: React.FC<Props> = ({
-  searchQuery,
-  sortType,
-  order,
-}) => {
+export function SeerrIndexPage({ searchQuery }: { searchQuery: string }) {
   const { seerrApi } = useSeerr();
   const { t } = useTranslation();
 
@@ -45,6 +25,7 @@ export const SeerrIndexPage: React.FC<Props> = ({
     queryFn: async () => {
       return await searchSeerr(seerrApi, searchQuery);
     },
+    staleTime: 60_000,
     enabled: !!seerrApi && searchQuery.length > 0,
   });
 
@@ -54,32 +35,25 @@ export const SeerrIndexPage: React.FC<Props> = ({
         seerrResults?.filter(
           (r) => r.mediaType === MediaType.MOVIE,
         ) as MovieResult[],
-        sortType,
-        order,
+        undefined,
+        undefined,
         (m) => m.title,
         searchQuery,
       ),
-    [seerrResults, sortType, order, searchQuery],
+    [seerrResults, searchQuery],
   );
 
   const seerrTvResults = useMemo(
     () =>
       sortSeerrResults(
         seerrResults?.filter((r) => r.mediaType === MediaType.TV) as TvResult[],
-        sortType,
-        order,
+        undefined,
+        undefined,
         (t) => t.name,
         searchQuery,
       ),
-    [seerrResults, sortType, order, searchQuery],
+    [seerrResults, searchQuery],
   );
-
-  if (!searchQuery.length)
-    return (
-      <View className='flex flex-col'>
-        <Discover />
-      </View>
-    );
 
   return (
     <View>
@@ -117,4 +91,4 @@ export const SeerrIndexPage: React.FC<Props> = ({
       </View>
     </View>
   );
-};
+}

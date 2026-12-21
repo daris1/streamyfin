@@ -55,6 +55,8 @@ const HEADER_ICONS = {
   delete: { ios: "trash", android: "delete" },
   trailer: { ios: "film", android: "movie" },
   play: { ios: "play.fill", android: "play_arrow" },
+  search: { ios: "magnifyingglass", android: "search" },
+  close: { ios: "xmark", android: "close" },
   shuffle: { ios: "shuffle", android: "shuffle" },
   back: { ios: "chevron.backward", android: "chevron_backward" },
 } as const;

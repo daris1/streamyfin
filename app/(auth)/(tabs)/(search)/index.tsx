@@ -1,1022 +1,114 @@
-import { ModeButton } from "@/components/seerr/discover/ModeButton";
-import {
-  type BaseItemDto,
-  type BaseItemKind,
-  ItemFields,
-} from "@jellyfin/sdk/lib/generated-client/models";
-import { getLibraryApi } from "@jellyfin/sdk/lib/utils/api";
-import { useQuery, useQueryClient } from "@tanstack/react-query";
-import axios from "axios";
-import { useLocalSearchParams, useNavigation, useSegments } from "expo-router";
-import { useAtom } from "jotai";
-import {
-  useCallback,
-  useEffect,
-  useLayoutEffect,
-  useMemo,
-  useRef,
-  useState,
-} from "react";
+import { useQueryClient } from "@tanstack/react-query";
+import { useNavigation } from "expo-router";
+import { useLayoutEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
-import {
-  Platform,
-  RefreshControl,
-  ScrollView,
-  View,
-} from "react-native";
-import { CardRow } from "@/components/cards/CardRow";
-import { Image } from "@/components/common/ServerImage";
+import { Platform, RefreshControl, ScrollView, View } from "react-native";
+import { HeaderButtonGroup } from "@/components/common/HeaderButton";
 import { Text } from "@/components/common/Text";
-import {
-  getItemNavigation,
-  TouchableItemRouter,
-} from "@/components/common/TouchableItemRouter";
-import { LoadingSkeleton } from "@/components/search/LoadingSkeleton";
-import { SearchItemWrapper } from "@/components/search/SearchItemWrapper";
-import { FilterSheetContent } from "@/components/filters/FilterSheetContent";
-import {
-  SearchSortButton,
-  SearchSortMenu,
-} from "@/components/search/SearchSortMenu";
-import { SearchTabButtons } from "@/components/search/SearchTabButtons";
-import {
-  type SearchType,
-  showSearchSort,
-} from "@/components/search/searchFilters";
-import {
-  LIBRARY_SORTS,
-  type LibrarySort,
-  type SortOrder,
-  sortLibraryResults,
-  sortSeerrResults,
-} from "@/components/search/searchSort";
-import { TVSearchPage } from "@/components/search/TVSearchPage";
-import {
-  SeerrIndexPage,
-  SeerrSearchSort,
-} from "@/components/seerr/SeerrIndexPage";
-import { SEARCH_RESULT_LIMIT } from "@/constants/Search";
+import { SearchButton, SearchHeader } from "@/components/search/SearchHeader";
+import TVSearchScreen from "@/components/search/TVSearchScreen";
+import Discover from "@/components/seerr/discover/Discover";
+import { ModeButton } from "@/components/seerr/discover/ModeButton";
+import { SeerrIndexPage } from "@/components/seerr/SeerrIndexPage";
 import useRouter from "@/hooks/useAppRouter";
 import { useSafeAreaInsets } from "@/hooks/useSafeAreaInsets";
 import { useSeerr } from "@/hooks/useSeerr";
-import { useTVItemActionModal } from "@/hooks/useTVItemActionModal";
-import { useTVOptionModal } from "@/hooks/useTVOptionModal";
-import { useGlobalModal } from "@/providers/GlobalModalProvider";
-import { apiAtom, userAtom } from "@/providers/JellyfinProvider";
-import { useSettings } from "@/utils/atoms/settings";
-import { getIntegrationHeaders } from "@/utils/customHeaders";
-import { isAbortLikeError } from "@/utils/errors";
-import { eventBus } from "@/utils/eventBus";
-import { getItemImageUrl } from "@/utils/jellyfin/image/getItemImageUrl";
-import { logAndCaptureError } from "@/utils/log";
 import { isSeerrQuery } from "@/utils/seerr/queries";
-import { searchSeerr } from "@/utils/seerr/search";
-import { loadDiscoverSliders } from "@/utils/seerr/sliders";
-import type { MovieResult, TvResult } from "@/utils/seerr/types";
-import { MediaType } from "@/utils/seerr/types";
-import { createStreamystatsApi } from "@/utils/streamystats";
 
-/** Side of an artist's round photo in the search results, in points. */
-const SEARCH_ARTIST_ARTWORK_SIZE = 80;
+// Keep the shared route group after (home) in Expo Router's sort order.
+export default function DiscoverTab() {
+  return Platform.isTV ? <TVSearchScreen /> : <DiscoverScreen />;
+}
 
-/** Side of an album, song or playlist cover in the search results, in points. */
-const SEARCH_ARTWORK_SIZE = 112;
-
-export default function SearchPage() {
-  const { showModal, hideModal } = useGlobalModal();
-  const params = useLocalSearchParams();
-  const insets = useSafeAreaInsets();
+function DiscoverScreen() {
+  const navigation = useNavigation();
   const router = useRouter();
-  const { showItemActions } = useTVItemActionModal();
-  const { showOptions } = useTVOptionModal();
-  const segments = useSegments();
-  const from = (segments as string[])[2] || "(search)";
-
-  const [user] = useAtom(userAtom);
-
   const { t } = useTranslation();
-
-  const { q } = params as { q: string };
-
-  const [searchType, setSearchType] = useState<SearchType>("Library");
-
-  // Pulling down asks again for what the screen shows: Discover's rows and
-  // the results of either search.
-  const queryClient = useQueryClient();
+  const { seerrApi } = useSeerr();
+  const connected = !!seerrApi;
+  const insets = useSafeAreaInsets();
+  const client = useQueryClient();
   const [refreshing, setRefreshing] = useState(false);
-  const refresh = useCallback(async () => {
+  const [query, setQuery] = useState<string | null>(null);
+  const searching = query !== null;
+
+  useLayoutEffect(() => {
+    navigation.setOptions({
+      headerTransparent: !searching && Platform.OS === "ios",
+      header: searching
+        ? () => <SearchHeader onQuery={setQuery} onClose={() => setQuery(null)} />
+        : undefined,
+      headerRight: connected ? () => (
+        <HeaderButtonGroup>
+          <SearchButton onPress={() => setQuery("")} />
+          <ModeButton />
+        </HeaderButtonGroup>
+      ) : undefined,
+    });
+  }, [navigation, searching, connected]);
+
+  const refresh = async () => {
     setRefreshing(true);
     try {
-      await queryClient.invalidateQueries({
-        predicate: (query) =>
-          (searchType === "Discover" && query.queryKey[0] === "diskovarr") ||
-          query.queryKey[0] === "search" ||
-          isSeerrQuery(query.queryKey),
+      await client.invalidateQueries({
+        predicate: ({ queryKey }) =>
+          query
+            ? queryKey[0] === "search" && queryKey[1] === "seerr"
+            : queryKey[0] === "diskovarr" ||
+              queryKey[0] === "search" ||
+              isSeerrQuery(queryKey),
       });
     } finally {
       setRefreshing(false);
     }
-  }, [queryClient, searchType]);
-  const [search, setSearch] = useState<string>("");
-
-  const [debouncedSearch, setDebouncedSearch] = useState("");
-
-  useEffect(() => {
-    const timeout = setTimeout(() => setDebouncedSearch(search), 200);
-    return () => clearTimeout(timeout);
-  }, [search]);
-
-  const [api] = useAtom(apiAtom);
-
-  const { settings } = useSettings();
-  const { seerrApi } = useSeerr();
-  const [seerrOrderBy, setSeerrOrderBy] = useState<SeerrSearchSort>(
-    SeerrSearchSort[SeerrSearchSort.DEFAULT] as unknown as SeerrSearchSort,
-  );
-  const [seerrSortOrder, setSeerrSortOrder] = useState<SortOrder>("desc");
-  // Relevance is the order the search engine answered with. Ascending, as
-  // the library pages start.
-  const [librarySort, setLibrarySort] = useState<LibrarySort>("Relevance");
-  const [librarySortOrder, setLibrarySortOrder] = useState<SortOrder>("asc");
-
-  const searchEngine = useMemo(() => {
-    return settings?.searchEngine || "Jellyfin";
-  }, [settings]);
-
-  useEffect(() => {
-    if (q && q.length > 0) {
-      setSearch(q);
-    }
-  }, [q]);
-
-  const searchFn = useCallback(
-    async ({
-      types,
-      query,
-      signal,
-    }: {
-      types: BaseItemKind[];
-      query: string;
-      signal?: AbortSignal;
-    }): Promise<BaseItemDto[]> => {
-      if (!api || !query) {
-        return [];
-      }
-
-      try {
-        if (searchEngine === "Jellyfin") {
-          const searchApi = await getLibraryApi(api).getItems(
-            {
-              searchTerm: query,
-              limit: SEARCH_RESULT_LIMIT,
-              includeItemTypes: types,
-              recursive: true,
-              userId: user?.Id,
-              // For the sort by date added.
-              fields: [ItemFields.DateCreated],
-            },
-            { signal },
-          );
-
-          return (searchApi.data.Items as BaseItemDto[]) || [];
-        }
-
-        if (searchEngine === "Streamystats") {
-          if (!settings?.streamyStatsServerUrl || !api.accessToken) {
-            return [];
-          }
-
-          const streamyStatsApi = createStreamystatsApi({
-            serverUrl: settings.streamyStatsServerUrl,
-            jellyfinToken: api.accessToken,
-          });
-
-          const typeMap: Record<BaseItemKind, string> = {
-            Movie: "movies",
-            Series: "series",
-            Episode: "episodes",
-            BoxSet: "movies",
-            Audio: "audio",
-          } as Record<BaseItemKind, string>;
-
-          const searchType = types.length === 1 ? typeMap[types[0]] : "media";
-          const response = await streamyStatsApi.searchIds(
-            query,
-            searchType as "movies" | "series" | "episodes" | "media",
-            SEARCH_RESULT_LIMIT,
-            signal,
-          );
-
-          // searchIds answers with every list, empty when the server's body has
-          // none: covered by utils/streamystats/api.test.ts.
-          const allIds: string[] = [
-            ...response.data.movies,
-            ...response.data.series,
-            ...response.data.episodes,
-            ...response.data.audio,
-          ];
-
-          if (!allIds.length) {
-            return [];
-          }
-
-          const itemsResponse = await getLibraryApi(api).getItems(
-            {
-              ids: allIds,
-              enableImageTypes: ["Primary", "Backdrop", "Thumb"],
-              fields: [ItemFields.DateCreated],
-            },
-            { signal },
-          );
-
-          return (itemsResponse.data.Items as BaseItemDto[]) || [];
-        }
-
-        // Marlin search
-        if (!settings?.marlinServerUrl) {
-          return [];
-        }
-
-        const url = `${settings.marlinServerUrl}/search?q=${encodeURIComponent(query)}&includeItemTypes=${types
-          .map((type) => encodeURIComponent(type))
-          .join("&includeItemTypes=")}`;
-
-        const response1 = await axios.get(url, {
-          signal,
-          headers: getIntegrationHeaders("marlin"),
-        });
-
-        const ids = response1.data.ids;
-
-        if (!ids?.length) {
-          return [];
-        }
-
-        const response2 = await getLibraryApi(api).getItems(
-          {
-            ids,
-            enableImageTypes: ["Primary", "Backdrop", "Thumb"],
-            fields: [ItemFields.DateCreated],
-          },
-          { signal },
-        );
-
-        return (response2.data.Items as BaseItemDto[]) || [];
-      } catch (error) {
-        // Aborted requests are routine; anything else used to render as
-        // "no results" with no trace of the failure.
-        if (!isAbortLikeError(error)) {
-          logAndCaptureError("Search request failed", error);
-        }
-        return [];
-      }
-    },
-    [api, searchEngine, settings, user?.Id],
-  );
-
-  // Separate search function for music types - always uses Jellyfin since Streamystats doesn't support music
-  const jellyfinSearchFn = useCallback(
-    async ({
-      types,
-      query,
-      signal,
-    }: {
-      types: BaseItemKind[];
-      query: string;
-      signal?: AbortSignal;
-    }): Promise<BaseItemDto[]> => {
-      if (!api || !query) {
-        return [];
-      }
-
-      try {
-        const searchApi = await getLibraryApi(api).getItems(
-          {
-            searchTerm: query,
-            limit: SEARCH_RESULT_LIMIT,
-            includeItemTypes: types,
-            recursive: true,
-            userId: user?.Id,
-            fields: [ItemFields.DateCreated],
-          },
-          { signal },
-        );
-
-        return (searchApi.data.Items as BaseItemDto[]) || [];
-      } catch (error) {
-        if (!isAbortLikeError(error)) {
-          logAndCaptureError("Music search request failed", error);
-        }
-        return [];
-      }
-    },
-    [api, user?.Id],
-  );
-
-  type HeaderSearchBarRef = {
-    focus: () => void;
-    blur: () => void;
-    setText: (text: string) => void;
-    clearText: () => void;
-    cancelSearch: () => void;
   };
 
-  const searchBarRef = useRef<HeaderSearchBarRef>(null);
-  const navigation = useNavigation();
-  useLayoutEffect(() => {
-    navigation.setOptions({
-      headerSearchBarOptions: {
-        ref: searchBarRef,
-        placeholder: t("search.search"),
-        onChangeText: (e: any) => {
-          router.setParams({ q: "" });
-          setSearch(e.nativeEvent.text);
-        },
-        hideWhenScrolling: false,
-        autoFocus: false,
-        // Android: color of the user-typed text (was dark and unreadable on the dark header)
-        textColor: "#fff",
-        // Android: placeholder and icon color
-        hintTextColor: "#fff",
-        headerIconColor: "#fff",
-      },
-    });
-  }, [navigation]);
+  const contentContainerStyle = {
+    paddingLeft: insets.left,
+    paddingRight: insets.right,
+    paddingTop: Platform.OS === "android" ? 10 : 0,
+    paddingBottom: 60,
+  };
 
-  useEffect(() => {
-    const unsubscribe = eventBus.on("searchTabPressed", () => {
-      // Screen not active
-      if (!searchBarRef.current) {
-        return;
-      }
-      // Screen is active, focus search bar
-      searchBarRef.current?.focus();
-    });
-
-    return () => {
-      unsubscribe();
-    };
-  }, []);
-
-  const librarySearchEnabled =
-    searchType === "Library" && debouncedSearch.trim().length > 0;
-  const { data: moviesFound, isFetching: l1 } = useQuery({
-    queryKey: ["search", "movies", debouncedSearch],
-    queryFn: ({ signal }) =>
-      searchFn({
-        query: debouncedSearch,
-        types: ["Movie"],
-        signal,
-      }),
-    enabled: librarySearchEnabled,
-  });
-
-  const { data: seriesFound, isFetching: l2 } = useQuery({
-    queryKey: ["search", "series", debouncedSearch],
-    queryFn: ({ signal }) =>
-      searchFn({
-        query: debouncedSearch,
-        types: ["Series"],
-        signal,
-      }),
-    enabled: librarySearchEnabled,
-  });
-
-  const { data: episodesFound, isFetching: l3 } = useQuery({
-    queryKey: ["search", "episodes", debouncedSearch],
-    queryFn: ({ signal }) =>
-      searchFn({
-        query: debouncedSearch,
-        types: ["Episode"],
-        signal,
-      }),
-    enabled: librarySearchEnabled,
-  });
-
-  const { data: collectionsFound, isFetching: l7 } = useQuery({
-    queryKey: ["search", "collections", debouncedSearch],
-    queryFn: ({ signal }) =>
-      searchFn({
-        query: debouncedSearch,
-        types: ["BoxSet"],
-        signal,
-      }),
-    enabled: librarySearchEnabled,
-  });
-
-  // Music search queries - always use Jellyfin since Streamystats doesn't support music
-  const { data: artistsFound, isFetching: l9 } = useQuery({
-    queryKey: ["search", "artists", debouncedSearch],
-    queryFn: ({ signal }) =>
-      jellyfinSearchFn({
-        query: debouncedSearch,
-        types: ["MusicArtist"],
-        signal,
-      }),
-    enabled: librarySearchEnabled,
-  });
-
-  const { data: albumsFound, isFetching: l10 } = useQuery({
-    queryKey: ["search", "albums", debouncedSearch],
-    queryFn: ({ signal }) =>
-      jellyfinSearchFn({
-        query: debouncedSearch,
-        types: ["MusicAlbum"],
-        signal,
-      }),
-    enabled: librarySearchEnabled,
-  });
-
-  const { data: songsFound, isFetching: l11 } = useQuery({
-    queryKey: ["search", "songs", debouncedSearch],
-    queryFn: ({ signal }) =>
-      jellyfinSearchFn({
-        query: debouncedSearch,
-        types: ["Audio"],
-        signal,
-      }),
-    enabled: librarySearchEnabled,
-  });
-
-  const { data: playlistsFound, isFetching: l12 } = useQuery({
-    queryKey: ["search", "playlists", debouncedSearch],
-    queryFn: ({ signal }) =>
-      jellyfinSearchFn({
-        query: debouncedSearch,
-        types: ["Playlist"],
-        signal,
-      }),
-    enabled: librarySearchEnabled,
-  });
-
-  // The Library results in the order picked, for the phone and the TV alike.
-  const {
-    movies,
-    series,
-    episodes,
-    collections,
-    artists,
-    albums,
-    songs,
-    playlists,
-  } = useMemo(() => {
-    const sorted = (items?: BaseItemDto[]) =>
-      sortLibraryResults(items, librarySort, librarySortOrder);
-    return {
-      movies: sorted(moviesFound),
-      series: sorted(seriesFound),
-      episodes: sorted(episodesFound),
-      collections: sorted(collectionsFound),
-      artists: sorted(artistsFound),
-      albums: sorted(albumsFound),
-      songs: sorted(songsFound),
-      playlists: sorted(playlistsFound),
-    };
-  }, [
-    moviesFound,
-    seriesFound,
-    episodesFound,
-    collectionsFound,
-    artistsFound,
-    albumsFound,
-    songsFound,
-    playlistsFound,
-    librarySort,
-    librarySortOrder,
-  ]);
-
-  const noResults = useMemo(() => {
-    return !(
-      movies?.length ||
-      episodes?.length ||
-      series?.length ||
-      collections?.length ||
-      artists?.length ||
-      albums?.length ||
-      songs?.length ||
-      playlists?.length
-    );
-  }, [
-    episodes,
-    movies,
-    series,
-    collections,
-    artists,
-    albums,
-    songs,
-    playlists,
-  ]);
-
-  const loading = useMemo(() => {
-    return l1 || l2 || l3 || l7 || l9 || l10 || l11 || l12;
-  }, [l1, l2, l3, l7, l9, l10, l11, l12]);
-
-  // TV item press handler
-  const handleItemPress = useCallback(
-    (item: BaseItemDto) => {
-      const navigation = getItemNavigation(item, from);
-      router.push(navigation as any);
-    },
-    [from, router],
-  );
-
-  // Seerr search for TV
-  const { data: seerrTVResults, isFetching: seerrTVLoading } = useQuery({
-    queryKey: ["search", "seerr", "tv", debouncedSearch],
-    queryFn: async () => {
-      return await searchSeerr(seerrApi, debouncedSearch);
-    },
-    enabled:
-      Platform.isTV &&
-      !!seerrApi &&
-      searchType === "Discover" &&
-      debouncedSearch.length > 0,
-  });
-
-  // Seerr's results for TV, sorted as the phone sorts them.
-  const seerrMovieResults = useMemo(
-    () =>
-      sortSeerrResults(
-        seerrTVResults?.filter(
-          (r) => r.mediaType === MediaType.MOVIE,
-        ) as MovieResult[],
-        seerrOrderBy,
-        seerrSortOrder,
-        (m) => m?.title,
-        debouncedSearch,
-      ),
-    [seerrTVResults, seerrOrderBy, seerrSortOrder, debouncedSearch],
-  );
-
-  const seerrTvResults = useMemo(
-    () =>
-      sortSeerrResults(
-        seerrTVResults?.filter(
-          (r) => r.mediaType === MediaType.TV,
-        ) as TvResult[],
-        seerrOrderBy,
-        seerrSortOrder,
-        (t) => t?.name,
-        debouncedSearch,
-      ),
-    [seerrTVResults, seerrOrderBy, seerrSortOrder, debouncedSearch],
-  );
-
-  const seerrTVNoResults =
-    !seerrMovieResults?.length && !seerrTvResults?.length;
-
-  // Fetch discover settings for TV (when no search query in Discover mode)
-  const { data: discoverSliders } = useQuery({
-    queryKey: ["search", "seerr", "discoverSettings", "tv"],
-    queryFn: () => loadDiscoverSliders(seerrApi),
-    enabled:
-      Platform.isTV &&
-      !!seerrApi &&
-      searchType === "Discover" &&
-      debouncedSearch.length === 0,
-  });
-
-  // TV Seerr press handlers
-  const handleSeerrMoviePress = useCallback(
-    (item: MovieResult) => {
-      router.push({
-        pathname: "/(auth)/(tabs)/(search)/seerr/page",
-        params: {
-          mediaTitle: item.title,
-          releaseYear: String(new Date(item.releaseDate || "").getFullYear()),
-          canRequest: "true",
-          posterSrc:
-            seerrApi?.imageProxy(item.posterPath, "w600_and_h900_bestv2") || "",
-          mediaType: MediaType.MOVIE,
-          id: String(item.id),
-          backdropPath: item.backdropPath || "",
-          overview: item.overview || "",
-        },
-      });
-    },
-    [router, seerrApi],
-  );
-
-  const handleSeerrTvPress = useCallback(
-    (item: TvResult) => {
-      router.push({
-        pathname: "/(auth)/(tabs)/(search)/seerr/page",
-        params: {
-          mediaTitle: item.name,
-          releaseYear: String(new Date(item.firstAirDate || "").getFullYear()),
-          canRequest: "true",
-          posterSrc:
-            seerrApi?.imageProxy(item.posterPath, "w600_and_h900_bestv2") || "",
-          mediaType: MediaType.TV,
-          id: String(item.id),
-          backdropPath: item.backdropPath || "",
-          overview: item.overview || "",
-        },
-      });
-    },
-    [router, seerrApi],
-  );
-
-  // The sort of the tab on screen: Seerr's for Discover, the Library's
-  // otherwise. Relevance has no order to pick.
-  const seerrSorts = useMemo(
-    () =>
-      Object.keys(SeerrSearchSort)
-        .filter((v) => Number.isNaN(Number(v)))
-        .map((value) => ({
-          value,
-          label: t(`home.settings.plugins.seerr.order_by.${value}`),
-        })),
-    [t],
-  );
-  const librarySorts = useMemo(
-    () =>
-      LIBRARY_SORTS.map((value) => ({
-        value: value as string,
-        label: t(`search.library_sort.${value}`),
-      })),
-    [t],
-  );
-  const sortMenu =
-    searchType === "Discover"
-      ? {
-          sorts: seerrSorts,
-          sort: seerrOrderBy as unknown as string,
-          onSort: (value: string) =>
-            setSeerrOrderBy(value as unknown as SeerrSearchSort),
-          order: seerrSortOrder as SortOrder | undefined,
-          onOrder: setSeerrSortOrder,
-        }
-      : {
-          sorts: librarySorts,
-          sort: librarySort as string,
-          onSort: (value: string) => setLibrarySort(value as LibrarySort),
-          order: librarySort === "Relevance" ? undefined : librarySortOrder,
-          onOrder: setLibrarySortOrder,
-        };
-
-  const openLibrarySort = () =>
-    showModal(
-      <FilterSheetContent<LibrarySort>
-        compact
-        title={t("library.filters.sort_by")}
-        data={[...LIBRARY_SORTS]}
-        initialValues={[librarySort]}
-        set={([value]) => setLibrarySort(value ?? "Relevance")}
-        renderItemLabel={(value) => t(`search.library_sort.${value}`)}
-        onClose={hideModal}
-      />,
-    );
-
-  // On TV, as on the TV library page: a sheet for the sort, one for the order.
-  const tvSortButtons = showSearchSort(debouncedSearch)
-    ? {
-        sortValue:
-          sortMenu.sorts.find((s) => s.value === sortMenu.sort)?.label ?? "",
-        onSortPress: () =>
-          showOptions({
-            title: t("library.filters.sort_by"),
-            options: sortMenu.sorts.map((s) => ({
-              label: s.label,
-              value: s.value,
-              selected: s.value === sortMenu.sort,
-            })),
-            onSelect: sortMenu.onSort,
-          }),
-        orderValue: sortMenu.order
-          ? t(`library.filters.${sortMenu.order}`)
-          : undefined,
-        onOrderPress: () =>
-          showOptions({
-            title: t("library.filters.sort_order"),
-            options: (["asc", "desc"] as const).map((order) => ({
-              label: t(`library.filters.${order}`),
-              value: order,
-              selected: order === sortMenu.order,
-            })),
-            onSelect: sortMenu.onOrder,
-          }),
-      }
-    : undefined;
-
-  // Render TV search page
-  if (Platform.isTV) {
+  if (!seerrApi) {
     return (
-      <TVSearchPage
-        search={search}
-        setSearch={setSearch}
-        debouncedSearch={debouncedSearch}
-        movies={movies}
-        series={series}
-        episodes={episodes}
-        collections={collections}
-        artists={artists}
-        albums={albums}
-        songs={songs}
-        playlists={playlists}
-        loading={loading}
-        noResults={noResults}
-        onItemPress={handleItemPress}
-        onItemLongPress={showItemActions}
-        searchType={searchType}
-        setSearchType={setSearchType}
-        showDiscover={!!seerrApi}
-        sortButtons={tvSortButtons}
-        seerrMovies={seerrMovieResults}
-        seerrTv={seerrTvResults}
-        seerrLoading={seerrTVLoading}
-        seerrNoResults={seerrTVNoResults}
-        onSeerrMoviePress={handleSeerrMoviePress}
-        onSeerrTvPress={handleSeerrTvPress}
-        discoverSliders={discoverSliders}
-      />
+      <View className='flex-1 items-center justify-center px-8'>
+        <Text
+          accessibilityRole='link'
+          className='text-center text-purple-400'
+          onPress={() => router.push("/settings/plugins/seerr/page")}
+        >
+          {t("search.connect_seerr")}
+        </Text>
+      </View>
     );
   }
 
-  const emptyLibrary =
-    searchType === "Library" && (!search.trim() || !librarySearchEnabled);
   return (
-    <ScrollView
-      keyboardDismissMode='on-drag'
-      contentInsetAdjustmentBehavior='automatic'
-      refreshControl={
-        <RefreshControl refreshing={refreshing} onRefresh={refresh} />
-      }
-      contentContainerStyle={{
-        paddingLeft: insets.left,
-        paddingRight: insets.right,
-        paddingBottom: 60,
-      }}
-    >
-      <View
-        className='flex flex-col'
-        style={{ paddingTop: Platform.OS === "android" ? 10 : 0 }}
+    <>
+      <ScrollView
+        style={{ display: query ? "none" : "flex" }}
+        contentInsetAdjustmentBehavior='automatic'
+        contentContainerStyle={contentContainerStyle}
+        refreshControl={
+          <RefreshControl refreshing={refreshing} onRefresh={refresh} />
+        }
       >
-        {/* The tabs come with Seerr; the sort with any search, so the Library
-            results sort without Seerr too. */}
-        {(seerrApi || showSearchSort(debouncedSearch)) && (
-          <View className='pl-4 pr-4 flex flex-row items-center'>
-            {seerrApi && (
-              <SearchTabButtons
-                searchType={searchType}
-                setSearchType={setSearchType}
-                t={t}
-              />
-            )}
-            {seerrApi && (
-              <View style={{ width: 44, marginLeft: "auto" }}>
-                {searchType === "Discover" && <ModeButton />}
-              </View>
-            )}
-            {/* Covered by components/search/searchFilters.test.ts. */}
-            {showSearchSort(debouncedSearch) &&
-              (searchType === "Library" ? (
-                <View style={{ marginLeft: "auto" }}>
-                  <SearchSortButton
-                    label={t("library.filters.sort_by")}
-                    onPress={openLibrarySort}
-                  />
-                </View>
-              ) : (
-                <SearchSortMenu {...sortMenu} t={t} />
-              ))}
-          </View>
-        )}
-
-        {!emptyLibrary && (
-          <View className='mt-2'>
-            <LoadingSkeleton isLoading={loading} />
-          </View>
-        )}
-
-        {emptyLibrary ? null : searchType === "Library" ? (
-          <View className={l1 || l2 ? "opacity-0" : "opacity-100"}>
-            <CardRow
-              enableActionSheet
-              title={t("search.movies")}
-              items={movies ?? []}
-              kind='portrait'
-              hideIfEmpty
-            />
-            <CardRow
-              enableActionSheet
-              title={t("search.series")}
-              items={series ?? []}
-              kind='portrait'
-              hideIfEmpty
-            />
-            <CardRow
-              enableActionSheet
-              title={t("search.episodes")}
-              items={episodes ?? []}
-              kind='wide'
-              hideIfEmpty
-            />
-            <CardRow
-              enableActionSheet
-              title={t("search.collections")}
-              items={collections ?? []}
-              kind='portrait'
-              hideIfEmpty
-            />
-            {/* Music search results */}
-            <SearchItemWrapper
-              items={artists}
-              header={t("search.artists")}
-              renderItem={(item: BaseItemDto) => {
-                const imageUrl = getItemImageUrl(api, item, "primary", {
-                  width: SEARCH_ARTIST_ARTWORK_SIZE,
-                });
-                return (
-                  <TouchableItemRouter
-                    item={item}
-                    key={item.Id}
-                    className='flex flex-col w-24 mr-2 items-center'
-                  >
-                    <View
-                      style={{
-                        width: SEARCH_ARTIST_ARTWORK_SIZE,
-                        height: SEARCH_ARTIST_ARTWORK_SIZE,
-                        borderRadius: SEARCH_ARTIST_ARTWORK_SIZE / 2,
-                        overflow: "hidden",
-                        backgroundColor: "#1a1a1a",
-                      }}
-                    >
-                      {imageUrl ? (
-                        <Image
-                          source={{ uri: imageUrl }}
-                          style={{ width: "100%", height: "100%" }}
-                          contentFit='cover'
-                        />
-                      ) : (
-                        <View className='flex-1 items-center justify-center bg-neutral-800'>
-                          <Text className='text-xl'>👤</Text>
-                        </View>
-                      )}
-                    </View>
-                    <Text numberOfLines={2} className='mt-2 text-center'>
-                      {item.Name}
-                    </Text>
-                  </TouchableItemRouter>
-                );
-              }}
-            />
-            <SearchItemWrapper
-              items={albums}
-              header={t("search.albums")}
-              renderItem={(item: BaseItemDto) => {
-                const imageUrl = getItemImageUrl(api, item, "primary", {
-                  width: SEARCH_ARTWORK_SIZE,
-                });
-                return (
-                  <TouchableItemRouter
-                    item={item}
-                    key={item.Id}
-                    className='flex flex-col w-28 mr-2'
-                  >
-                    <View
-                      style={{
-                        width: SEARCH_ARTWORK_SIZE,
-                        height: SEARCH_ARTWORK_SIZE,
-                        borderRadius: 8,
-                        overflow: "hidden",
-                        backgroundColor: "#1a1a1a",
-                      }}
-                    >
-                      {imageUrl ? (
-                        <Image
-                          source={{ uri: imageUrl }}
-                          style={{ width: "100%", height: "100%" }}
-                          contentFit='cover'
-                        />
-                      ) : (
-                        <View className='flex-1 items-center justify-center bg-neutral-800'>
-                          <Text className='text-4xl'>🎵</Text>
-                        </View>
-                      )}
-                    </View>
-                    <Text numberOfLines={2} className='mt-2'>
-                      {item.Name}
-                    </Text>
-                    <Text className='opacity-50 text-xs' numberOfLines={1}>
-                      {item.AlbumArtist || item.Artists?.join(", ")}
-                    </Text>
-                  </TouchableItemRouter>
-                );
-              }}
-            />
-            <SearchItemWrapper
-              items={songs}
-              header={t("search.songs")}
-              renderItem={(item: BaseItemDto) => {
-                const imageUrl = getItemImageUrl(api, item, "primary", {
-                  width: SEARCH_ARTWORK_SIZE,
-                });
-                return (
-                  <TouchableItemRouter
-                    item={item}
-                    key={item.Id}
-                    className='flex flex-col w-28 mr-2'
-                  >
-                    <View
-                      style={{
-                        width: SEARCH_ARTWORK_SIZE,
-                        height: SEARCH_ARTWORK_SIZE,
-                        borderRadius: 8,
-                        overflow: "hidden",
-                        backgroundColor: "#1a1a1a",
-                      }}
-                    >
-                      {imageUrl ? (
-                        <Image
-                          source={{ uri: imageUrl }}
-                          style={{ width: "100%", height: "100%" }}
-                          contentFit='cover'
-                        />
-                      ) : (
-                        <View className='flex-1 items-center justify-center bg-neutral-800'>
-                          <Text className='text-4xl'>🎵</Text>
-                        </View>
-                      )}
-                    </View>
-                    <Text numberOfLines={2} className='mt-2'>
-                      {item.Name}
-                    </Text>
-                    <Text className='opacity-50 text-xs' numberOfLines={1}>
-                      {item.Artists?.join(", ") || item.AlbumArtist}
-                    </Text>
-                  </TouchableItemRouter>
-                );
-              }}
-            />
-            <SearchItemWrapper
-              items={playlists}
-              header={t("search.playlists")}
-              renderItem={(item: BaseItemDto) => {
-                const imageUrl = getItemImageUrl(api, item, "primary", {
-                  width: SEARCH_ARTWORK_SIZE,
-                });
-                return (
-                  <TouchableItemRouter
-                    item={item}
-                    key={item.Id}
-                    className='flex flex-col w-28 mr-2'
-                  >
-                    <View
-                      style={{
-                        width: SEARCH_ARTWORK_SIZE,
-                        height: SEARCH_ARTWORK_SIZE,
-                        borderRadius: 8,
-                        overflow: "hidden",
-                        backgroundColor: "#1a1a1a",
-                      }}
-                    >
-                      {imageUrl ? (
-                        <Image
-                          source={{ uri: imageUrl }}
-                          style={{ width: "100%", height: "100%" }}
-                          contentFit='cover'
-                        />
-                      ) : (
-                        <View className='flex-1 items-center justify-center bg-neutral-800'>
-                          <Text className='text-4xl'>🎶</Text>
-                        </View>
-                      )}
-                    </View>
-                    <Text numberOfLines={2} className='mt-2'>
-                      {item.Name}
-                    </Text>
-                    <Text className='opacity-50 text-xs'>
-                      {item.ChildCount} tracks
-                    </Text>
-                  </TouchableItemRouter>
-                );
-              }}
-            />
-          </View>
-        ) : (
-          <SeerrIndexPage
-            searchQuery={debouncedSearch}
-            sortType={seerrOrderBy}
-            order={seerrSortOrder}
-          />
-        )}
-
-        {searchType === "Library" &&
-          !emptyLibrary &&
-          !loading &&
-          noResults &&
-          debouncedSearch.length > 0 && (
-            <View>
-              <Text className='text-center text-lg font-bold mt-4'>
-                {t("search.no_results_found_for")}
-              </Text>
-              <Text className='text-xs text-purple-600 text-center'>
-                "{debouncedSearch}"
-              </Text>
-            </View>
-          )}
-      </View>
-    </ScrollView>
+        <Discover />
+      </ScrollView>
+      {!!query && (
+        <ScrollView
+          key={query}
+          keyboardDismissMode='on-drag'
+          keyboardShouldPersistTaps='handled'
+          contentContainerStyle={contentContainerStyle}
+          refreshControl={
+            <RefreshControl refreshing={refreshing} onRefresh={refresh} />
+          }
+        >
+          <SeerrIndexPage searchQuery={query} />
+        </ScrollView>
+      )}
+    </>
   );
 }

@@ -4,7 +4,7 @@ import type {
   ItemFilter,
 } from "@jellyfin/sdk/lib/generated-client/models";
 import { getFilterApi, getLibraryApi } from "@jellyfin/sdk/lib/utils/api";
-import { FlashList } from "@shopify/flash-list";
+import { FlashList, type FlashListRef } from "@shopify/flash-list";
 import {
   type InfiniteData,
   keepPreviousData,
@@ -23,6 +23,7 @@ import { useAtom, useAtomValue, useSetAtom } from "jotai";
 import React, {
   useCallback,
   useEffect,
+  useLayoutEffect,
   useMemo,
   useRef,
   useState,
@@ -30,6 +31,8 @@ import React, {
 import { useTranslation } from "react-i18next";
 import { FlatList, Platform, useWindowDimensions, View } from "react-native";
 import Animated, { FadeIn } from "react-native-reanimated";
+import type { CardData } from "@/components/cards/CardData";
+import { SearchHeader } from "@/components/search/SearchHeader";
 import { posterGridColumns } from "@/components/cards/posterGridColumns";
 import { useCardGrid } from "@/components/cards/useCardGrid";
 import { HeaderButton } from "@/components/common/HeaderButton";
@@ -132,8 +135,28 @@ const LIST_HEADER_GAP = 16;
 
 export const LibraryPage = ({ combined = false }: { combined?: boolean }) => {
   const queryClient = useQueryClient();
-  const [view, setView] = useState<VideoView>("all");
-  const [favoritesOnly, setFavoritesOnly] = useState(false);
+  const [browseView, setBrowseView] = useState<VideoView>("all");
+  const [browseFavorites, setBrowseFavorites] = useState(false);
+  // Search edits a private copy. Even changing tabs or opening a detail
+  // screen must never write these selections to the saved Library filters.
+  const [search, setSearch] = useState<{
+    view: VideoView;
+    favorites: boolean;
+    genres: string[];
+    filterBy: FilterByOption[];
+  } | null>(null);
+  const [query, setQuery] = useState("");
+  const searching = search !== null;
+  const view = search?.view ?? browseView;
+  const favoritesOnly = search?.favorites ?? browseFavorites;
+  const list = useRef<FlashListRef<CardData>>(null);
+  const browseOffset = useRef(0);
+  const restoreOffset = useRef(0);
+  const closeSearch = useCallback(() => {
+    restoreOffset.current = browseOffset.current;
+    setSearch(null);
+    setQuery("");
+  }, []);
   const searchParams = useLocalSearchParams() as {
     libraryId: string;
     sortBy?: string;
@@ -156,7 +179,7 @@ export const LibraryPage = ({ combined = false }: { combined?: boolean }) => {
   const resolvingHidden = !!hidden?.length && !hiddenIds;
   const { width: windowWidth } = useWindowDimensions();
 
-  const [selectedGenres, setSelectedGenres] = useAtom(genreFilterAtom);
+  const [browseGenres, setSelectedGenres] = useAtom(genreFilterAtom);
   const [selectedOfficialRatings, setSelectedOfficialRatings] = useAtom(
     officialRatingFilterAtom,
   );
@@ -169,14 +192,23 @@ export const LibraryPage = ({ combined = false }: { combined?: boolean }) => {
     subtitleLanguageFilterAtom,
   );
   const [sortBy, _setSortBy] = useAtom(sortByAtom);
-  const [filterBy, _setFilterBy] = useAtom(filterByAtom);
+  const [browseFilter, _setFilterBy] = useAtom(filterByAtom);
+  const selectedGenres = search?.genres ?? browseGenres;
+  const filterBy = search?.filterBy ?? browseFilter;
   const [sortOrder, _setSortOrder] = useAtom(sortOrderAtom);
   const setFilterOwner = useSetAtom(filterOwnerAtom);
   // Only the combined grid has a known initial selection before focus.
   // Never borrow the filter atoms from a different library.
   const savedFilters = useAtomValue(savedVideoFilters);
-  const ownFilters =
+  const browseFilters =
     useLibraryFilters(libraryId) ?? (combined ? savedFilters : null);
+  const ownFilters = useMemo(
+    () =>
+      search && browseFilters
+        ? { ...browseFilters, genres: search.genres, filterBy: search.filterBy }
+        : browseFilters,
+    [browseFilters, search],
+  );
   const [sortByPreference, setSortByPreference] = useAtom(sortByPreferenceAtom);
   const [filterByPreference, setFilterByPreference] = useAtom(
     FilterByPreferenceAtom,
@@ -350,6 +382,10 @@ export const LibraryPage = ({ combined = false }: { combined?: boolean }) => {
 
   const setFilter = useCallback(
     (filterBy: FilterByOption[]) => {
+      if (searching) {
+        setSearch((current) => current && { ...current, filterBy });
+        return;
+      }
       const fp = getFilterByPreference(libraryId, filterByPreference);
       if (filterBy[0] !== fp) {
         setFilterByPreference({
@@ -359,7 +395,7 @@ export const LibraryPage = ({ combined = false }: { combined?: boolean }) => {
       }
       _setFilterBy(filterBy);
     },
-    [libraryId, filterByPreference, setFilterByPreference, _setFilterBy],
+    [searching, libraryId, filterByPreference, setFilterByPreference, _setFilterBy],
   );
 
   // Genres / years / tags: save the per-library memory then update the active
@@ -367,10 +403,14 @@ export const LibraryPage = ({ combined = false }: { combined?: boolean }) => {
   // outgoing library's selection onto the incoming one).
   const setGenres = useCallback(
     (genres: string[]) => {
+      if (searching) {
+        setSearch((current) => current && { ...current, genres });
+        return;
+      }
       setGenrePreference({ ...genrePreference, [libraryId]: genres });
       setSelectedGenres(genres);
     },
-    [libraryId, genrePreference, setGenrePreference, setSelectedGenres],
+    [searching, libraryId, genrePreference, setGenrePreference, setSelectedGenres],
   );
 
   const setYears = useCallback(
@@ -493,6 +533,15 @@ export const LibraryPage = ({ combined = false }: { combined?: boolean }) => {
     : sortOptionsFor(library?.CollectionType);
 
   const navigation = useNavigation();
+  useLayoutEffect(() => {
+    if (!combined) return;
+    navigation.setOptions({
+      headerTransparent: !searching && Platform.OS === "ios",
+      header: searching
+        ? () => <SearchHeader onQuery={setQuery} onClose={closeSearch} />
+        : undefined,
+    });
+  }, [combined, navigation, searching, closeSearch]);
   useEffect(() => {
     navigation.setOptions({
       title: library?.Name || "",
@@ -553,6 +602,7 @@ export const LibraryPage = ({ combined = false }: { combined?: boolean }) => {
   // opens at its top. It belongs to the items tab, next to the sort it
   // depends on. The logic is covered by utils/jellyfin/alphabetJump.test.ts.
   const canJumpToLetter =
+    !searching &&
     hasFilterBar &&
     sortBy[0] === SortByOption.SortName &&
     supportsNameBounds(serverVersion);
@@ -564,7 +614,8 @@ export const LibraryPage = ({ combined = false }: { combined?: boolean }) => {
     scope: string;
     serial: number;
   } | null>(null);
-  const jumpLetter = jump?.scope === filterSignature ? jump.letter : null;
+  const jumpLetter =
+    !searching && jump?.scope === filterSignature ? jump.letter : null;
   const jumpTo = useCallback(
     (letter: string) =>
       setJump((previous) => ({
@@ -593,6 +644,7 @@ export const LibraryPage = ({ combined = false }: { combined?: boolean }) => {
         libraryId,
         hiddenVideoIds: hiddenIds,
         videoView: combined ? view : undefined,
+        searchTerm: query || undefined,
         favoritesOnly,
         collectionType: library?.CollectionType,
         sortBy: ownFilters.sortBy[0],
@@ -609,6 +661,7 @@ export const LibraryPage = ({ combined = false }: { combined?: boolean }) => {
     [
       combined,
       hiddenIds,
+      query,
       view,
       favoritesOnly,
       user?.Id,
@@ -623,12 +676,15 @@ export const LibraryPage = ({ combined = false }: { combined?: boolean }) => {
   const fetchItems = useCallback(
     async ({
       pageParam,
+      signal,
     }: {
       pageParam: number;
+      signal?: AbortSignal;
     }): Promise<BaseItemDtoQueryResult | null> => {
       if (!api || !library || !libraryFilter) return null;
 
-      if (combined) return videoPage(api, libraryFilter, pageParam, jumpParams);
+      if (combined)
+        return videoPage(api, libraryFilter, pageParam, jumpParams, signal);
 
       // The filter bar's part comes from the filter Play All queues from, so
       // the two cannot drift apart. A collections or playlists tab swaps it,
@@ -683,13 +739,16 @@ export const LibraryPage = ({ combined = false }: { combined?: boolean }) => {
           jumpParams,
           serverVersion,
         ];
-  const itemsQueryKey = itemsKey(view);
+  const itemsQueryKey = searching
+    ? [...itemsKey(view), "search", query]
+    : itemsKey(view);
   const waitingForGenres =
     combined && !!ownFilters?.genres.length && loadingGenres;
   // A partial All page can preview a narrower view, but its offsets and
   // totals must never drive pagination for the server-filtered list.
   const previewType = view === "movies" ? "Movie" : "Series";
   const canPreview =
+    !searching &&
     combined &&
     view !== "all" &&
     !jumpLetter &&
@@ -699,11 +758,8 @@ export const LibraryPage = ({ combined = false }: { combined?: boolean }) => {
   type VideoPages = InfiniteData<BaseItemDtoQueryResult | null, number>;
   const pagination = useInfiniteQuery({
     queryKey: itemsQueryKey,
-    queryFn: async ({
-      pageParam,
-    }: {
-      pageParam: number;
-    }): Promise<BaseItemDtoQueryResult | null> => {
+    queryFn: async (context): Promise<BaseItemDtoQueryResult | null> => {
+      const { pageParam } = context;
       // A small library may fit in a single All page. Only a fresh, complete
       // response can supply the exact count without another trip to Jellyfin.
       if (canPreview && pageParam === 0) {
@@ -720,7 +776,10 @@ export const LibraryPage = ({ combined = false }: { combined?: boolean }) => {
           return { ...first, Items: items, TotalRecordCount: items.length };
         }
       }
-      return fetchItems({ pageParam });
+      return fetchItems({
+        pageParam,
+        signal: searching ? context.signal : undefined,
+      });
     },
     // A jump moves within the list already on screen, so that list stays up
     // until the new page lands. Falling back to the loader would unmount the
@@ -734,6 +793,7 @@ export const LibraryPage = ({ combined = false }: { combined?: boolean }) => {
     getNextPageParam: (_lastPage, pages) => nextStartIndex(pages),
     initialPageParam: 0,
     enabled:
+      (!searching || !!query) &&
       !!api && !!user?.Id && !!library && !!libraryFilter && !waitingForGenres,
   });
   const { data, fetchNextPage, hasNextPage, isLoading } = pagination;
@@ -776,7 +836,7 @@ export const LibraryPage = ({ combined = false }: { combined?: boolean }) => {
   // The view switch is in the scrolling header, so it is already at the top
   // when tapped. Keep FlashList mounted and reuse its cells across views.
   const gridKey = combined
-    ? [favoritesOnly, ...filterKey.slice(1)].join("|")
+    ? [searching, query, favoritesOnly, ...filterKey.slice(1)].join("|")
     : filterSignature;
   // A page consisting entirely of hidden titles will not move the scroll edge.
   const lastPage = data?.pages.at(-1)?.Items;
@@ -983,7 +1043,9 @@ export const LibraryPage = ({ combined = false }: { combined?: boolean }) => {
               />
             ),
           },
-        ]}
+        ].filter(
+          ({ key }) => !searching || (key !== "sortBy" && key !== "sortOrder"),
+        )}
         renderItem={({ item }) => item.component}
         keyExtractor={(item) => item.key}
       />
@@ -993,6 +1055,7 @@ export const LibraryPage = ({ combined = false }: { combined?: boolean }) => {
       api,
       user?.Id,
       genreKeys,
+      searching,
       hasActiveFilters,
       genreLabel,
       setGenres,
@@ -1030,7 +1093,7 @@ export const LibraryPage = ({ combined = false }: { combined?: boolean }) => {
   // in one place. A show library gets Upcoming and is never queueable, so the
   // two do not compete. TV has no header: its buttons sit by the filter bar.
   useEffect(() => {
-    if (Platform.isTV) return;
+    if (Platform.isTV || searching) return;
     navigation.setOptions({
       headerRight: showUpcoming
         ? () => (
@@ -1041,8 +1104,19 @@ export const LibraryPage = ({ combined = false }: { combined?: boolean }) => {
         : canQueue
           ? () => (
               <LibraryPlayButtons
+                onSearch={
+                  combined
+                    ? () =>
+                        setSearch({
+                          view,
+                          favorites: favoritesOnly,
+                          genres: selectedGenres,
+                          filterBy,
+                        })
+                    : undefined
+                }
                 favoritesOnly={favoritesOnly}
-                onToggleFavorites={() => setFavoritesOnly((value) => !value)}
+                onToggleFavorites={() => setBrowseFavorites((value) => !value)}
                 onShuffle={shuffle}
                 disabled={isEmpty || isStarting}
               />
@@ -1051,6 +1125,11 @@ export const LibraryPage = ({ combined = false }: { combined?: boolean }) => {
     });
   }, [
     navigation,
+    searching,
+    combined,
+    view,
+    selectedGenres,
+    filterBy,
     showUpcoming,
     openUpcoming,
     t,
@@ -1128,11 +1207,30 @@ export const LibraryPage = ({ combined = false }: { combined?: boolean }) => {
   return (
     <>
       <FlashList
+        ref={list}
+        onScroll={
+          combined && !searching
+            ? (event) => {
+                browseOffset.current = event.nativeEvent.contentOffset.y;
+              }
+            : undefined
+        }
+        onLoad={() => {
+          if (!searching && restoreOffset.current > 0) {
+            list.current?.scrollToOffset({
+              offset: restoreOffset.current,
+              animated: false,
+            });
+            restoreOffset.current = 0;
+          }
+        }}
+        keyboardDismissMode='on-drag'
+        keyboardShouldPersistTaps='handled'
         key={`${orientation}|${gridKey}|${jump?.serial ?? 0}`}
         style={{ opacity: posterOpacity }}
         ListEmptyComponent={
           <View className='flex flex-col items-center justify-center h-full'>
-            {exclusions.isError ? (
+            {searching && !query ? null : exclusions.isError ? (
               <Text onPress={() => exclusions.refetch()}>
                 {t("home.retry")}
               </Text>
@@ -1175,7 +1273,10 @@ export const LibraryPage = ({ combined = false }: { combined?: boolean }) => {
               <LibraryTabs
                 tabs={VIDEO_VIEWS}
                 activeTab={view}
-                onSelect={setView}
+                onSelect={(next) => {
+                  if (search) setSearch({ ...search, view: next });
+                  else setBrowseView(next);
+                }}
               />
             )}
             {hasTabs && (
@@ -1195,7 +1296,10 @@ export const LibraryPage = ({ combined = false }: { combined?: boolean }) => {
                   filterLabel={filterLabel}
                   clearFilter={() => setFilter([])}
                   favorites={favoritesOnly}
-                  clearFavorites={() => setFavoritesOnly(false)}
+                  clearFavorites={() => {
+                    if (search) setSearch({ ...search, favorites: false });
+                    else setBrowseFavorites(false);
+                  }}
                 />
               </>
             ) : (

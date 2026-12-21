@@ -26,6 +26,18 @@ const videoTypes: Record<VideoView, BaseItemKind[]> = {
   series: ["Series"],
 };
 
+// Keep all previous Jellyfin search categories in a single ranked page.
+// Browsing All remains limited to movies and series.
+const searchTypes: BaseItemKind[] = [
+  ...videoTypes.all,
+  "Episode",
+  "BoxSet",
+  "MusicArtist",
+  "MusicAlbum",
+  "Audio",
+  "Playlist",
+];
+
 export async function fetchVideoGenres(
   api: Api,
   videoView: VideoView,
@@ -66,6 +78,7 @@ export async function fetchVideoGenres(
 
 export interface LibraryItemsFilter {
   videoView?: VideoView;
+  searchTerm?: string;
   hiddenVideoIds?: ReadonlySet<string>;
   favoritesOnly?: boolean;
   userId?: string;
@@ -138,6 +151,7 @@ export const serverSortBy = (
 export const buildLibraryItemsQuery = ({
   userId,
   videoView,
+  searchTerm,
   favoritesOnly,
   libraryId,
   collectionType,
@@ -150,16 +164,22 @@ export const buildLibraryItemsQuery = ({
   tags,
   serverVersion,
 }: LibraryItemsFilter): LibraryApiGetItemsRequest => {
+  // Jellyfin ranks SearchTerm matches when no explicit sort is sent.
+  const ordering: LibraryApiGetItemsRequest = searchTerm
+    ? { searchTerm }
+    : {
+        sortBy: [
+          serverSortBy(sortBy, collectionType, serverVersion),
+          "SortName",
+          "ProductionYear",
+        ],
+        sortOrder: [sortOrder],
+      };
   return {
     userId,
     parentId: videoView ? undefined : libraryId,
     ...(videoView ? { collapseBoxSetItems: false } : {}),
-    sortBy: [
-      serverSortBy(sortBy, collectionType, serverVersion),
-      "SortName",
-      "ProductionYear",
-    ],
-    sortOrder: [sortOrder],
+    ...ordering,
     filters: favoritesOnly
       ? [...new Set<ItemFilter>([...filterBy, "IsFavorite"])]
       : filterBy,
@@ -170,7 +190,9 @@ export const buildLibraryItemsQuery = ({
     tags,
     years: years.map((year) => Number.parseInt(year, 10)),
     includeItemTypes: videoView
-      ? videoTypes[videoView]
+      ? searchTerm && videoView === "all"
+        ? searchTypes
+        : videoTypes[videoView]
       : getLibraryItemTypes(collectionType),
   };
 };
@@ -281,6 +303,10 @@ export function visibleVideos(
   hidden?: ReadonlySet<string>,
 ) {
   return hidden?.size
-    ? items.filter((item) => !item.Id || !hidden.has(item.Id))
+    ? items.filter(
+        (item) =>
+          (!item.Id || !hidden.has(item.Id)) &&
+          (!item.SeriesId || !hidden.has(item.SeriesId)),
+      )
     : items;
 }

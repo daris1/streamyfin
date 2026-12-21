@@ -6,6 +6,7 @@ import Svg, { Text as RankText } from "react-native-svg";
 import { Image } from "@/components/common/ServerImage";
 import { Text } from "@/components/common/Text";
 import useRouter from "@/hooks/useAppRouter";
+import { DISCOVER_TAB } from "@/utils/seerr/navigation";
 import {
   GAP,
   INSET,
@@ -102,7 +103,7 @@ function Poster({
       onPress={() => {
         close();
         router.push({
-          pathname: "/(auth)/(tabs)/(search)/seerr/page",
+          pathname: `/(auth)/(tabs)/${DISCOVER_TAB}/seerr/page`,
           params: { ...params, posterPath, posterSrc },
         });
       }}

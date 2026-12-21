@@ -21,6 +21,7 @@ import { SeerrRequestIcon } from "@/components/seerr/SeerrRequestIcon";
 import { Colors } from "@/constants/Colors";
 import { BACKGROUND_IMAGE_TRANSITION } from "@/constants/Values";
 import useRouter from "@/hooks/useAppRouter";
+import { DISCOVER_TAB } from "@/utils/seerr/navigation";
 import { useDiscoverMedia } from "@/hooks/useDiscoverMedia";
 import { usePlayMedia } from "@/hooks/usePlayMedia";
 import { apiAtom, userAtom } from "@/utils/atoms/api";
@@ -161,7 +162,7 @@ export function DiscoverDetails({
         const episode = data.Items?.[0];
         if (!episode?.Id) {
           router.push({
-            pathname: "/(auth)/(tabs)/(search)/series/[id]",
+            pathname: `/(auth)/(tabs)/${DISCOVER_TAB}/series/[id]`,
             params: { id: itemId },
           });
           return;

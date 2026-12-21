@@ -1,3 +1,7 @@
+// The group also hosts TV Search. Renaming it (discover) would put it
+// before (home) for shared routes opened from outside the tabs.
+export const DISCOVER_TAB = "(search)";
+
 /**
  * The tab groups that carry a copy of the Seerr routes, in the order the
  * shared route array lists them. `(tv-settings)` is not one: the TV's
@@ -6,7 +10,7 @@
 export const SEERR_TAB_GROUPS = [
   "(home)",
   "(libraries)",
-  "(search)",
+  DISCOVER_TAB,
   "(more)",
   "(tv-favorites)",
   "(tv-watchlists)",

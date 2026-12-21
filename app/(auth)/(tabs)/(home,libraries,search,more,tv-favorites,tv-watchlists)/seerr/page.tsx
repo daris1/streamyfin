@@ -50,7 +50,7 @@ import { useSeerrAutoRequest } from "@/hooks/useSeerrAutoRequest";
 import { useSeerrRequestOffer } from "@/hooks/useSeerrRequestOffer";
 import { writeErrorLog } from "@/utils/log";
 import { ANIME_KEYWORD_ID } from "@/utils/seerr/data";
-import { seerrTabGroupOrHome } from "@/utils/seerr/navigation";
+import { DISCOVER_TAB, seerrTabGroupOrHome } from "@/utils/seerr/navigation";
 import { hasPermission, Permission } from "@/utils/seerr/permissions";
 import type { SeerrDetailRouteParams } from "@/utils/seerr/seriesRequest";
 import type {
@@ -89,7 +89,7 @@ const MobilePage: React.FC = () => {
   const navigation = useNavigation();
   const segments = useSegments();
   const from = seerrTabGroupOrHome(segments as string[]);
-  const discover = from === "(search)" && autoRequest !== "true";
+  const discover = from === DISCOVER_TAB && autoRequest !== "true";
   const [sending, setSending] = useState(false);
   const {
     seerrApi,
