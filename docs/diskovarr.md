@@ -21,13 +21,11 @@ The in-memory recommendation cache lasts about 30 minutes. Pull down or use **Re
 
 The sliders beside Discover switch between **For you** (default) and **Top rated & popular**. The selection is stored on the device. Recent requests and the media tabs stay available in both modes. In For you, tap **Explore your genres** to load genre posters.
 
-Seerr and Diskovarr do not expose the full set of weekly and ranked TMDB endpoints used here. Charts require a separate server. No charts endpoint or credential ships with the app.
+Open **Settings → Plugins → TMDB** and enter a [TMDB API key](https://www.themoviedb.org/settings/api) (v3) or API Read Access Token. **Test and save key** checks TMDB’s configuration endpoint before saving the credential in Expo SecureStore on this device. The saved key is shared by profiles on the device. Leave the field blank to test the saved connection, enter a replacement to change it, or tap **Remove API key** to delete it. Failed replacements leave the saved key intact.
 
-1. On a server with Bun, supply a TMDB API Read Access Token as the private environment variable `TMDB_READ_TOKEN`. From the repository root run `bun scripts/discover-charts.ts`. The service binds to `127.0.0.1:3233` by default. Override with `CHARTS_HOST` and `PORT` if needed.
-2. Route HTTPS GET requests for `/charts` to this service, preserving query parameters. Restrict access to trusted clients or a private network and rate-limit requests at the reverse proxy. The service has no user authentication. It only requests allowlisted TMDB feeds.
-3. Set `EXPO_PUBLIC_DISCOVER_CHARTS_URL` to the complete HTTPS endpoint including `/charts` in the app build environment. This URL is public and must contain no credentials. Without it the charts mode displays a setup notice. The optional gallery token is unrelated.
+Streamyfin contacts TMDB directly over HTTPS for charts. Seerr still provides the mobile Discover tab, requests and title details. Diskovarr is only needed for personalized recommendations. Its own server-side TMDB configuration is independent of the app key.
 
-Weekly uses TMDB `trending/{all|movie|tv}/week` in source order, showing up to ten movie and TV entries. Popular and Top rated use `{movie|tv}/{popular|top_rated}`. All alternates movies and series by position and keeps each feed in order. Opening a grid loads further pages on scroll. The server caches successful responses per language and page for six hours. Weekly also refreshes every six hours while active. The app opens titles through Seerr as in For you.
+Weekly uses TMDB `trending/{all|movie|tv}/week` in source order, showing up to ten movie and TV entries. Popular and Top rated use `{movie|tv}/{popular|top_rated}`. All alternates movies and series by position and keeps each feed in order. Opening a grid loads further pages on scroll. The app caches responses per media type, language and page for six hours. Weekly also refreshes every six hours while active. The app opens titles through Seerr as in For you.
 
 ## Mobile Discover details
 
@@ -35,11 +33,11 @@ Opening a poster shows the title, year, movie or episode runtime, TMDB score, ge
 
 Play starts a movie or asks Jellyfin for the next episode. With no next episode it opens the library series page. If Seerr reports availability without a Jellyfin ID, tapping Play searches the current user's library by title and requires a matching TMDB ID.
 
-Watch trailer accepts valid YouTube trailers from Seerr, preferring the app language and official releases. Missing trailers use Diskovarr’s TMDB video lookup and localized Seerr lookups, including the original language. The six-hour cache includes empty results. The app tries YouTube first and falls back to an HTTPS link.
+Watch trailer accepts valid YouTube trailers from Seerr, preferring the app language and official releases. Missing trailers use the configured TMDB plugin and localized Seerr lookups, including the original language. The six-hour cache includes empty results. The app tries YouTube first and falls back to an HTTPS link.
 
 Discover uses Jellyfin Thumb artwork or a language-tagged TMDB backdrop as a wide cover. Language tags indicate text but cannot guarantee the film title is present. A clean backdrop with a logo comes next, followed by the poster. Images fit inside the header without cropping.
 
-Optional gallery access uses `EXPO_PUBLIC_TMDB_READ_TOKEN` at build time. The value is visible in the distributed app. Use only a TMDB read token approved for public distribution. Leave it unset for server-only credentials. When enabled, the app requests images directly from TMDB for titles without Jellyfin Thumb artwork and includes videos in that request if Seerr lacks a trailer. Without this option, Jellyfin artwork and Seerr posters still work, and Diskovarr supplies TMDB trailers.
+With a saved TMDB credential the app requests images for titles without Jellyfin Thumb artwork and videos if Seerr lacks a trailer. Without a key, Jellyfin artwork, Seerr posters and localized Seerr trailer lookups remain available.
 
 Why recommended displays a nonempty reason from the current account's cached recommendations or similarity results, matched by media type and TMDB ID. More like this reuses the similarity query and genre, history and dismissal filters. It excludes the current title and repeated media IDs. Each poster opens another Discover detail page. Empty sections disappear. Earlier dismissals still apply, and the detail page no longer submits feedback.
 
@@ -55,7 +53,6 @@ Checked [Diskovarr 3.4.12 at 5d0429c](https://github.com/Lebbitheplow/diskovarr/
 | GET `/api/user/taste/suggest?type=genre` | results with genre names |
 | GET and PUT `/api/user/taste` | entries with kind, entity_name and sentiment love or avoid. Full replacement returns ok |
 | GET `/api/explore/recommendations` | topPicks, movies, tvShows, anime and optional item reasons, or status building. Trending and upcoming lists are discarded |
-| GET `/api/trailer?tmdbId=…&mediaType=movie` | movie or tv, YouTube trailerKey or null |
 | GET `/api/search/similar?tmdbId=…&type=movie&hideLibrary=true` | type movie or tv, similar array and optional sourceTitle |
 | POST `/api/explore/dismiss` | tmdbId and mediaType, success flag |
 | GET `/api/blacklist` | items with explore dismissals. No native hard genre blacklist in this revision |

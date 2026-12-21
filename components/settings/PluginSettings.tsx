@@ -24,6 +24,12 @@ export const PluginSettings = () => {
           showArrow
         />
         <ListItem
+          onPress={() => router.push("/settings/plugins/tmdb/page")}
+          title='TMDB'
+          icon='videocam-outline'
+          showArrow
+        />
+        <ListItem
           onPress={() => router.push("/settings/plugins/seerr/page")}
           title='Seerr'
           icon='film-outline'

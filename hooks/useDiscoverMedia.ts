@@ -1,9 +1,9 @@
 import { useQuery } from "@tanstack/react-query";
-import axios from "axios";
 import { useTranslation } from "react-i18next";
 import { useDiskovarr } from "@/hooks/useDiskovarr";
 import { useItemQuery } from "@/hooks/useItemQuery";
 import { useSeerr } from "@/hooks/useSeerr";
+import { useTmdb } from "@/hooks/useTmdb";
 import { getItemImageUrl } from "@/utils/jellyfin/image/getItemImageUrl";
 import { officialTrailer, selectArtwork } from "@/utils/seerr/discoverDetails";
 import {
@@ -14,7 +14,10 @@ import {
 
 const sixHours = 6 * 60 * 60 * 1000;
 const cache = { staleTime: sixHours, gcTime: sixHours, retry: false };
-const token = process.env.EXPO_PUBLIC_TMDB_READ_TOKEN;
+type Metadata = {
+  images?: Parameters<typeof selectArtwork>[0];
+  videos?: { results?: Parameters<typeof officialTrailer>[0] };
+};
 
 export function useDiscoverMedia(
   id: number,
@@ -29,6 +32,7 @@ export function useDiscoverMedia(
   const languages = [...new Set([language, "en", original])];
   const { seerrApi } = useSeerr();
   const d = useDiskovarr();
+  const client = useTmdb();
   const info = details?.mediaInfo;
   const library = useItemQuery(
     info?.jellyfinMediaId || info?.jellyfinMediaId4k || undefined,
@@ -43,27 +47,24 @@ export function useDiscoverMedia(
   const local = officialTrailer(details?.relatedVideos, language);
   const valid = Number.isSafeInteger(id) && id > 0 && !!details;
 
-  // Seerr and Diskovarr do not expose TMDB's image gallery. An optional
-  // public build credential allows one combined metadata request.
-  const galleryEnabled = valid && !!token && !thumb && !library.isLoading;
+  const gallery = !thumb && !library.isLoading;
   const tmdb = useQuery({
     ...cache,
-    queryKey: ["discover", "tmdb", mediaType, id, language, original],
-    enabled: galleryEnabled,
+    queryKey: [
+      "discover", "tmdb", client.version, mediaType, id, language, original,
+      gallery, !!local,
+    ],
+    enabled: valid && !!client.ready && !library.isLoading && (gallery || !local),
     queryFn: async ({ signal }) => {
-      const params = new URLSearchParams({
-        language,
-        append_to_response: local ? "images" : "images,videos",
-        include_image_language: [...languages, "null"].join(","),
-        include_video_language: languages.join(","),
-      });
-      const { data: result } = await axios.get(
-        `https://api.themoviedb.org/3/${mediaType}/${id}?${params}`,
+      const result = await client.request<Metadata>(
+        `${mediaType}/${id}`,
         {
-          headers: { Authorization: `Bearer ${token}` },
-          signal,
-          timeout: 8000,
+          language,
+          append_to_response: gallery ? (local ? "images" : "images,videos") : "videos",
+          include_image_language: [...languages, "null"].join(","),
+          include_video_language: languages.join(","),
         },
+        signal,
       );
       return {
         ...selectArtwork(result.images ?? {}, languages),
@@ -75,36 +76,23 @@ export function useDiscoverMedia(
   const fallback = useQuery({
     ...cache,
     queryKey: [
-      ...d.feed,
+      "discover",
       "trailer",
       mediaType,
       id,
       language,
       original,
-      d.ready,
       seerrApi?.axios.defaults.baseURL,
     ],
     enabled:
       valid &&
       !trailer &&
       !tmdb.isLoading &&
-      !(token && library.isLoading) &&
-      !d.session.isLoading &&
+      !client.pending &&
+      !(client.ready && library.isLoading) &&
       !!seerrApi,
     queryFn: async () => {
-      // Diskovarr's authenticated /trailer reads TMDB's videos endpoint.
-      let checkedEnglish = false;
-      if (d.ready) {
-        const key = await d.client
-          .trailer({ tmdbId: id, mediaType })
-          .catch(() => undefined);
-        if (key) return key;
-        checkedEnglish = key === null;
-      }
-      // Older servers and standalone Seerr installations can still ask
-      // TMDB for a specific locale through the existing detail endpoint.
       for (const locale of languages) {
-        if (locale === "en" && checkedEnglish) continue;
         const result = await (mediaType === MediaType.MOVIE
           ? seerrApi?.movieDetails(id, locale)
           : seerrApi?.tvDetails(id, locale)

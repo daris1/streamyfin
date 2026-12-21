@@ -29,25 +29,18 @@
   Compact Seerr request cards show availability and approval states.
   The Discover sheet remembers For you (default) or Top rated & popular.
   For you reuses filtered Diskovarr grids and loads genre posters on expansion.
-  Weekly ranks and paginated Popular and Top rated need the [charts server](docs/diskovarr.md#mobile-discover-charts)
-  with server-only TMDB_READ_TOKEN and an EXPO_PUBLIC_DISCOVER_CHARTS_URL
-  in the app build. Neither deployment nor credentials are included.
-  Diskovarr 3.4.12 cannot replace this service for exact TMDB rankings.
-  [GET /api/explore/recommendations](https://github.com/Lebbitheplow/diskovarr/blob/5d0429c2d1325716e91c8daac3f0b175f949b645/server/routes/api.js#L2019)
-  returns separate weekly trendingMovies and trendingTV lists. The
-  [recommender](https://github.com/Lebbitheplow/diskovarr/blob/5d0429c2d1325716e91c8daac3f0b175f949b645/server/services/discoverRecommender.js)
-  removes library titles, dismissals and anime. There is no combined weekly
-  ranking. GET /api/popular uses local viewing history and GET /api/discover
-  sorts library items. Neither TMDB Popular nor Top Rated is exposed.
+  [TMDB](docs/diskovarr.md#mobile-discover-charts) supplies weekly rankings,
+  Popular and Top rated directly with six-hour caching. Settings → Plugins →
+  TMDB validates a key or read token before saving it in device SecureStore.
+  Missing or rejected keys link to setup. No charts service is required.
   Up to five preferred-first genre rows have at least three distinct picks.
   The mobile detail header omits reporting. Requests, seasons, Jellyfin play,
   recommendation reasons and related titles remain available.
 - Discover prefers wide title artwork, then a backdrop with a logo, then
-  the poster. Jellyfin supplies library artwork. The optional TMDB gallery
-  requires a public build credential. Trailer lookup uses Seerr and cached
-  TMDB results via Diskovarr, with localized fallbacks. No tests or APK build
-  were run. Device checks remain for artwork, trailer handoff, request states
-  and responsive grids.
+  the poster. Jellyfin supplies library artwork. The TMDB plugin supplies
+  gallery images and missing trailers alongside localized Seerr lookups.
+  Device checks remain for secure key management, charts, artwork, trailer
+  handoff, request states and responsive grids.
 - Mobile Library opens the combined Movie and Series grid. The heart filters
   titles before shuffle. All, Movies and Series offer up to ten translated genre groups from visible libraries.
   Saved selections apply only where available. Grid and shuffle share one OR filter.
