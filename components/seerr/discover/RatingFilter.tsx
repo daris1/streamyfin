@@ -29,8 +29,7 @@ export function RatingFilter() {
   }
 
   return (
-    <View className='mt-5 gap-2'>
-      <Text className='text-base font-semibold'>{label}</Text>
+    <View className='mt-4'>
       <View className='rounded-[20px] bg-neutral-800 px-4 py-2'>
         <View className='flex-row items-center gap-3 border-b border-neutral-700 pb-1'>
           <Text className='flex-1 text-sm'>{toggle}</Text>
