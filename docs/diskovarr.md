@@ -23,7 +23,9 @@ The in-memory recommendation cache lasts about 30 minutes. Pull down or use **Re
 
 ## Mobile Discover charts
 
-The sliders beside Discover switch between **For you** (default) and **Top rated & popular**. The selection is stored on the device. Recent requests and the media tabs stay available in both modes.
+Open the compass tab for **Discover**. The magnifier searches Seerr for movies and series. Close the search with **×** to return to recommendations. To search your own Jellyfin media, use the magnifier in **Library**.
+
+The sliders in the Discover header switch between **For you** (default) and **Popular**. The selection is stored on the device. Recent requests and the media tabs stay available in both modes.
 
 Open **Settings → Plugins → TMDB** and enter a [TMDB API key](https://www.themoviedb.org/settings/api) (v3) or API Read Access Token. **Test and save key** checks TMDB’s configuration endpoint before saving the credential in Expo SecureStore on this device. The saved key is shared by profiles on the device. Leave the field blank to test the saved connection, enter a replacement to change it, or tap **Remove API key** to delete it. Failed replacements leave the saved key intact.
 

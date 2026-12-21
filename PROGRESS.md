@@ -6,18 +6,23 @@
   Discover recommendations share Home poster geometry and spacing. Full
   grids and Recent requests retain their sizing. The Expo Router patch uses
   a short opacity animation for Android phone and tablet navigation buttons,
-  including the bottom tabs. Home and Library share
+  including the bottom tabs. Home, Discover and Library share
   native header options, button spacing and 24-point icons. Library and
-  Discover share the gray video pill. Its 44-point track, 36-point selection
-  and default text size match the Library/Discover switch in Search.
+  Discover share the gray video pill with a 44-point track and 36-point selection.
   The mobile tab bar reserves 72 points plus the bottom safe area. Its icons
   and active label sit higher. The mini player uses the same height token.
   Poster rows and their full grids share pages. Favorites uses the signed-in
   Jellyfin user's favorite movies and series. Next up, additional media and
   plugin rows remain available. Server-defined Home layouts keep their order.
-  The mobile tab bar labels the active tab only. Empty Library searches show
-  no suggestions. Mobile Library search uses the compact Library sheet for
-  Relevance (default), Name, Rating and Date added. Discover keeps its menu.
+- Mobile tabs show Home, Discover, Library and Settings with only the active
+  label visible. Discover uses a compass. Its header opens Seerr search or
+  the mode sheet. Without Seerr, Discover links to plugin setup.
+- Library search uses the same poster grid and Jellyfin relevance order.
+  All includes the former episode, collection and music results. Movies and
+  Series narrow the query. Search filters are temporary. Closing restores
+  browsing filters, sort, letter and scroll offset. TV retains its own search.
+  Check keyboard dismissal, scroll restoration, result links and requests on
+  devices. Automated checks, performance tests and APK builds remain pending.
 - Mobile Home preloads the first All page with saved filters and shared
   hidden-title exclusions. Library keeps the grid mounted across view changes,
   reuses results for a minute and refreshes stale pages in the background.
@@ -29,7 +34,7 @@
 - Phone and TV omit Actors and Studios from Library and Seerr search results.
 - Mobile Discover shares the Library video tabs and Home grid sizing.
   Compact Seerr request cards show availability and approval states.
-  The Discover sheet remembers For you (default) or Top rated & popular.
+  The Discover sheet remembers For you (default) or Popular.
   For you and Based on your favorite genres share the ranked Diskovarr pool,
   media filter and grid navigation. Taste preferences update the combined
   genre row on save. It stays hidden without matching preferred genres.
@@ -43,8 +48,7 @@
   the poster and finally a plain backdrop. Diskovarr can supply a backdrop.
   Missing or failed recommendation posters use the same six-hour TMDB
   gallery as details, including language-neutral and alternative images.
-  Rows skip unresolved titles and refill from eligible results. Search is
-  unchanged. The upstream Diskovarr mapper allows null image URLs. No live
+  Rows skip unresolved titles and refill from eligible results. The upstream Diskovarr mapper allows null image URLs. No live
   sample from an affected account was available to verify individual titles.
   Device checks remain for secure key management, charts, artwork, trailer
   handoff, request states and responsive grids.
@@ -73,7 +77,7 @@
   follow playback before Next Up. Series Play uses the resumable or first
   unplayed episode. Shuffle sits by series ratings. Cast and similar rows
   are hidden. Movie actor recommendations reuse embedded people when available.
-  Verify small screens, large text, search sheet dismissal, download progress,
+  Verify small screens, large text, search header dismissal, download progress,
   version changes and series toggles on devices.
 - Device verification pending for gestures, account switching, TV focus,
   orientation, category genres, filtered shuffle and offline cold starts.

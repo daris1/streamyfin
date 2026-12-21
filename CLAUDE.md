@@ -254,8 +254,10 @@ bun run ios:install-metal-toolchain   # Fixes "missing Metal Toolchain" build er
 **Navigation**
 - File based routing under `app/`.
 - Tab groups: `(home)`, `(search)`, `(libraries)`, `(more)`, `(tv-favorites)`,
-  `(tv-watchlists)`, `(tv-settings)`. The phone bar shows Home, Search, Library and
-  Settings. The `(more)` index opens [grouped mobile Settings](docs/settings.md).
+  `(tv-watchlists)`, `(tv-settings)`. The phone bar shows Home, Discover, Library and
+  Settings. `(search)` hosts Discover on mobile and Search on TV. Library
+  searches Jellyfin directly in the mobile grid.
+  The `(more)` index opens [grouped mobile Settings](docs/settings.md).
   The library heart filters favorites. Hidden libraries also filter combined shuffle.
   Downloads stay in Home's header. TV keeps favorites, watchlists and settings in
   `(tv-*)` groups, and `(more)` is hidden (`utils/tvTabs.ts`). Routes shared by several
