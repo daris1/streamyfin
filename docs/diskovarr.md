@@ -25,7 +25,11 @@ The in-memory recommendation cache lasts about 30 minutes. Pull down or use **Re
 
 Open the compass tab for **Discover**. The magnifier searches Seerr for movies and series. Close the search with **×** to return to recommendations. To search your own Jellyfin media, use the magnifier in **Library**.
 
-The sliders in the Discover header switch between **For you** (default) and **Popular**. The selection is stored on the device. Recent requests and the media tabs stay available in both modes.
+The sliders in the Discover header switch between **For you** (default) and **Popular**. The sheet stays open after a mode change. The device remembers the mode, the rating switch and the last threshold across sessions. Recent requests and the media tabs stay available in both modes.
+
+**Minimum rating** starts off with **Any rating**. Enable it to select 5.0 through 10.0 in half-point steps (initially 7.5). Releasing the slider applies the inclusive cutoff to For you, Based on your favorite genres, Popular and Top rated, including their grids. All, Movies and Series still apply. Top 10 this week, Recent requests, search, Library and similar titles are independent.
+
+The app compares the unrounded TMDB community average. Missing averages and titles with zero votes are excluded while filtering. Diskovarr 3.4.12 maps TMDB `vote_average` and `vote_count` to `voteAverage` and `voteCount`. Its personalized `score` is separate. Older or incomplete samples may have fewer matches. The recommendation endpoint returns a finite sample without pagination, so the app filters the entire sample before selecting previews. It makes no individual rating requests. Popular and Top rated reuse cached pages and automatically fetch up to five pages per chart and media type to find 20 matches. Use **Load more** to continue from an empty row or inside the grid.
 
 Open **Settings → Plugins → TMDB** and enter a [TMDB API key](https://www.themoviedb.org/settings/api) (v3) or API Read Access Token. **Test and save key** checks TMDB’s configuration endpoint before saving the credential in Expo SecureStore on this device. The saved key is shared by profiles on the device. Leave the field blank to test the saved connection, enter a replacement to change it, or tap **Remove API key** to delete it. Failed replacements leave the saved key intact.
 

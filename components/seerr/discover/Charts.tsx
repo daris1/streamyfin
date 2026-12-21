@@ -1,5 +1,5 @@
 import { useInfiniteQuery } from "@tanstack/react-query";
-import { useMemo } from "react";
+import { useEffect, useMemo } from "react";
 import { useTranslation } from "react-i18next";
 import { ActivityIndicator, Pressable, View } from "react-native";
 import { CardRowSkeleton } from "@/components/cards/CardRowSkeleton";
@@ -7,7 +7,7 @@ import { Text } from "@/components/common/Text";
 import { GAP, usePosterLayout } from "@/hooks/usePosterLayout";
 import useRouter from "@/hooks/useAppRouter";
 import { type Tmdb, useTmdb } from "@/hooks/useTmdb";
-import { keyOf } from "@/utils/diskovarr/model";
+import { keyOf, meetsRating } from "@/utils/diskovarr/model";
 import {
   type Chart,
   type Filter,
@@ -43,14 +43,26 @@ function useChart(
   });
 }
 
+// Bound automatic requests even when no title can meet the threshold.
+function useRefill(query: ReturnType<typeof useChart>, needed: boolean) {
+  const { data, fetchNextPage, hasNextPage, isFetching, isError } = query;
+  const pages = data?.pages.length ?? 0;
+  useEffect(() => {
+    if (needed && pages < 5 && hasNextPage && !isFetching && !isError)
+      void fetchNextPage({ cancelRefetch: false });
+  }, [needed, pages, hasNextPage, isFetching, isError, fetchNextPage]);
+}
+
 function ChartRow({
   chart,
   filter,
   tmdb,
+  minimum,
 }: {
   chart: Chart;
   filter: Filter;
   tmdb: Tmdb;
+  minimum?: number;
 }) {
   const { t, i18n } = useTranslation();
   const { columns, posterWidth } = usePosterLayout(true);
@@ -72,10 +84,16 @@ function ChartRow({
       mergeCharts(
         first.data?.pages.flatMap((page) => page.items) ?? [],
         second.data?.pages.flatMap((page) => page.items),
-      ).filter((item) => !posters.missing?.has(keyOf(item))),
-    [first.data, second.data, posters.missing],
+      ).filter(
+        (item) =>
+          meetsRating(item, minimum) && !posters.missing?.has(keyOf(item)),
+      ),
+    [first.data, second.data, posters.missing, minimum],
   );
   const items = useMemo(() => all.slice(0, weekly ? 10 : 20), [all, weekly]);
+  const needsMore = minimum !== undefined && items.length < 20;
+  useRefill(first, needsMore && (!mixed || !!second.data));
+  useRefill(second, needsMore && mixed && !!first.data);
   const retry = (
     <Pressable
       accessibilityRole='button'
@@ -104,6 +122,21 @@ function ChartRow({
   if (active.some((query) => query.isError && !query.data)) return retry;
   const failed = active.some((query) => query.isFetchNextPageError);
   const loading = active.some((query) => query.isFetching);
+  function loadMore() {
+    if (loading || failed) return;
+    for (const query of active) {
+      if (query.hasNextPage) void query.fetchNextPage({ cancelRefetch: false });
+    }
+  }
+  const more = minimum !== undefined && active.some((q) => q.hasNextPage) ? (
+    <Pressable accessibilityRole='button' className='p-4' onPress={loadMore}>
+      <Text className='text-purple-400'>
+        {title} · {t("diskovarr.load_more")}
+      </Text>
+    </Pressable>
+  ) : null;
+  const footer = failed ? retry : loading ? <ActivityIndicator /> : more;
+  if (!items.length && minimum !== undefined) return footer;
   return (
     <Row
       posters={posters}
@@ -111,18 +144,19 @@ function ChartRow({
       ranked={weekly}
       items={items}
       all={weekly ? undefined : all}
-      loadMore={() => {
-        if (loading || failed) return;
-        for (const query of active) {
-          if (query.hasNextPage) void query.fetchNextPage();
-        }
-      }}
-      footer={failed ? retry : loading ? <ActivityIndicator /> : undefined}
+      loadMore={loadMore}
+      footer={footer ?? undefined}
     />
   );
 }
 
-export function Charts({ filter }: { filter: Filter }) {
+export function Charts({
+  filter,
+  minimum,
+}: {
+  filter: Filter;
+  minimum?: number;
+}) {
   const { t } = useTranslation();
   const router = useRouter();
   const tmdb = useTmdb();
@@ -156,7 +190,13 @@ export function Charts({ filter }: { filter: Filter }) {
   return (
     <View style={{ gap: GAP }}>
       {charts.map((chart) => (
-        <ChartRow tmdb={tmdb} key={chart} chart={chart} filter={filter} />
+        <ChartRow
+          tmdb={tmdb}
+          key={chart}
+          chart={chart}
+          filter={filter}
+          minimum={chart === "weekly" ? undefined : minimum}
+        />
       ))}
     </View>
   );

@@ -19,7 +19,8 @@ interface Props<T> {
   clearable?: boolean;
   compact?: boolean;
   selectedColor?: string;
-  onClose: () => void;
+  footer?: React.ReactElement;
+  onClose?: () => void;
 }
 
 const SEARCH_THRESHOLD = 15;
@@ -73,6 +74,7 @@ export const FilterSheetContent = <T,>({
   compact = false,
   selectedColor = "white",
   clearable = false,
+  footer,
   onClose,
 }: Props<T>) => {
   const { t } = useTranslation();
@@ -115,7 +117,8 @@ export const FilterSheetContent = <T,>({
         setValues(next);
         set(next);
       }
-      setTimeout(() => onClose(), FILTER_SINGLE_CHOICE_CLOSE_DELAY_MS);
+      if (onClose)
+        setTimeout(() => onClose(), FILTER_SINGLE_CHOICE_CLOSE_DELAY_MS);
     }
   };
 
@@ -150,6 +153,7 @@ export const FilterSheetContent = <T,>({
       initialNumToRender={20}
       contentContainerStyle={padding}
       ListHeaderComponent={header}
+      ListFooterComponent={footer}
       ItemSeparatorComponent={RowSeparator}
       renderItem={({ item, index }) => {
         const selected = isSelected(item);

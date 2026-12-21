@@ -4,11 +4,12 @@ import { HeaderButton } from "@/components/common/HeaderButton";
 import { FilterSheetContent } from "@/components/filters/FilterSheetContent";
 import { type DiscoverMode, useDiscoverMode } from "@/hooks/useDiscoverMode";
 import { useGlobalModal } from "@/providers/GlobalModalProvider";
+import { RatingFilter } from "./RatingFilter";
 
 export function ModeButton() {
   const { mode, setMode } = useDiscoverMode();
   const { t } = useTranslation();
-  const { showModal, hideModal } = useGlobalModal();
+  const { showModal } = useGlobalModal();
   const title = t("diskovarr.mode");
   return (
     <HeaderButton
@@ -25,7 +26,7 @@ export function ModeButton() {
             initialValues={[mode]}
             renderItemLabel={(item) => t(`diskovarr.${item}`)}
             set={([item]) => setMode(item)}
-            onClose={hideModal}
+            footer={<RatingFilter />}
           />,
         )
       }

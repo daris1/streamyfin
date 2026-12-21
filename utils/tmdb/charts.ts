@@ -6,6 +6,8 @@ export type Filter = Kind | "all";
 
 type Result = {
   id: number;
+  vote_average?: number;
+  vote_count?: number;
   media_type?: string;
   adult?: boolean;
   title?: string;
@@ -44,6 +46,8 @@ export async function loadChart(
       mediaType,
       title,
       tmdbId: result.id,
+      voteAverage: result.vote_average,
+      voteCount: result.vote_count,
       posterUrl: result.poster_path,
       year:
         Number((result.release_date || result.first_air_date)?.slice(0, 4)) ||

@@ -41,7 +41,13 @@ export function Connect() {
     </Pressable>
   );
 }
-export function DiskovarrFeed({ filter }: { filter: Kind | "all" }) {
+export function DiskovarrFeed({
+  filter,
+  minimum,
+}: {
+  filter: Kind | "all";
+  minimum?: number;
+}) {
   const d = useDiskovarr();
   const { t } = useTranslation();
   const { posterWidth, columns } = usePosterLayout(true);
@@ -64,8 +70,17 @@ export function DiskovarrFeed({ filter }: { filter: Kind | "all" }) {
       taste.data,
       [...hidden.data, ...watched, ...(posters.missing ?? [])],
       filter,
+      minimum,
     );
-  }, [pool.data, taste.data, hidden.data, watched, filter, posters.missing]);
+  }, [
+    pool.data,
+    taste.data,
+    hidden.data,
+    watched,
+    filter,
+    posters.missing,
+    minimum,
+  ]);
   const skeleton = (
     <CardRowSkeleton
       kind='portrait'

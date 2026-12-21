@@ -34,7 +34,12 @@
 - Phone and TV omit Actors and Studios from Library and Seerr search results.
 - Mobile Discover shares the Library video tabs and Home grid sizing.
   Compact Seerr request cards show availability and approval states.
-  The Discover sheet remembers For you (default) or Popular.
+  The Discover sheet stays open after selecting For you (default) or Popular.
+  Both modes share a device-saved minimum rating, off by default. The slider
+  applies on release. Unrated picks drop out when enabled. Weekly keeps its
+  original order. Diskovarr uses the available sample and TMDB charts can
+  fetch up to five pages per media type automatically. Device checks remain
+  for gestures, persistence and live rating coverage.
   For you and Based on your favorite genres share the ranked Diskovarr pool,
   media filter and grid navigation. Taste preferences update the combined
   genre row on save. It stays hidden without matching preferred genres.

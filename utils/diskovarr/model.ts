@@ -7,6 +7,8 @@ export type PickItem = Target & {
   posterUrl?: string | null;
   backdropUrl?: string | null;
   year?: number;
+  voteAverage?: number | null;
+  voteCount?: number | null;
   genres: string[];
 
   reasons?: string[];
@@ -96,18 +98,31 @@ export type Pool = {
   tvShows: PickItem[];
   anime: PickItem[];
 };
+export function meetsRating(item: PickItem, minimum?: number) {
+  if (minimum === undefined) return true;
+  const { voteAverage, voteCount } = item;
+  return (
+    typeof voteAverage === "number" &&
+    voteAverage >= minimum &&
+    voteAverage <= 10 &&
+    (voteCount == null || voteCount > 0)
+  );
+}
+
 export function sections(
   pool: Pool,
   entries: Taste[],
   hidden: string[],
   filter: Kind | "all",
+  minimum?: number,
 ) {
+  const eligible = visible(entries, hidden, filter);
   const ranked = [
     ...pool.topPicks,
     ...pool.movies,
     ...pool.tvShows,
     ...pool.anime,
-  ].filter(visible(entries, hidden, filter));
+  ].filter((item) => item && meetsRating(item, minimum) && eligible(item));
   const best = ranked.slice(0, 16);
   const preferred = new Set(
     entries
