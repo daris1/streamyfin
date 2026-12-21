@@ -3,7 +3,12 @@ import { useCallback, useMemo } from "react";
 import { useWindowDimensions, View } from "react-native";
 import { useSafeAreaInsets } from "@/hooks/useSafeAreaInsets";
 import { Card } from "./Card";
-import { CARD_LAYOUTS, type CardData, type CardKind } from "./CardData";
+import {
+  CARD_LAYOUTS,
+  type CardData,
+  type CardKind,
+  gridCardWidth,
+} from "./CardData";
 import { useItemCardBehavior } from "./useItemCardBehavior";
 
 type Options = {
@@ -38,16 +43,11 @@ export function useCardGrid({
   const insets = useSafeAreaInsets();
 
   const layout = CARD_LAYOUTS[kind];
-  const cardWidth = useMemo(() => {
-    const safeColumns = Math.max(columns, 1);
-    const available =
-      windowWidth -
-      insets.left -
-      insets.right -
-      layout.contentInset * 2 -
-      layout.spacing * (safeColumns - 1);
-    return Math.floor(available / safeColumns);
-  }, [windowWidth, insets.left, insets.right, columns, layout]);
+  const cardWidth = gridCardWidth(
+    windowWidth - insets.left - insets.right,
+    columns,
+    kind,
+  );
 
   // The artwork is requested for the column width, not the kind's row width.
   const { cards, handlePress, handleLongPress, actionSheet } =

@@ -9,6 +9,10 @@ import {
 import { useFocusEffect } from "expo-router";
 import { atom, useAtomValue, useStore } from "jotai";
 import { useCallback } from "react";
+import { useWindowDimensions } from "react-native";
+import { buildItemCards, gridCardWidth } from "@/components/cards/CardData";
+import { posterGridColumns } from "@/components/cards/posterGridColumns";
+import { prefetchServerImage } from "@/components/common/ServerImage";
 import {
   FilterByOption,
   FilterByPreferenceAtom,
@@ -31,6 +35,7 @@ import {
   libraryLanguageOptions,
   type LibraryItemsFilter,
   type VideoView,
+  visibleVideos,
 } from "@/utils/library/libraryItemsQuery";
 import {
   selectedVideoGenres,
@@ -38,6 +43,7 @@ import {
 } from "@/utils/library/videoGenres";
 import { homeViewsQuery, useHiddenVideoIds } from "./useHiddenVideoIds";
 import type { LibraryFilters } from "./useLibraryFilters";
+import { useSafeAreaInsets } from "./useSafeAreaInsets";
 
 export const combinedId = "combined-video";
 export const VIEW_STALE_TIME = 60_000;
@@ -151,17 +157,26 @@ export function useLibraryPreview(
 ) {
   const client = useQueryClient();
   const store = useStore();
-  const hasGenres = !!useAtomValue(savedVideoFilters).genres.length;
-  useHiddenVideoIds(api && userId ? hidden : undefined);
-  const names = useQuery({
+  const filters = useAtomValue(savedVideoFilters);
+  const { width } = useWindowDimensions();
+  const { left, right } = useSafeAreaInsets();
+  const columns = posterGridColumns(width);
+  const cardWidth = gridCardWidth(width - left - right, columns, "portrait");
+  const { data: excluded } = useHiddenVideoIds(
+    api && userId ? hidden : undefined,
+  );
+  const needsExclusions = !!hidden?.length;
+  const { data: names } = useQuery({
     ...videoGenresQuery(api, userId, "all", hidden),
-    enabled: !!api && !!userId && hasGenres,
+    enabled: !!api && !!userId && !!filters.genres.length,
   });
   useFocusEffect(
     useCallback(() => {
-      const filters = store.get(savedVideoFilters);
-      if (!api || !userId || (filters.genres.length && !names.data)) return;
-      const groups = videoGenreGroups(names.data);
+      if (!api || !userId || (filters.genres.length && !names)) return;
+      // MMKV-backed atoms can hydrate between render and focus. The new
+      // snapshot will rerun this effect, so skip the obsolete default key.
+      if (store.get(savedVideoFilters) !== filters) return;
+      const groups = videoGenreGroups(names);
       const genres = selectedVideoGenres(filters.genres, groups).flatMap(
         (key) => groups.get(key) ?? [],
       );
@@ -174,9 +189,6 @@ export function useLibraryPreview(
         genres,
         {},
       );
-      // A previously visited grid may contain many pages. Let the grid refresh
-      // those on demand instead of replaying the full scroll history on Home.
-      if (client.getQueryData(queryKey)) return;
       const filter: LibraryItemsFilter = {
         ...filters,
         userId,
@@ -186,13 +198,55 @@ export function useLibraryPreview(
         sortBy: filters.sortBy[0],
         sortOrder: filters.sortOrder[0],
       };
-      void client.prefetchInfiniteQuery({
-        queryKey,
-        staleTime: VIEW_STALE_TIME,
-        initialPageParam: 0,
-        queryFn: ({ pageParam }) => videoPage(api, filter, pageParam, {}),
-        getNextPageParam: (_, pages) => nextStartIndex(pages),
-      });
-    }, [api, userId, client, store, names.data]),
+      let focused = true;
+      const preload = async () => {
+        // Join an in-flight request or read existing pages, even when stale.
+        // Only the grid should revalidate a long scroll history.
+        const { pages } = await client.ensureInfiniteQueryData({
+          queryKey,
+          staleTime: VIEW_STALE_TIME,
+          initialPageParam: 0,
+          queryFn: ({ pageParam }) => videoPage(api, filter, pageParam, {}),
+          getNextPageParam: (_, pages) => nextStartIndex(pages),
+        });
+        if (!focused || (needsExclusions && !excluded)) return;
+        const hiddenIds = excluded && new Set(excluded);
+        const items = [];
+        for (const page of pages) {
+          items.push(...visibleVideos(page?.Items ?? [], hiddenIds));
+          if (items.length >= columns * 3) break;
+        }
+        const cards = buildItemCards(items.slice(0, columns * 3), {
+          api,
+          kind: "portrait",
+          cardWidth,
+        });
+        // Use the grid's tagged URLs and proxy headers. Limit concurrent
+        // downloads while Home is still loading its own artwork.
+        for (let i = 0; focused && i < cards.length; i += columns) {
+          await Promise.allSettled(
+            cards.slice(i, i + columns).map(({ imageUrl }) =>
+              imageUrl ? prefetchServerImage(imageUrl, api.basePath) : false,
+            ),
+          );
+        }
+      };
+      // React Query reports request errors. Library can retry on mount.
+      void preload().catch(() => {});
+      return () => {
+        focused = false;
+      };
+    }, [
+      api,
+      userId,
+      client,
+      store,
+      filters,
+      names,
+      needsExclusions,
+      excluded,
+      columns,
+      cardWidth,
+    ]),
   );
 }

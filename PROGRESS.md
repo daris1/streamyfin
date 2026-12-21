@@ -23,13 +23,16 @@
   browsing filters, sort, letter and scroll offset. TV retains its own search.
   Check keyboard dismissal, scroll restoration, result links and requests on
   devices. Automated checks, performance tests and APK builds remain pending.
-- Mobile Home preloads the first All page with saved filters and shared
-  hidden-title exclusions. Library keeps the grid mounted across view changes,
-  reuses results for a minute and refreshes stale pages in the background.
-  LibraryChanged also invalidates exclusions and genre options. A partial All result can preview a narrower view
+- Online mobile Home preloads the first All page for the current saved filters.
+  It also warms up to three visible poster rows in Expo Image using the grid's
+  actual card width. Hidden-title IDs must resolve before artwork is requested.
+  Home reuses in-flight or cached pages. Library reuses unchanged filter arrays
+  on focus and refreshes stale pages in the background after one minute.
+  LibraryChanged also invalidates exclusions and genre options. A partial All
+  result can preview a narrower view
   while Jellyfin supplies its own pages. Genre lists are cached for five minutes.
   Device checks remain for tab navigation, safe areas, direct resume, hidden
-  libraries and switch latency. No tests or APK build were run for this change.
+  libraries, poster readiness and switch latency. No tests or APK build were run.
 
 - Phone and TV omit Actors and Studios from Library and Seerr search results.
 - Mobile Discover shares the Library video tabs and Home grid sizing.
@@ -40,7 +43,7 @@
   applies on release. Unrated picks drop out when enabled. Weekly keeps its
   original order. Diskovarr uses the available sample and TMDB charts can
   fetch up to five pages per media type automatically. Device checks remain
-  for gestures, persistence and live rating coverage.
+  for sheet height, switch clipping, gestures, persistence and live rating coverage.
   For you and Based on your favorite genres share the ranked Diskovarr pool,
   media filter and grid navigation. Taste preferences update the combined
   genre row on save. It stays hidden without matching preferred genres.

@@ -110,6 +110,18 @@ export const CARD_LAYOUTS: Record<
   },
 };
 
+export function gridCardWidth(
+  availableWidth: number,
+  columns: number,
+  kind: CardKind,
+) {
+  const { contentInset, spacing } = CARD_LAYOUTS[kind];
+  const count = Math.max(columns, 1);
+  return Math.floor(
+    (availableWidth - contentInset * 2 - spacing * (count - 1)) / count,
+  );
+}
+
 /** Height a row of this kind occupies, shadow padding included. */
 export const cardRowHeight = (kind: CardKind) => {
   const { cardWidth, aspectRatio, verticalPadding } = CARD_LAYOUTS[kind];

@@ -265,6 +265,22 @@ export const LibraryPage = ({ combined = false }: { combined?: boolean }) => {
         ? (searchParams.filterBy as FilterByOption | undefined)
         : undefined;
 
+      // Reuse the exact arrays Home preloaded. Jotai skips unchanged writes
+      // on tab focus, while still restoring ownership after a nested library.
+      if (combined && !urlSortBy && !urlSortOrder && !urlFilterBy) {
+        _setSortOrder(savedFilters.sortOrder);
+        _setSortBy(savedFilters.sortBy);
+        _setFilterBy(savedFilters.filterBy);
+        setSelectedGenres(savedFilters.genres);
+        setSelectedOfficialRatings(savedFilters.officialRatings);
+        setSelectedYears(savedFilters.years);
+        setSelectedTags(savedFilters.tags);
+        setSelectedAudioLanguages(savedFilters.audioLanguages);
+        setSelectedSubtitleLanguages(savedFilters.subtitleLanguages);
+        setFilterOwner(libraryId);
+        return;
+      }
+
       // Apply sortOrder: URL param > saved preference > default
       if (
         urlSortOrder &&
@@ -330,6 +346,7 @@ export const LibraryPage = ({ combined = false }: { combined?: boolean }) => {
     }, [
       libraryId,
       combined,
+      savedFilters,
       sortOrderPreference,
       sortByPreference,
       _setSortOrder,
