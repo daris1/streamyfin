@@ -34,7 +34,8 @@
 - Phone and TV omit Actors and Studios from Library and Seerr search results.
 - Mobile Discover shares the Library video tabs and Home grid sizing.
   Compact Seerr request cards show availability and approval states.
-  The Discover sheet stays open after selecting For you (default) or Popular.
+  The compact Discover sheet uses Library sheet padding and row sizing.
+  It stays open after selecting For you (default) or Popular.
   Both modes share a device-saved minimum rating, off by default. The slider
   applies on release. Unrated picks drop out when enabled. Weekly keeps its
   original order. Diskovarr uses the available sample and TMDB charts can

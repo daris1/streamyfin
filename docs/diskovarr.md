@@ -25,7 +25,7 @@ The in-memory recommendation cache lasts about 30 minutes. Pull down or use **Re
 
 Open the compass tab for **Discover**. The magnifier searches Seerr for movies and series. Close the search with **×** to return to recommendations. To search your own Jellyfin media, use the magnifier in **Library**.
 
-The sliders in the Discover header switch between **For you** (default) and **Popular**. The sheet stays open after a mode change. The device remembers the mode, the rating switch and the last threshold across sessions. Recent requests and the media tabs stay available in both modes.
+The sliders button in the Discover header opens a compact sheet with **For you** (default) and **Popular**. The sheet stays open after a mode change. The device remembers the mode, the rating switch and the last threshold across sessions. Recent requests and the media tabs stay available in both modes.
 
 **Minimum rating** starts off with **Any rating**. Enable it to select 5.0 through 10.0 in half-point steps (initially 7.5). Releasing the slider applies the inclusive cutoff to For you, Based on your favorite genres, Popular and Top rated, including their grids. All, Movies and Series still apply. Top 10 this week, Recent requests, search, Library and similar titles are independent.
 
