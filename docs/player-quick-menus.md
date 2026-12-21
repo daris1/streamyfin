@@ -9,12 +9,16 @@ have their own menus and layouts.
 | Current speed | 1× (default), 1.25×, 1.5×, 1.75× and 2× |
 | Speaker | Available audio tracks |
 | CC | Subtitle size in 0.1× steps, subtitle tracks including Off, and timing when supported |
-| HQ | Streaming quality and technical information |
+| HQ | Auto, Low, Medium, Max and technical information |
 
 Tap another button to switch menus. Tap outside, tap the active button again
 or use Android Back to dismiss. Opening a menu leaves playback alone. A check
 mark identifies the selected row. Picking a row applies it and closes the menu.
 The size control stays open for repeated changes and respects server locks.
+
+The [active network profile](local-and-tailscale.md) supplies the starting
+quality unless the play request selects one. HQ changes the current stream
+without overwriting either profile.
 
 Downloads keep their recorded tracks and omit streaming quality choices.
 When a quality or track change needs a new stream from Jellyfin, playback can

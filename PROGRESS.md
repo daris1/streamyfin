@@ -16,7 +16,8 @@
   Jellyfin user's favorite movies and series. Next up, additional media and
   plugin rows remain available. Server-defined Home layouts keep their order.
   The mobile tab bar labels the active tab only. Empty Library searches show
-  no suggestions. TV and Discover keep their separate layouts.
+  no suggestions. Mobile Library search uses the compact Library sheet for
+  Relevance (default), Name, Rating and Date added. Discover keeps its menu.
 - Mobile Home preloads the first All page with saved filters and shared
   hidden-title exclusions. Library keeps the grid mounted across view changes,
   reuses results for a minute and refreshes stale pages in the background.
@@ -62,12 +63,18 @@
 - [Manual Local and Tailscale selection](docs/local-and-tailscale.md) replaces
   network-based switching on mobile and TV. Cached accounts release the splash
   before probing. Saved endpoints have a 3 s deadline per URL candidate.
+  Both mobile profiles default to Auto. Detail controls and player menus
+  share Auto, Low, Medium and Max. Old limits migrate on read. Verify profile
+  switching and Jellyfin stream negotiation on a device.
 - [Classic player](docs/player-quick-menus.md) supports pinch, double tap and
   five speed presets. Mobile headers omit SyncPlay.
-- Mobile movie and series pages place Download, Favorite and Watched below
-  playback or Next Up. Shuffle sits by series ratings. Cast and similar rows
+- Mobile movie and series pages crop artwork from the top using safe areas
+  and the measured title and action rows. Download, Favorite and Watched
+  follow playback before Next Up. Series Play uses the resumable or first
+  unplayed episode. Shuffle sits by series ratings. Cast and similar rows
   are hidden. Movie actor recommendations reuse embedded people when available.
-  Verify download progress, version changes and series toggles on devices.
+  Verify small screens, large text, search sheet dismissal, download progress,
+  version changes and series toggles on devices.
 - Device verification pending for gestures, account switching, TV focus,
   orientation, category genres, filtered shuffle and offline cold starts.
 
