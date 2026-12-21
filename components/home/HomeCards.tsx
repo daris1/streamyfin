@@ -10,7 +10,13 @@ import { useItemCardBehavior } from "@/components/cards/useItemCardBehavior";
 import { Text } from "@/components/common/Text";
 import { Colors } from "@/constants/Colors";
 import { usePlayMedia } from "@/hooks/usePlayMedia";
-import { GAP, INSET, usePosterLayout } from "@/hooks/usePosterLayout";
+import {
+  GAP,
+  INSET,
+  POSTER_ASPECT_RATIO,
+  POSTER_RADIUS,
+  usePosterLayout,
+} from "@/hooks/usePosterLayout";
 import { useSettings } from "@/utils/atoms/settings";
 import { formatTimeLeft } from "@/utils/audiobooks/format";
 
@@ -70,7 +76,7 @@ export function HomeCards({
         Math.round(available * 0.59),
       )
     : posterWidth;
-  const height = width * (resume ? 9 / 16 : 3 / 2);
+  const height = resume ? width * (9 / 16) : width / POSTER_ASPECT_RATIO;
   const { cards, handlePress, handleLongPress, actionSheet } =
     useItemCardBehavior({
       items,
@@ -124,7 +130,7 @@ export function HomeCards({
           width,
           marginRight: grid ? 0 : GAP,
           marginBottom: grid ? GAP : 0,
-          borderRadius: resume ? 12 : 7,
+          borderRadius: resume ? 12 : POSTER_RADIUS,
           overflow: "hidden",
           backgroundColor: "#161616",
         }}

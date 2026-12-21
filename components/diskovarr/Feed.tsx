@@ -2,12 +2,18 @@ import { Ionicons } from "@expo/vector-icons";
 import { useQuery } from "@tanstack/react-query";
 import { useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { FlatList, Modal, Pressable, View } from "react-native";
+import { FlatList, Modal, Pressable, StyleSheet, View } from "react-native";
 import { Image } from "@/components/common/ServerImage";
 import { Text } from "@/components/common/Text";
 import { LibraryTabs } from "@/components/library/LibraryTabs";
 import { CardRowSkeleton } from "@/components/cards/CardRowSkeleton";
-import { GAP, INSET, usePosterLayout } from "@/hooks/usePosterLayout";
+import {
+  GAP,
+  INSET,
+  POSTER_ASPECT_RATIO,
+  POSTER_RADIUS,
+  usePosterLayout,
+} from "@/hooks/usePosterLayout";
 import { VIDEO_VIEWS, type VideoView } from "@/utils/library/libraryItemsQuery";
 import useRouter from "@/hooks/useAppRouter";
 import {
@@ -32,21 +38,24 @@ function Row({
   title,
   items,
   all,
+  genre = false,
   captions = false,
 }: {
   title: string;
   items: PickItem[];
   all?: PickItem[];
+  genre?: boolean;
   captions?: boolean;
 }) {
   const router = useRouter();
   const { t } = useTranslation();
   const { seerrApi } = useSeerr();
-  const { posterWidth, columns, insets } = usePosterLayout();
+  const { posterWidth } = usePosterLayout(true);
+  const { posterWidth: gridWidth, columns, insets } = usePosterLayout();
   const [expanded, setExpanded] = useState(false);
   if (!items.length) return null;
 
-  function renderPoster({ item }: { item: PickItem }) {
+  function renderPoster({ item }: { item: PickItem }, width: number) {
     const params = seerrParams(item);
     const posterSrc = params.posterPath
       ? seerrApi?.imageProxy(params.posterPath, "w342")
@@ -55,7 +64,7 @@ function Row({
       <Pressable
         accessibilityRole='button'
         accessibilityLabel={item.title}
-        style={{ width: captions ? 112 : posterWidth }}
+        style={{ width: captions ? 112 : width }}
         onPress={() => {
           setExpanded(false);
           router.push({
@@ -66,7 +75,10 @@ function Row({
       >
         <View
           className='bg-neutral-900 overflow-hidden justify-center'
-          style={{ aspectRatio: 2 / 3, borderRadius: captions ? 12 : 7 }}
+          style={{
+            aspectRatio: POSTER_ASPECT_RATIO,
+            borderRadius: captions ? 12 : POSTER_RADIUS,
+          }}
         >
           {posterSrc ? (
             <Image
@@ -97,10 +109,20 @@ function Row({
         <Pressable
           accessibilityRole='button'
           accessibilityLabel={`${title}, ${t("common.seeAll")}`}
-          className='px-4 min-h-12 flex-row items-center justify-between'
+          className='px-4 flex-row items-center justify-between'
+          style={{ minHeight: 44 }}
+          hitSlop={{ top: 4 }}
           onPress={() => setExpanded(true)}
         >
-          <Text className='text-xl font-medium flex-shrink'>{title}</Text>
+          <Text
+            className={
+              genre
+                ? "text-lg font-medium flex-shrink"
+                : "text-xl font-medium flex-shrink"
+            }
+          >
+            {title}
+          </Text>
           <Ionicons name='chevron-forward' size={18} color='#aaa' />
         </Pressable>
       )}
@@ -113,7 +135,7 @@ function Row({
           paddingHorizontal: INSET,
           gap: captions ? 10 : GAP,
         }}
-        renderItem={renderPoster}
+        renderItem={(info) => renderPoster(info, posterWidth)}
       />
       {expanded && all && (
         <Modal animationType='slide' onRequestClose={() => setExpanded(false)}>
@@ -144,7 +166,7 @@ function Row({
               contentContainerStyle={{ gap: GAP }}
               data={all}
               keyExtractor={keyOf}
-              renderItem={renderPoster}
+              renderItem={(info) => renderPoster(info, gridWidth)}
             />
           </View>
         </Modal>
@@ -169,7 +191,7 @@ const filters = { all: "all", movies: "movie", series: "tv" } as const;
 export function DiskovarrFeed() {
   const d = useDiskovarr();
   const { t } = useTranslation();
-  const { posterWidth, columns } = usePosterLayout();
+  const { posterWidth, columns } = usePosterLayout(true);
   const [view, setView] = useState<VideoView>("all");
   const filter = filters[view];
   const pool = useQuery({
@@ -221,7 +243,7 @@ export function DiskovarrFeed() {
       skeleton
     );
   return (
-    <View style={{ gap: 12 }}>
+    <View style={{ gap: GAP }}>
       <LibraryTabs tabs={VIDEO_VIEWS} activeTab={view} onSelect={setView} />
       <Row
         key={view}
@@ -238,11 +260,24 @@ export function DiskovarrFeed() {
         />
       )}
       {!!rows.grouped.length && (
-        <Text className='px-4 text-xl font-bold'>{t("diskovarr.explore")}</Text>
+        <View
+          className='border-neutral-800'
+          style={{
+            marginHorizontal: INSET,
+            marginTop: GAP,
+            borderTopWidth: StyleSheet.hairlineWidth,
+            paddingTop: INSET,
+          }}
+        >
+          <Text accessibilityRole='header' className='text-2xl font-bold'>
+            {t("diskovarr.explore")}
+          </Text>
+        </View>
       )}
       {rows.grouped.map((row) => (
         <Row
           key={`${view}-${row.genre}`}
+          genre
           title={row.genre}
           items={row.items}
           all={row.all}

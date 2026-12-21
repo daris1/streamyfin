@@ -1,6 +1,8 @@
 import { useWindowDimensions } from "react-native";
 import { useSafeAreaInsets } from "@/hooks/useSafeAreaInsets";
 
+export const POSTER_RADIUS = 7;
+export const POSTER_ASPECT_RATIO = 2 / 3;
 export const GAP = 8;
 export const INSET = 16;
 
