@@ -29,20 +29,24 @@ export function RatingFilter() {
   }
 
   return (
-    <View className='mt-6 gap-3'>
-      <Text className='font-bold text-xl'>{label}</Text>
-      <View className='rounded-[20px] bg-neutral-800 p-4'>
-        <View className='flex-row items-center gap-3'>
-          <Text className='flex-1'>{toggle}</Text>
+    <View className='mt-4 gap-4'>
+      <Text className='text-[22px]'>{label}</Text>
+      <View className='rounded-[20px] bg-neutral-800 p-[16px]'>
+        <View className='flex-row items-center gap-3 border-b border-neutral-700 pb-5'>
+          <Text className='flex-1 text-[17px]'>{toggle}</Text>
           <SettingSwitch
             accessibilityLabel={toggle}
+            thumbColor={enabled ? "white" : undefined}
             value={enabled}
             onValueChange={setEnabled}
           />
         </View>
-        <View className='mt-4 flex-row justify-center items-center gap-2'>
-          <Ionicons name='star' size={22} color={color} />
-          <Text className='text-xl font-semibold' style={{ color }}>
+        <View className='mt-6 mb-2 flex-row justify-center items-center gap-2'>
+          <Ionicons name='star-outline' size={20} color={color} />
+          <Text
+            className='shrink text-center text-[28px]'
+            style={{ color: enabled ? "white" : "#a3a3a3" }}
+          >
             {value}
           </Text>
         </View>
@@ -58,7 +62,7 @@ export function RatingFilter() {
             const delta = nativeEvent.actionName === "increment" ? 0.5 : -0.5;
             commit(Math.max(5, Math.min(10, rating + delta)));
           }}
-          className='h-12 justify-center'
+          className='h-[48px] justify-center'
         >
           <Slider
             progress={progress}
@@ -66,7 +70,18 @@ export function RatingFilter() {
             maximumValue={max}
             steps={10}
             forceSnapToStep
-            markStyle={{ backgroundColor: enabled ? "#d4d4d4" : "#737373" }}
+            markWidth={0}
+            sliderHeight={4}
+            thumbWidth={21}
+            renderThumb={() => (
+              <View
+                className='h-[21px] w-[21px] rounded-full border border-neutral-600'
+                style={{
+                  backgroundColor: enabled ? "black" : "#525252",
+                  boxShadow: enabled ? "0 0 10px #ffffff30" : undefined,
+                }}
+              />
+            )}
             disable={!enabled}
             onValueChange={setPreview}
             onSlidingComplete={commit}
@@ -74,13 +89,13 @@ export function RatingFilter() {
             theme={{
               minimumTrackTintColor: color,
               disableMinTrackTintColor: color,
-              maximumTrackTintColor: "#525252",
+              maximumTrackTintColor: "#404040",
             }}
           />
         </View>
-        <View className='flex-row justify-between'>
+        <View className='mt-1.5 flex-row justify-between'>
           {["5.0", "7.5", "10.0"].map((mark) => (
-            <Text key={mark} className='text-sm text-neutral-400'>
+            <Text key={mark} className='text-[14px] text-neutral-400'>
               {mark}
             </Text>
           ))}

@@ -20,6 +20,7 @@ export function ModeButton() {
         showModal(
           <FilterSheetContent<DiscoverMode>
             compact
+            largeRows
             selectedColor='#ad65ef'
             title={title}
             data={["for_you", "charts"]}
@@ -28,6 +29,10 @@ export function ModeButton() {
             set={([item]) => setMode(item)}
             footer={<RatingFilter />}
           />,
+          {
+            backgroundStyle: { backgroundColor: "#191919", borderRadius: 20 },
+            handleIndicatorStyle: { backgroundColor: "white", width: 30 },
+          },
         )
       }
     >

@@ -18,6 +18,7 @@ interface Props<T> {
   multiple?: boolean;
   clearable?: boolean;
   compact?: boolean;
+  largeRows?: boolean;
   selectedColor?: string;
   footer?: React.ReactElement;
   onClose?: () => void;
@@ -72,6 +73,7 @@ export const FilterSheetContent = <T,>({
   renderItemLabel,
   multiple = false,
   compact = false,
+  largeRows = false,
   selectedColor = "white",
   clearable = false,
   footer,
@@ -125,7 +127,11 @@ export const FilterSheetContent = <T,>({
   const header = useMemo(
     () => (
       <>
-        <Text className='font-bold text-2xl'>{title}</Text>
+        <Text
+          className={largeRows ? "mb-4 text-[28px]" : "font-bold text-2xl"}
+        >
+          {title}
+        </Text>
         {!compact && (
           <Text className='mb-2 text-neutral-500'>
             {t("search.x_items", { count: data.length })}
@@ -142,7 +148,7 @@ export const FilterSheetContent = <T,>({
         )}
       </>
     ),
-    [compact, title, data.length, showSearch, search, t],
+    [compact, largeRows, title, data.length, showSearch, search, t],
   );
 
   return (
@@ -165,6 +171,7 @@ export const FilterSheetContent = <T,>({
           <TouchableOpacity
             onPress={() => select(item)}
             style={{
+              ...(largeRows && { minHeight: 66, paddingHorizontal: 16 }),
               borderTopLeftRadius: isFirst ? ROW_RADIUS : 0,
               borderTopRightRadius: isFirst ? ROW_RADIUS : 0,
               borderBottomLeftRadius: isLast ? ROW_RADIUS : 0,
@@ -172,10 +179,12 @@ export const FilterSheetContent = <T,>({
             }}
             className='bg-neutral-800 px-4 py-3 flex flex-row items-center justify-between'
           >
-            <Text className='flex shrink'>{renderItemLabel(item)}</Text>
+            <Text className={largeRows ? "shrink text-[17px]" : "flex shrink"}>
+              {renderItemLabel(item)}
+            </Text>
             <Ionicons
               name={selected ? "radio-button-on" : "radio-button-off"}
-              size={24}
+              size={largeRows ? 26 : 24}
               color={selected ? selectedColor : "white"}
             />
           </TouchableOpacity>
