@@ -4,6 +4,12 @@ import { useNetworkAwareQueryClient } from "@/hooks/useNetworkAwareQueryClient";
 
 // Query keys that depend on the set of library items. Kept in sync with the
 // LibraryChanged handler in WebSocketProvider.
+const PRELOADED_KEYS = [
+  ["library-items", "combined-video"],
+  ["hidden-video-ids"],
+  ["video-genres"],
+];
+
 const LIBRARY_QUERY_KEYS = [
   ["home"],
   ["library-items"],
@@ -22,40 +28,42 @@ const LIBRARY_QUERY_KEYS = [
  * regains focus, it invalidates the library-dependent queries so React Query
  * refetches the latest content.
  *
- * Skips the refresh on the very first focus (initial mount already fetches) and
- * throttles to avoid refetch storms when quickly switching tabs.
+ * A preloaded tab may first gain focus long after mount. Recheck only its
+ * stale queries then, without invalidating Home or cancelling ongoing fetches.
  */
-export function useRefreshLibraryOnFocus(throttleMs = 30_000) {
+export function useRefreshLibraryOnFocus({
+  preloaded = false,
+  throttleMs = 30_000,
+} = {}) {
   const queryClient = useNetworkAwareQueryClient();
   const lastRefreshRef = useRef<number | null>(null);
 
   useFocusEffect(
     useCallback(() => {
-      if (lastRefreshRef.current === null) {
-        lastRefreshRef.current = Date.now();
-        return;
-      }
-
       const now = Date.now();
-      if (now - lastRefreshRef.current < throttleMs) {
+      const last = lastRefreshRef.current;
+      if (last !== null && now - last < throttleMs) {
         return;
       }
       lastRefreshRef.current = now;
 
-      for (const queryKey of LIBRARY_QUERY_KEYS) {
+      if (last === null && !preloaded) return;
+      const keys = last === null ? PRELOADED_KEYS : LIBRARY_QUERY_KEYS;
+      for (const queryKey of keys) {
         queryClient.invalidateQueries(
           {
             queryKey,
             predicate: (query) =>
-              (query.queryKey[1] !== "combined-video" &&
+              (last !== null &&
+                query.queryKey[1] !== "combined-video" &&
                 query.queryKey[0] !== "hidden-video-ids") ||
               (query.isActive() &&
                 query.state.fetchStatus === "idle" &&
-                query.isStaleByTime(60_000)),
+                query.isStale()),
           },
           { cancelRefetch: false },
         );
       }
-    }, [queryClient, throttleMs]),
+    }, [queryClient, preloaded, throttleMs]),
   );
 }

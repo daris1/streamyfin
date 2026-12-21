@@ -23,16 +23,17 @@
   browsing filters, sort, letter and scroll offset. TV retains its own search.
   Check keyboard dismissal, scroll restoration, result links and requests on
   devices. Automated checks, performance tests and APK builds remain pending.
-- Online mobile Home preloads the first All page for the current saved filters.
-  It also warms up to three visible poster rows in Expo Image using the grid's
-  actual card width. Hidden-title IDs must resolve before artwork is requested.
-  Home reuses in-flight or cached pages. Library reuses unchanged filter arrays
-  on focus and refreshes stale pages in the background after one minute.
-  LibraryChanged also invalidates exclusions and genre options. A partial All
-  result can preview a narrower view
-  while Jellyfin supplies its own pages. Genre lists are cached for five minutes.
-  Device checks remain for tab navigation, safe areas, direct resume, hidden
-  libraries, poster readiness and switch latency. No tests or APK build were run.
+- Mobile tabs preload the Library screen when the server is reachable.
+  The All grid reads saved MMKV filters before its first query, resolves
+  exclusions and can page past fully hidden results before the first visit.
+  Until layout, up to three rows of visible artwork load from the grid's
+  own card URLs. Home no longer runs a separate first-page request.
+  First focus rechecks stale pages, exclusions and genre options in the
+  background. LibraryChanged still invalidates these queries. A partial All
+  result can preview a narrower view while Jellyfin supplies its own pages.
+  Device verification remains open for startup cost, initial layout, tab
+  switches, saved filters and hidden libraries. No timing measurements,
+  automated tests or APK builds were run.
 
 - Phone and TV omit Actors and Studios from Library and Seerr search results.
 - Mobile Discover shares the Library video tabs and Home grid sizing.

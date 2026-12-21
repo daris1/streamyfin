@@ -36,6 +36,7 @@ import { SearchHeader } from "@/components/search/SearchHeader";
 import { posterGridColumns } from "@/components/cards/posterGridColumns";
 import { useCardGrid } from "@/components/cards/useCardGrid";
 import { HeaderButton } from "@/components/common/HeaderButton";
+import { prefetchServerImage } from "@/components/common/ServerImage";
 import { Text } from "@/components/common/Text";
 import { ActiveLibraryFilters } from "@/components/filters/ActiveLibraryFilters";
 import { FilterButton } from "@/components/filters/FilterButton";
@@ -56,7 +57,7 @@ import {
   videoKey,
   videoPage,
   VIEW_STALE_TIME,
-} from "@/hooks/useLibraryPreview";
+} from "@/hooks/libraryQueries";
 import { useHiddenVideoIds } from "@/hooks/useHiddenVideoIds";
 import { useLanguageFilters } from "@/hooks/useLanguageFilters";
 import { useLibraryFilters } from "@/hooks/useLibraryFilters";
@@ -179,7 +180,7 @@ export const LibraryPage = ({ combined = false }: { combined?: boolean }) => {
   const resolvingHidden = !!hidden?.length && !hiddenIds;
   const { width: windowWidth } = useWindowDimensions();
 
-  const [browseGenres, setSelectedGenres] = useAtom(genreFilterAtom);
+  const setSelectedGenres = useSetAtom(genreFilterAtom);
   const [selectedOfficialRatings, setSelectedOfficialRatings] = useAtom(
     officialRatingFilterAtom,
   );
@@ -191,11 +192,9 @@ export const LibraryPage = ({ combined = false }: { combined?: boolean }) => {
   const [selectedSubtitleLanguages, setSelectedSubtitleLanguages] = useAtom(
     subtitleLanguageFilterAtom,
   );
-  const [sortBy, _setSortBy] = useAtom(sortByAtom);
-  const [browseFilter, _setFilterBy] = useAtom(filterByAtom);
-  const selectedGenres = search?.genres ?? browseGenres;
-  const filterBy = search?.filterBy ?? browseFilter;
-  const [sortOrder, _setSortOrder] = useAtom(sortOrderAtom);
+  const _setSortBy = useSetAtom(sortByAtom);
+  const _setFilterBy = useSetAtom(filterByAtom);
+  const _setSortOrder = useSetAtom(sortOrderAtom);
   const setFilterOwner = useSetAtom(filterOwnerAtom);
   // Only the combined grid has a known initial selection before focus.
   // Never borrow the filter atoms from a different library.
@@ -209,6 +208,10 @@ export const LibraryPage = ({ combined = false }: { combined?: boolean }) => {
         : browseFilters,
     [browseFilters, search],
   );
+  // The header and the query must describe the same selection even before
+  // the preloaded screen owns the shared atoms.
+  const { genres: selectedGenres, filterBy, sortBy, sortOrder } =
+    ownFilters ?? savedFilters;
   const [sortByPreference, setSortByPreference] = useAtom(sortByPreferenceAtom);
   const [filterByPreference, setFilterByPreference] = useAtom(
     FilterByPreferenceAtom,
@@ -233,7 +236,7 @@ export const LibraryPage = ({ combined = false }: { combined?: boolean }) => {
 
   // Fallback refresh for newly added content when returning to the library
   // (primary path is the LibraryChanged WebSocket event).
-  useRefreshLibraryOnFocus();
+  useRefreshLibraryOnFocus({ preloaded: combined });
 
   const { t } = useTranslation();
   const router = useRouter();
@@ -265,7 +268,7 @@ export const LibraryPage = ({ combined = false }: { combined?: boolean }) => {
         ? (searchParams.filterBy as FilterByOption | undefined)
         : undefined;
 
-      // Reuse the exact arrays Home preloaded. Jotai skips unchanged writes
+      // Reuse the arrays used before focus. Jotai skips unchanged writes
       // on tab focus, while still restoring ownership after a nested library.
       if (combined && !urlSortBy && !urlSortOrder && !urlFilterBy) {
         _setSortOrder(savedFilters.sortOrder);
@@ -855,7 +858,8 @@ export const LibraryPage = ({ combined = false }: { combined?: boolean }) => {
   const gridKey = combined
     ? [searching, query, favoritesOnly, ...filterKey.slice(1)].join("|")
     : filterSignature;
-  // A page consisting entirely of hidden titles will not move the scroll edge.
+  // An entirely hidden page may not move the scroll edge. If FlashList
+  // also signals the edge in this render, both callers join the same fetch.
   const lastPage = data?.pages.at(-1)?.Items;
   const skipHiddenPage =
     !pagination.isPlaceholderData &&
@@ -869,7 +873,7 @@ export const LibraryPage = ({ combined = false }: { combined?: boolean }) => {
       !pagination.isFetching &&
       !pagination.isFetchNextPageError
     )
-      void fetchNextPage();
+      void fetchNextPage({ cancelRefetch: false });
   }, [
     skipHiddenPage,
     hasNextPage,
@@ -1097,6 +1101,28 @@ export const LibraryPage = ({ combined = false }: { combined?: boolean }) => {
   // The tabs and the filter bar, which the letter rail has to start below.
   const [listHeaderHeight, setListHeaderHeight] = useState(0);
 
+  // Inactive screens can stay detached until first focus. If the grid has no
+  // layout yet, FlashList cannot mount image cells. Warm only the first
+  // rows from the already filtered cards, stopping as soon as layout runs.
+  useEffect(() => {
+    if (!combined || listHeaderHeight || !grid.data.length || !api) return;
+    let detached = true;
+    const cards = grid.data.slice(0, nrOfCols * 3);
+    const warmRows = async () => {
+      for (let i = 0; detached && i < cards.length; i += nrOfCols) {
+        await Promise.allSettled(
+          cards.slice(i, i + nrOfCols).map(({ imageUrl }) =>
+            imageUrl ? prefetchServerImage(imageUrl, api.basePath) : false,
+          ),
+        );
+      }
+    };
+    void warmRows();
+    return () => {
+      detached = false;
+    };
+  }, [combined, listHeaderHeight, grid.data, api, nrOfCols]);
+
   // Play All and Shuffle. Covered by hooks/useLibraryPlayQueue.test.tsx.
   const { playAll, shuffle, isStarting } = useLibraryPlayQueue(libraryFilter);
   // The queue is the items tab's list: a collections or playlists tab lists
@@ -1276,7 +1302,7 @@ export const LibraryPage = ({ combined = false }: { combined?: boolean }) => {
             !pagination.isFetching &&
             !pagination.isPlaceholderData
           ) {
-            fetchNextPage();
+            void fetchNextPage({ cancelRefetch: false });
           }
         }}
         onEndReachedThreshold={1}

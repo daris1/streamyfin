@@ -13,6 +13,7 @@ import { TVNavBar } from "@/components/tv/TVNavBar";
 import { Colors } from "@/constants/Colors";
 import { MOBILE_TAB_BAR } from "@/constants/MobileNavigation";
 import useRouter from "@/hooks/useAppRouter";
+import { useNetworkStatus } from "@/hooks/useNetworkStatus";
 import {
   NativeTabContentContext,
   useSafeAreaInsets,
@@ -139,6 +140,10 @@ const mobileTabs = [
 ] as const;
 
 function MobileTabsLayout() {
+  // Mount the real grid before the first tap. Its query, hidden-page
+  // pagination and FlashList then share one lifecycle across tab switches.
+  const { isConnected, serverConnected } = useNetworkStatus();
+  const preloadLibrary = isConnected && serverConnected === true;
   const { t } = useTranslation();
   const insets = useSafeAreaInsets();
   return (
@@ -174,6 +179,7 @@ function MobileTabsLayout() {
             key={name}
             name={name}
             options={{
+              lazy: name !== "(libraries)" || !preloadLibrary,
               title: t(label),
               tabBarAccessibilityLabel: t(label),
               tabBarButtonTestID:

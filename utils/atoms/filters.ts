@@ -229,10 +229,13 @@ const mmkvStorage = <T>() => ({
   },
 });
 
+// The combined grid mounts before focus. Its very first query key needs
+// these four synchronous MMKV preferences, including any saved genre.
 export const sortByPreferenceAtom = atomWithStorage<SortPreference>(
   "sortByPreference",
   defaultSortPreference,
   mmkvStorage<SortPreference>(),
+  { getOnInit: true },
 );
 
 // Renames the legacy spelling as the map is read, so every reader gets a
@@ -260,18 +263,21 @@ export const FilterByPreferenceAtom = atomWithStorage<FilterPreference>(
   "filterByPreference",
   defaultFilterPreference,
   filterPreferenceStorage(),
+  { getOnInit: true },
 );
 
 export const sortOrderPreferenceAtom = atomWithStorage<SortOrderPreference>(
   "sortOrderPreference",
   defaultSortOrderPreference,
   mmkvStorage<SortOrderPreference>(),
+  { getOnInit: true },
 );
 
 export const genrePreferenceAtom = atomWithStorage<MultiFilterPreference>(
   "genrePreference",
   defaultMultiFilterPreference,
   mmkvStorage<MultiFilterPreference>(),
+  { getOnInit: true },
 );
 
 export const officialRatingPreferenceAtom =
