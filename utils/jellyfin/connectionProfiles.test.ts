@@ -1,13 +1,29 @@
 import { AUTO_BITRATE, MAX_BITRATE } from "@/utils/bitrate";
 import { endpoint, profilesFor } from "./connectionProfiles";
 
-it("defaults Local to original and Tailscale to auto, migrating an existing cap", () => {
-  expect(profilesFor(undefined, AUTO_BITRATE)).toEqual({
-    local: MAX_BITRATE,
+it("defaults both connections to Auto and migrates caps independently", () => {
+  expect(profilesFor(undefined)).toEqual({
+    local: AUTO_BITRATE,
     tailscale: AUTO_BITRATE,
   });
-  const cap = { key: "2 Mb/s", value: 2000000 };
-  expect(profilesFor(undefined, cap)).toEqual({ local: cap, tailscale: cap });
+  const cap = { key: "2 Mb/s", value: 2_000_000 };
+  const low = { key: "Low", value: 1_000_000 };
+  expect(profilesFor(undefined, cap)).toEqual({ local: low, tailscale: low });
+  expect(
+    profilesFor({
+      local: "http://local",
+      tailscale: "http://remote",
+      selected: "local",
+      id: "server",
+      profiles: {
+        local: { key: "Original", value: undefined },
+        tailscale: { key: "8 Mb/s", value: 8_000_000 },
+      },
+    }),
+  ).toEqual({
+    local: MAX_BITRATE,
+    tailscale: { key: "Medium", value: 4_000_000 },
+  });
 });
 it.each([
   "ftp://media",

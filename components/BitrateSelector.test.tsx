@@ -1,5 +1,5 @@
 import type { TFunction } from "i18next";
-import { BITRATES, bitrateOptions } from "./BitrateSelector";
+import { bitrateOptions } from "./BitrateSelector";
 
 jest.mock("./PlatformDropdown", () => ({ PlatformDropdown: () => null }));
 
@@ -18,11 +18,12 @@ describe("the quality choices", () => {
     });
   });
 
-  // The table holds the caps only; the pickers put Auto in front of them.
-  test("offer Auto, then every cap there is", () => {
+  test("offer only the streaming presets", () => {
     expect(bitrateOptions(t, MAX).map((option) => option.value)).toEqual([
       AUTO,
-      ...BITRATES,
+      { key: "Low", value: 1_000_000 },
+      { key: "Medium", value: 4_000_000 },
+      MAX,
     ]);
   });
 
@@ -35,6 +36,6 @@ describe("the quality choices", () => {
 
     expect(picked(AUTO)).toEqual(["Auto"]);
     expect(picked(MAX)).toEqual(["Max"]);
-    expect(picked({ key: "8 Mb/s" })).toEqual(["8 Mb/s"]);
+    expect(picked({ key: "Medium" })).toEqual(["Medium"]);
   });
 });

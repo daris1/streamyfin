@@ -3,7 +3,7 @@ import { useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Platform, TouchableOpacity, View } from "react-native";
 import { BITRATES, type Bitrate } from "@/constants/Playback";
-import { bitrateLabel, PLAYBACK_BITRATES } from "@/utils/bitrate";
+import { bitrateLabel, STREAM_QUALITIES } from "@/utils/bitrate";
 import { Text } from "./common/Text";
 import { type OptionGroup, PlatformDropdown } from "./PlatformDropdown";
 
@@ -20,8 +20,9 @@ export { BITRATES };
 export const bitrateOptions = (
   t: TFunction,
   selected?: Pick<Bitrate, "key"> | null,
+  choices = STREAM_QUALITIES,
 ) =>
-  PLAYBACK_BITRATES.map((bitrate) => ({
+  choices.map((bitrate) => ({
     label: bitrateLabel(t, bitrate),
     value: bitrate,
     selected: bitrate.key === selected?.key,

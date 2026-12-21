@@ -139,7 +139,7 @@ test("carries the live subtitle delay through a quality change", async () => {
   await open("subtitles");
   await fireEvent.press(screen.getByText("-0.5 s"));
   await open("quality");
-  await fireEvent.press(screen.getByText("4 Mb/s"));
+  await fireEvent.press(screen.getByText("Medium"));
   expect(router.replace).toHaveBeenCalledTimes(1);
   const [href] = router.replace.mock.calls[0];
   const params = new URLSearchParams(String(href).split("?")[1]);
@@ -153,7 +153,7 @@ test("keeps technical information available on downloads without offering a stre
   const toggle = jest.fn();
   await render(<DropdownView onToggleTechnicalInfo={toggle} />);
   await open("quality");
-  expect(screen.queryByText("4 Mb/s")).toBeNull();
+  expect(screen.queryByText("Medium")).toBeNull();
   await fireEvent.press(screen.getByText("player.menu.show_technical_info"));
   expect(toggle).toHaveBeenCalledTimes(1);
 });

@@ -379,20 +379,20 @@ describe("the native player's quality", () => {
         selected: true,
       }),
       expect.objectContaining({
+        label: "Low",
+        jellyfinIndex: 1_000_000,
+        selected: false,
+      }),
+      expect.objectContaining({
+        label: "Medium",
+        jellyfinIndex: 4_000_000,
+        selected: false,
+      }),
+      expect.objectContaining({
         label: "Max",
         jellyfinIndex: -1,
         selected: false,
       }),
-      expect.objectContaining({
-        label: "8 Mb/s",
-        jellyfinIndex: 8_000_000,
-        selected: false,
-      }),
-      expect.objectContaining({ label: "4 Mb/s", selected: false }),
-      expect.objectContaining({ label: "2 Mb/s", selected: false }),
-      expect.objectContaining({ label: "1 Mb/s", selected: false }),
-      expect.objectContaining({ label: "500 Kb/s", selected: false }),
-      expect.objectContaining({ label: "250 Kb/s", selected: false }),
     ]);
   });
 
@@ -401,7 +401,7 @@ describe("the native player's quality", () => {
 
     expect(mockDetectBitrate).not.toHaveBeenCalled();
     expect(askedBitrate()).toBeUndefined();
-    expect(built?.config.tracks?.quality?.[1]).toEqual(
+    expect(built?.config.tracks?.quality?.[3]).toEqual(
       expect.objectContaining({ label: "Max", selected: true }),
     );
   });
@@ -474,12 +474,12 @@ describe("the native player's quality, when the request names none", () => {
   });
 
   test("is the default one when it is a fixed quality", async () => {
-    const built = await build({ key: "8 Mb/s", value: 8_000_000 });
+    const built = await build({ key: "Medium", value: 4_000_000 });
 
     expect(mockDetectBitrate).not.toHaveBeenCalled();
-    expect(askedBitrate()).toBe(8_000_000);
+    expect(askedBitrate()).toBe(4_000_000);
     expect(built?.config.tracks?.quality?.[2]).toEqual(
-      expect.objectContaining({ label: "8 Mb/s", selected: true }),
+      expect.objectContaining({ label: "Medium", selected: true }),
     );
   });
 

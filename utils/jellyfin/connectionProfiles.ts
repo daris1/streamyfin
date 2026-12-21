@@ -1,6 +1,6 @@
 import { atom } from "jotai";
 import type { Bitrate } from "@/constants/Playback";
-import { AUTO_BITRATE, isAutoBitrate, MAX_BITRATE } from "@/utils/bitrate";
+import { streamQuality } from "@/utils/bitrate";
 import type { Connection, ServerAddresses } from "./serverAddresses";
 
 export type Profiles = Record<Connection, Bitrate>;
@@ -13,12 +13,10 @@ export function profilesFor(
   pair: ServerAddresses | undefined,
   legacy?: Bitrate,
 ): Profiles {
-  return (
-    pair?.profiles ?? {
-      local: legacy && !isAutoBitrate(legacy) ? legacy : MAX_BITRATE,
-      tailscale: legacy ?? AUTO_BITRATE,
-    }
-  );
+  return {
+    local: streamQuality(pair?.profiles?.local ?? legacy),
+    tailscale: streamQuality(pair?.profiles?.tailscale ?? legacy),
+  };
 }
 
 export function endpoint(input: string): string | undefined {

@@ -28,11 +28,23 @@ export const AUTO_BITRATE: Bitrate = {
 };
 export const MAX_BITRATE: Bitrate = { key: MAX_BITRATE_KEY, value: undefined };
 
-/**
- * The qualities the pickers of this device offer, the default first: Auto,
- * measured on the connection, then the caps.
- */
+// Keep the full ladder for receiver preferences, downloads and legacy keys.
 export const PLAYBACK_BITRATES: Bitrate[] = [AUTO_BITRATE, ...BITRATES];
+
+const LOW: Bitrate = { key: "Low", value: 1_000_000 };
+const MEDIUM: Bitrate = { key: "Medium", value: 4_000_000 };
+export const STREAM_QUALITIES = [AUTO_BITRATE, LOW, MEDIUM, MAX_BITRATE];
+
+// Migrate on read so each server can still inherit the old global preference.
+// Keep finite limits capped, choosing the nearest preset (ties go lower).
+export function streamQuality(saved?: Bitrate | null): Bitrate {
+  const preset = STREAM_QUALITIES.find((b) => b.key === saved?.key);
+  if (preset) return preset;
+  if (saved?.key === "Original") return MAX_BITRATE;
+  const cap = saved?.value ?? BITRATES.find((b) => b.key === saved?.key)?.value;
+  if (!cap || cap < 0) return AUTO_BITRATE;
+  return cap <= 2_500_000 ? LOW : MEDIUM;
+}
 
 /**
  * A quality as a play request carries it to the player: a bitrate in bit/s,
@@ -121,7 +133,7 @@ export const playerQualityOptions = (
   item?: { Type?: string | null } | null,
 ) => {
   const playing = routeBitrateParam(routeParam, defaultBitrate, item);
-  return PLAYBACK_BITRATES.map((bitrate) => ({
+  return STREAM_QUALITIES.map((bitrate) => ({
     label: bitrateLabel(t, bitrate),
     value: toBitrateParam(bitrate),
     selected: playing === toBitrateParam(bitrate),
@@ -140,7 +152,11 @@ export const fromNativeQualityIndex = (index: number): BitrateRequest => {
 
 /** A download is a file, with no connection to adapt to: Auto is Max there. */
 export const toDownloadBitrate = (bitrate: Bitrate): Bitrate =>
-  isAutoBitrate(bitrate) ? MAX_BITRATE : bitrate;
+  isAutoBitrate(bitrate)
+    ? MAX_BITRATE
+    : bitrate.key === LOW.key || bitrate.key === MEDIUM.key
+      ? (BITRATES.find((b) => b.value === bitrate.value) ?? bitrate)
+      : bitrate;
 
 /** The other qualities are named by their key, the same in every language. */
 export const bitrateLabel = (t: TFunction, bitrate: Bitrate): string =>

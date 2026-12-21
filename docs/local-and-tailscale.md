@@ -32,9 +32,12 @@ selected address populated. A changed active URL must answer with the original
 Jellyfin ID. An inactive address can be saved while away from that network.
 It must pass the same identity check when manually selected.
 
-Quality profiles live on the saved server record. Auto on older installations
-becomes Original for Local and Auto for Tailscale. A previous manual cap or
-Maximum seeds both profiles until saved independently. A legacy single URL
+Local and Tailscale store independent defaults on the saved server record.
+Both start at Auto, which measures the connection. Low limits playback to
+1 Mbit/s, Medium to 4 Mbit/s and Max requests the source without a bitrate cap.
+On read, Original becomes Max and old finite caps use the nearest fixed preset
+(ties use Low). Missing profiles inherit the previous global preference.
+A legacy single URL
 without a connection label starts as Local. An administrator lock still wins.
 A switch changes the default for new streams. In-player quality and Chromecast
 overrides remain separate.

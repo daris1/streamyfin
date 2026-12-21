@@ -246,13 +246,9 @@ describe("the default quality setting", () => {
 
     expect(choicesOf("home.settings.other.default_quality")).toEqual([
       "item_card.quality_auto",
+      "Low",
+      "Medium",
       "Max (selected)",
-      "8 Mb/s",
-      "4 Mb/s",
-      "2 Mb/s",
-      "1 Mb/s",
-      "500 Kb/s",
-      "250 Kb/s",
     ]);
   });
 

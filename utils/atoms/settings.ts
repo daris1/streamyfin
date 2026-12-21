@@ -36,7 +36,7 @@ import {
 } from "@/constants/StillWatching";
 import * as ScreenOrientation from "@/packages/expo-screen-orientation";
 import { apiAtom } from "@/utils/atoms/api";
-import { AUTO_BITRATE, PLAYBACK_BITRATES } from "@/utils/bitrate";
+import { AUTO_BITRATE, PLAYBACK_BITRATES, streamQuality } from "@/utils/bitrate";
 import {
   NO_REMOTE_QUALITY,
   type RemotePlaybackQuality,
@@ -1125,9 +1125,9 @@ export const effectiveSettingsAtom = atom<Settings>((get) => {
   const quality = get(connectionQualityAtom);
   return {
     ...settings,
-    ...(quality && !plugin?.defaultBitrate?.locked
-      ? { defaultBitrate: quality }
-      : {}),
+    defaultBitrate: plugin?.defaultBitrate?.locked
+      ? settings.defaultBitrate
+      : (quality ?? streamQuality(settings.defaultBitrate)),
     sentryEnabled: false,
     disableHapticFeedback: true,
     hideRemoteSessionButton: true,

@@ -66,9 +66,7 @@ export type Bitrate = {
 };
 
 /**
- * The streaming caps, highest first: what a download is made at, what the
- * pickers of this device offer after Auto (`PLAYBACK_BITRATES`), and the
- * remote playback quality a receiver plays at. Max caps nothing.
+ * Full ladder for downloads, remote playback and adaptive Auto steps.
  */
 export const BITRATES: Bitrate[] = [
   { key: MAX_BITRATE_KEY, value: undefined },
