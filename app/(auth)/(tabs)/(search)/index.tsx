@@ -33,7 +33,11 @@ import {
 } from "@/components/common/TouchableItemRouter";
 import { LoadingSkeleton } from "@/components/search/LoadingSkeleton";
 import { SearchItemWrapper } from "@/components/search/SearchItemWrapper";
-import { SearchSortMenu } from "@/components/search/SearchSortMenu";
+import { FilterSheetContent } from "@/components/filters/FilterSheetContent";
+import {
+  SearchSortButton,
+  SearchSortMenu,
+} from "@/components/search/SearchSortMenu";
 import { SearchTabButtons } from "@/components/search/SearchTabButtons";
 import {
   type SearchType,
@@ -57,6 +61,7 @@ import { useSafeAreaInsets } from "@/hooks/useSafeAreaInsets";
 import { useSeerr } from "@/hooks/useSeerr";
 import { useTVItemActionModal } from "@/hooks/useTVItemActionModal";
 import { useTVOptionModal } from "@/hooks/useTVOptionModal";
+import { useGlobalModal } from "@/providers/GlobalModalProvider";
 import { apiAtom, userAtom } from "@/providers/JellyfinProvider";
 import { useSettings } from "@/utils/atoms/settings";
 import { getIntegrationHeaders } from "@/utils/customHeaders";
@@ -78,6 +83,7 @@ const SEARCH_ARTIST_ARTWORK_SIZE = 80;
 const SEARCH_ARTWORK_SIZE = 112;
 
 export default function SearchPage() {
+  const { showModal, hideModal } = useGlobalModal();
   const params = useLocalSearchParams();
   const insets = useSafeAreaInsets();
   const router = useRouter();
@@ -649,6 +655,19 @@ export default function SearchPage() {
           onOrder: setLibrarySortOrder,
         };
 
+  const openLibrarySort = () =>
+    showModal(
+      <FilterSheetContent<LibrarySort>
+        compact
+        title={t("library.filters.sort_by")}
+        data={[...LIBRARY_SORTS]}
+        initialValues={[librarySort]}
+        set={([value]) => setLibrarySort(value ?? "Relevance")}
+        renderItemLabel={(value) => t(`search.library_sort.${value}`)}
+        onClose={hideModal}
+      />,
+    );
+
   // On TV, as on the TV library page: a sheet for the sort, one for the order.
   const tvSortButtons = showSearchSort(debouncedSearch)
     ? {
@@ -750,16 +769,17 @@ export default function SearchPage() {
               </View>
             )}
             {/* Covered by components/search/searchFilters.test.ts. */}
-            {showSearchSort(debouncedSearch) && (
-              <SearchSortMenu
-                sorts={sortMenu.sorts}
-                sort={sortMenu.sort}
-                onSort={sortMenu.onSort}
-                order={sortMenu.order}
-                onOrder={sortMenu.onOrder}
-                t={t}
-              />
-            )}
+            {showSearchSort(debouncedSearch) &&
+              (searchType === "Library" ? (
+                <View style={{ marginLeft: "auto" }}>
+                  <SearchSortButton
+                    label={t("library.filters.sort_by")}
+                    onPress={openLibrarySort}
+                  />
+                </View>
+              ) : (
+                <SearchSortMenu {...sortMenu} t={t} />
+              ))}
           </View>
         )}
 

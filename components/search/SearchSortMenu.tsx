@@ -43,10 +43,60 @@ interface SearchSortMenuProps<T extends string> {
 
 const orderOptions = ["asc", "desc"] as const;
 
-/**
- * The Search screen's sort button and the menu it opens, for the Library and
- * the Discover results alike: the sorts, then the orders.
- */
+const iosTriggerStyle = {
+  justifyContent: "center",
+  alignItems: "center",
+  overflow: "visible",
+  height: SEARCH_TAB_ROW_HEIGHT,
+  width: SEARCH_SORT_BUTTON_WIDTH,
+  marginLeft: "auto",
+} as const;
+
+const iosTrigger = (label: string, onPress?: () => void) => (
+  <Button
+    onPress={onPress}
+    modifiers={[buttonStyle("glass"), accessibilityLabel(label)]}
+  >
+    {/* Built like the Library and Discover buttons, a body-sized
+        label: the zero-width text gives the icon a line of text's
+        height, so the three stay the same height at any text size. */}
+    <HStack spacing={0}>
+      <Image
+        systemName='line.3.horizontal.decrease.circle'
+        modifiers={[font({ textStyle: "body" })]}
+      />
+      <Text modifiers={[font({ textStyle: "body" })]}>{"​"}</Text>
+    </HStack>
+  </Button>
+);
+
+export function SearchSortButton({
+  label,
+  onPress,
+}: {
+  label: string;
+  onPress: () => void;
+}) {
+  if (Platform.OS === "ios" && !Platform.isTV) {
+    return <Host style={iosTriggerStyle}>{iosTrigger(label, onPress)}</Host>;
+  }
+  return (
+    <Pressable
+      accessibilityRole='button'
+      accessibilityLabel={label}
+      onPress={onPress}
+    >
+      <View className='bg-purple-600 rounded-full px-2 py-1'>
+        <RNText className='p-1'>
+          {" "}
+          <Ionicons name='filter' size={14} color='white' />{" "}
+        </RNText>
+      </View>
+    </Pressable>
+  );
+}
+
+/** Discover keeps its native sort and direction menus. */
 export const SearchSortMenu = <T extends string>({
   sorts,
   sort,
@@ -59,37 +109,8 @@ export const SearchSortMenu = <T extends string>({
 
   if (Platform.OS === "ios" && !Platform.isTV) {
     return (
-      <Host
-        style={{
-          justifyContent: "center",
-          alignItems: "center",
-          overflow: "visible",
-          height: SEARCH_TAB_ROW_HEIGHT,
-          width: SEARCH_SORT_BUTTON_WIDTH,
-          marginLeft: "auto",
-        }}
-      >
-        <FixedOrderMenu
-          label={
-            <Button
-              modifiers={[
-                buttonStyle("glass"),
-                accessibilityLabel(t("library.filters.sort_by")),
-              ]}
-            >
-              {/* Built like the Library and Discover buttons, a body-sized
-                  label: the zero-width text gives the icon a line of text's
-                  height, so the three stay the same height at any text size. */}
-              <HStack spacing={0}>
-                <Image
-                  systemName='line.3.horizontal.decrease.circle'
-                  modifiers={[font({ textStyle: "body" })]}
-                />
-                <Text modifiers={[font({ textStyle: "body" })]}>{"​"}</Text>
-              </HStack>
-            </Button>
-          }
-        >
+      <Host style={iosTriggerStyle}>
+        <FixedOrderMenu label={iosTrigger(t("library.filters.sort_by"))}>
           <FixedOrderMenu
             label={`${t("library.filters.sort_by")}: ${current?.label ?? ""}`}
           >
@@ -185,22 +206,10 @@ const AndroidSearchSortMenu = <T extends string>({
       <DropdownMenu expanded={open} onDismissRequest={() => setOpen(false)}>
         <DropdownMenu.Trigger>
           <RNHostView matchContents>
-            <Pressable
-              accessibilityRole='button'
-              accessibilityLabel={t("library.filters.sort_by")}
+            <SearchSortButton
+              label={t("library.filters.sort_by")}
               onPress={() => setOpen(true)}
-            >
-              {/* Built like the Library and Discover tags beside it: the
-                  icon sits in a line of their text, and the spaces around it
-                  give that line their font's height, so the three share one
-                  height. Purple, as the old Sort by and Sort order buttons. */}
-              <View className='bg-purple-600 rounded-full px-2 py-1'>
-                <RNText className='p-1'>
-                  {" "}
-                  <Ionicons name='filter' size={14} color='white' />{" "}
-                </RNText>
-              </View>
-            </Pressable>
+            />
           </RNHostView>
         </DropdownMenu.Trigger>
         <DropdownMenu.Items>

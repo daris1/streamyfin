@@ -1,5 +1,6 @@
 import type { BaseItemDto } from "@jellyfin/sdk/lib/generated-client/models";
 import {
+  LIBRARY_SORTS,
   SeerrSearchSort,
   sortLibraryResults,
   sortSeerrResults,
@@ -51,11 +52,12 @@ describe("sortLibraryResults", () => {
     ]);
   });
 
-  test("sorts by year", () => {
-    expect(names(sortLibraryResults(items, "ProductionYear", "desc"))).toEqual([
-      "sintel",
-      "Big Buck Bunny",
-      "Elephants Dream",
+  test("offers four fields with relevance first", () => {
+    expect(LIBRARY_SORTS).toEqual([
+      "Relevance",
+      "Name",
+      "CommunityRating",
+      "DateCreated",
     ]);
   });
 
@@ -93,7 +95,7 @@ describe("sortLibraryResults", () => {
       "alpha",
       "omega",
     ]);
-    expect(names(sortLibraryResults(tied, "ProductionYear", "asc"))).toEqual([
+    expect(names(sortLibraryResults(tied, "CommunityRating", "asc"))).toEqual([
       "zeta",
       "alpha",
       "omega",

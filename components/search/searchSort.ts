@@ -52,7 +52,6 @@ export const LIBRARY_SORTS = [
   "Relevance",
   "Name",
   "CommunityRating",
-  "ProductionYear",
   "DateCreated",
 ] as const;
 export type LibrarySort = (typeof LIBRARY_SORTS)[number];
@@ -63,7 +62,6 @@ const libraryValue: Record<
 > = {
   Name: (item) => (item.SortName ?? item.Name ?? undefined)?.toLowerCase(),
   CommunityRating: (item) => item.CommunityRating ?? undefined,
-  ProductionYear: (item) => item.ProductionYear ?? undefined,
   DateCreated: (item) =>
     item.DateCreated ? Date.parse(item.DateCreated) : undefined,
 };
