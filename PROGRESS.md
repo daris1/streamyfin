@@ -5,7 +5,8 @@
   The three poster rows fit about three titles on phones and more on tablets.
   Full grids and Discover retain their poster sizing. Home and Library share
   native header options, button spacing and 24-point icons. Library and
-  Discover use the same 64-point video switch with 56-point touch targets.
+  Discover share the gray video pill. Its 44-point track, 36-point selection
+  and default text size match the Library/Discover switch in Search.
   The mobile tab bar reserves 72 points plus the bottom safe area. Its icons
   and active label sit higher. The mini player uses the same height token.
   Poster rows and their full grids share pages. Favorites uses the signed-in

@@ -1,6 +1,7 @@
 import { useTranslation } from "react-i18next";
 import { Platform, TouchableOpacity, View } from "react-native";
 import { Text } from "@/components/common/Text";
+import { MOBILE_PILL } from "@/constants/MobileNavigation";
 import type { VideoView } from "@/utils/library/libraryItemsQuery";
 import {
   LIBRARY_TAB_LABEL_KEYS,
@@ -27,7 +28,11 @@ const { pickerStyle, tag } = Platform.isTV
  */
 const SEGMENTED_CONTROL_HEIGHT = 36;
 
-const VIDEO_SEGMENT_HEIGHT = 56;
+const videoTrack = {
+  padding: MOBILE_PILL.padding,
+  borderWidth: MOBILE_PILL.borderWidth,
+  borderColor: "transparent",
+};
 
 const LABELS = {
   ...LIBRARY_TAB_LABEL_KEYS,
@@ -76,18 +81,24 @@ export const LibraryTabs = <T extends LibraryTab | VideoView>({
   return (
     <View
       accessibilityRole='tablist'
-      className={`flex flex-row mx-4 mt-4 p-1 bg-neutral-900 ${video ? "rounded-full" : "rounded-xl"}`}
+      style={video ? videoTrack : undefined}
+      className={`flex flex-row mx-4 mt-4 bg-neutral-900 ${video ? "rounded-full" : "p-1 rounded-xl"}`}
     >
       {tabs.map((tab) => {
         const selected = tab === activeTab;
+        const labelStyle = selected
+          ? MOBILE_PILL.selectedLabel
+          : MOBILE_PILL.inactiveLabel;
         return (
           <TouchableOpacity
             key={tab}
             accessibilityRole='tab'
             accessibilityState={{ selected }}
             onPress={() => !selected && onSelect(tab)}
-            style={video ? { minHeight: VIDEO_SEGMENT_HEIGHT } : undefined}
-            className={`flex-1 items-center justify-center ${video ? "rounded-full px-2" : "py-1.5 rounded-lg"} ${
+            style={
+              video ? { minHeight: MOBILE_PILL.segmentHeight } : undefined
+            }
+            className={`flex-1 items-center justify-center ${video ? "rounded-full" : "py-1.5 rounded-lg"} ${
               selected ? "bg-neutral-700" : ""
             }`}
           >
@@ -96,10 +107,8 @@ export const LibraryTabs = <T extends LibraryTab | VideoView>({
               // Three segments share a phone's width, and a translation can be
               // twice as long as "Playlists".
               adjustsFontSizeToFit
-              minimumFontScale={0.75}
-              className={`${video ? "text-base" : "text-sm"} font-semibold ${
-                selected ? "text-white" : "text-neutral-400"
-              }`}
+              minimumFontScale={video ? undefined : 0.75}
+              className={video ? labelStyle : `text-sm font-semibold ${selected ? "text-white" : "text-neutral-400"}`}
             >
               {label(tab)}
             </Text>

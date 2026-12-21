@@ -21,7 +21,7 @@ describe.each(["ios", "android"] as const)("LibraryTabs on %s", (OS) => {
     );
 
     for (const tab of screen.getAllByRole("tab")) {
-      expect(tab).toHaveStyle({ minHeight: 56 });
+      expect(tab).toHaveStyle({ minHeight: 36 });
     }
   });
 

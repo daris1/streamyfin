@@ -8,6 +8,7 @@ import Animated, {
 import { Text } from "@/components/common/Text";
 import type { SearchType } from "@/components/search/searchFilters";
 import { Colors } from "@/constants/Colors";
+import { MOBILE_PILL } from "@/constants/MobileNavigation";
 
 export function Segments({
   labels,
@@ -33,9 +34,9 @@ export function Segments({
       style={{
         backgroundColor: purple ? "#111" : "#1c1c1e",
         borderColor: "#393939",
-        borderWidth: purple ? 1 : 0,
+        borderWidth: purple ? MOBILE_PILL.borderWidth : 0,
         borderRadius: radius,
-        padding: 3,
+        padding: MOBILE_PILL.padding,
       }}
     >
       <View className='flex-row'>
@@ -62,7 +63,7 @@ export function Segments({
             onPress={() => select(i)}
             style={{
               flex: 1,
-              minHeight: purple ? 36 : 42,
+              minHeight: purple ? MOBILE_PILL.segmentHeight : 42,
               alignItems: "center",
               justifyContent: "center",
             }}
@@ -71,7 +72,7 @@ export function Segments({
               numberOfLines={1}
               adjustsFontSizeToFit
               className={
-                index === i ? "text-white font-semibold" : "text-neutral-400"
+                index === i ? MOBILE_PILL.selectedLabel : MOBILE_PILL.inactiveLabel
               }
             >
               {label}
