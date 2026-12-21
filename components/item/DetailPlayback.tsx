@@ -6,7 +6,10 @@ import { MediaSourceButton } from "@/components/MediaSourceButton";
 import { PlayButton } from "@/components/PlayButton";
 import { SyncPlayQueueButton } from "@/components/syncplay/SyncPlayQueueButton";
 import useDefaultPlaySettings from "@/hooks/useDefaultPlaySettings";
-import { type ThemeColors, useImageColorsReturn } from "@/hooks/useImageColorsReturn";
+import {
+  type ThemeColors,
+  useImageColorsReturn,
+} from "@/hooks/useImageColorsReturn";
 import { useDownload } from "@/providers/DownloadProvider";
 import { useOfflineMode } from "@/providers/OfflineModeProvider";
 import { useSettings } from "@/utils/atoms/settings";
@@ -16,9 +19,10 @@ export function useDetailPlayback(item?: BaseItemDto | null) {
   const isOffline = useOfflineMode();
   const { getDownloadedItemById } = useDownload();
   // Local files may contain different tracks from the server version.
-  const tracks = isOffline && item?.Id
-    ? getDownloadedItemById(item.Id)?.userData
-    : undefined;
+  const tracks =
+    isOffline && item?.Id
+      ? getDownloadedItemById(item.Id)?.userData
+      : undefined;
   const {
     defaultAudioIndex,
     defaultBitrate,
@@ -34,7 +38,13 @@ export function useDetailPlayback(item?: BaseItemDto | null) {
       subtitleIndex: tracks?.subtitleStreamIndex ?? defaultSubtitleIndex ?? -1,
       audioIndex: tracks?.audioStreamIndex ?? defaultAudioIndex,
     });
-  }, [defaultAudioIndex, defaultBitrate, defaultSubtitleIndex, defaultMediaSource, tracks]);
+  }, [
+    defaultAudioIndex,
+    defaultBitrate,
+    defaultSubtitleIndex,
+    defaultMediaSource,
+    tracks,
+  ]);
 
   return { selectedOptions, setSelectedOptions };
 }
@@ -88,7 +98,12 @@ export function SeriesPlayback({ episode }: { episode: BaseItemDto }) {
   const colors = useImageColorsReturn({ item: episode });
   return (
     <View className='px-4'>
-      <DetailPlayback {...playback} item={episode} source={episode} colors={colors} />
+      <DetailPlayback
+        {...playback}
+        item={episode}
+        source={episode}
+        colors={colors}
+      />
     </View>
   );
 }

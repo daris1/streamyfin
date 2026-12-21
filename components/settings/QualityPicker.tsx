@@ -38,6 +38,7 @@ export function QualityPicker(props: Props) {
       };
     },
   );
+  const selected = options.find((option) => option.selected);
   return (
     <PlatformDropdown
       title={title}
@@ -47,7 +48,8 @@ export function QualityPicker(props: Props) {
       trigger={
         <View className='flex-row items-center py-2'>
           <Text className='shrink text-neutral-400'>
-            {options.find((o) => o.selected)?.label}
+            {selected?.label ??
+              (props.disabled ? t("home.settings.disabled_by_admin") : null)}
           </Text>
           <Ionicons name='chevron-expand' size={18} color='#9899A1' />
         </View>

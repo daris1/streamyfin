@@ -91,13 +91,11 @@ export function NetworkStatusProvider({ children }: { children: ReactNode }) {
   const setQuality = useSetAtom(connectionQualityAtom);
   const quality =
     key && !Platform.isTV ? profilesFor(pair, legacy)[active] : null;
+  // Profiles return stable presets. Publish a fresh default on a switch even
+  // when both endpoints use Auto, so an open detail page drops its override.
   useLayoutEffect(() => {
-    setQuality((previous) =>
-      previous?.key === quality?.key && previous?.value === quality?.value
-        ? previous
-        : quality,
-    );
-  }, [setQuality, quality?.key, quality?.value]);
+    setQuality(quality ? { ...quality } : null);
+  }, [setQuality, key, active, quality]);
 
   const [revision, setRevision] = useState(0);
   const validateConnection = useCallback(
