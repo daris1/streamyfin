@@ -24,6 +24,7 @@ import { StreamystatsRecommendations } from "@/components/home/StreamystatsRecom
 import { MediaListSection } from "@/components/medialists/MediaListSection";
 import { UPCOMING_HOME_PAGE_SIZE } from "@/constants/Upcoming";
 import useRouter from "@/hooks/useAppRouter";
+import { useLibraryPreview } from "@/hooks/useLibraryPreview";
 import { homeViewsQuery } from "@/hooks/useHiddenVideoIds";
 import { useNetworkStatus } from "@/hooks/useNetworkStatus";
 import { useRefreshLibraryOnFocus } from "@/hooks/useRefreshLibraryOnFocus";
@@ -85,6 +86,11 @@ const HomeMobile = () => {
     selected,
     switchAddress,
   } = useNetworkStatus();
+  useLibraryPreview(
+    isConnected && serverConnected ? api : null,
+    user?.Id,
+    settings.hiddenLibraries,
+  );
   const invalidateCache = useInvalidatePlaybackProgressCache();
   const [loadedSections, setLoadedSections] = useState<Set<string>>(new Set());
   // Fallback refresh for newly added content when returning to the home screen

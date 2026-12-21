@@ -17,8 +17,10 @@
   plugin rows remain available. Server-defined Home layouts keep their order.
   The mobile tab bar labels the active tab only. Empty Library searches show
   no suggestions. TV and Discover keep their separate layouts.
-- Mobile Library retains the grid across view changes. Fresh results are
-  reused for one minute. A partial All result can preview a narrower view
+- Mobile Home preloads the first All page with saved filters and shared
+  hidden-title exclusions. Library keeps the grid mounted across view changes,
+  reuses results for a minute and refreshes stale pages in the background.
+  LibraryChanged also invalidates exclusions and genre options. A partial All result can preview a narrower view
   while Jellyfin supplies its own pages. Genre lists are cached for five minutes.
   Device checks remain for tab navigation, safe areas, direct resume, hidden
   libraries and switch latency. No tests or APK build were run for this change.

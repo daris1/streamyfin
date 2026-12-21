@@ -19,7 +19,7 @@ import {
   useNavigation,
 } from "expo-router";
 import { useHeaderHeight } from "expo-router/react-navigation";
-import { useAtom, useSetAtom } from "jotai";
+import { useAtom, useAtomValue, useSetAtom } from "jotai";
 import React, {
   useCallback,
   useEffect,
@@ -45,6 +45,15 @@ import {
   TVLibraryNotFound,
 } from "@/components/library/TVLibraryContent";
 import useRouter from "@/hooks/useAppRouter";
+import {
+  combinedId,
+  pageOptions,
+  savedVideoFilters,
+  videoGenresQuery,
+  videoKey,
+  videoPage,
+  VIEW_STALE_TIME,
+} from "@/hooks/useLibraryPreview";
 import { useHiddenVideoIds } from "@/hooks/useHiddenVideoIds";
 import { useLanguageFilters } from "@/hooks/useLanguageFilters";
 import { useLibraryFilters } from "@/hooks/useLibraryFilters";
@@ -95,7 +104,6 @@ import { nextStartIndex } from "@/utils/jellyfin/search";
 import { supportsNameBounds } from "@/utils/jellyfin/serverVersion";
 import {
   buildLibraryItemsQuery,
-  fetchVideoGenres,
   isQueueableLibrary,
   type LibraryItemsFilter,
   libraryLanguageOptions,
@@ -115,9 +123,6 @@ import {
 } from "@/utils/library/videoGenres";
 import { writeToLog } from "@/utils/log";
 
-/** Items per request of the grid; more load as the list is scrolled. */
-const PAGE_SIZE = 36;
-const VIEW_STALE_TIME = 60_000;
 const OUTGOING_LIST_OPACITY = 0.4;
 /**
  * The room between the phone list's header and its first row. The filter bar
@@ -137,7 +142,7 @@ export const LibraryPage = ({ combined = false }: { combined?: boolean }) => {
     fromSeeAll?: string;
   };
   const { fromSeeAll } = searchParams;
-  const libraryId = combined ? "combined-video" : searchParams.libraryId;
+  const libraryId = combined ? combinedId : searchParams.libraryId;
 
   const [api] = useAtom(apiAtom);
   const [user] = useAtom(userAtom);
@@ -167,12 +172,11 @@ export const LibraryPage = ({ combined = false }: { combined?: boolean }) => {
   const [filterBy, _setFilterBy] = useAtom(filterByAtom);
   const [sortOrder, _setSortOrder] = useAtom(sortOrderAtom);
   const setFilterOwner = useSetAtom(filterOwnerAtom);
-  // What the item query runs on. The atoms above are shared with every other
-  // library screen and only hold this library's selection once the focus
-  // effect below has written it, so the query waits for that instead of
-  // fetching with whatever they held before. Covered by
-  // hooks/useLibraryFilters.test.tsx.
-  const ownFilters = useLibraryFilters(libraryId);
+  // Only the combined grid has a known initial selection before focus.
+  // Never borrow the filter atoms from a different library.
+  const savedFilters = useAtomValue(savedVideoFilters);
+  const ownFilters =
+    useLibraryFilters(libraryId) ?? (combined ? savedFilters : null);
   const [sortByPreference, setSortByPreference] = useAtom(sortByPreferenceAtom);
   const [filterByPreference, setFilterByPreference] = useAtom(
     FilterByPreferenceAtom,
@@ -496,10 +500,8 @@ export const LibraryPage = ({ combined = false }: { combined?: boolean }) => {
   }, [library]);
 
   const { data: genreNames, isPending: loadingGenres } = useQuery({
-    queryKey: ["video-genres", api?.basePath, user?.Id, view, hidden],
+    ...videoGenresQuery(api, user?.Id, view, hidden),
     enabled: combined && !!api && !!user?.Id,
-    staleTime: 300_000,
-    queryFn: () => fetchVideoGenres(api!, view, user!.Id!, hidden),
   });
   const groups = useMemo(() => videoGenreGroups(genreNames), [genreNames]);
   const queryGenres = useMemo(() => {
@@ -626,6 +628,8 @@ export const LibraryPage = ({ combined = false }: { combined?: boolean }) => {
     }): Promise<BaseItemDtoQueryResult | null> => {
       if (!api || !library || !libraryFilter) return null;
 
+      if (combined) return videoPage(api, libraryFilter, pageParam, jumpParams);
+
       // The filter bar's part comes from the filter Play All queues from, so
       // the two cannot drift apart. A collections or playlists tab swaps it,
       // and the item type, for its own.
@@ -636,15 +640,10 @@ export const LibraryPage = ({ combined = false }: { combined?: boolean }) => {
           parentId: itemsQuery.parentId,
           recursive: itemsQuery.recursive,
           ...getLibraryTabFilters(activeTab, itemsQuery),
-          ...(combined
-            ? itemsQuery
-            : getLibraryTabQuery(activeTab, library, Platform.isTV)),
+          ...getLibraryTabQuery(activeTab, library, Platform.isTV),
           ...jumpParams,
-          limit: PAGE_SIZE,
+          ...pageOptions,
           startIndex: pageParam,
-          enableImageTypes: ["Primary", "Backdrop", "Banner", "Thumb"],
-          imageTypeLimit: 1,
-          fields: ["PrimaryImageAspectRatio", "SortName"],
         },
         // The language filters are part of the filter bar: off the items tab
         // they apply as little as its genres do.
@@ -664,19 +663,26 @@ export const LibraryPage = ({ combined = false }: { combined?: boolean }) => {
     ],
   );
 
-  const itemsKey = (target: VideoView) => [
-    "library-items",
-    libraryId,
-    activeTab,
-    ...(combined
-      ? [api?.basePath, user?.Id, target, favoritesOnly, ...filterKey.slice(1)]
-      : filterKey),
-    jumpParams,
-    // Which sort key goes to the server can depend on its version.
-    combined && ownFilters?.sortBy[0] !== SortByOption.DatePlayed
-      ? undefined
-      : serverVersion,
-  ];
+  const itemsKey = (target: VideoView) =>
+    combined && ownFilters
+      ? videoKey(
+          api?.basePath,
+          user?.Id,
+          target,
+          favoritesOnly,
+          ownFilters,
+          queryGenres,
+          jumpParams,
+          serverVersion,
+        )
+      : [
+          "library-items",
+          libraryId,
+          activeTab,
+          ...filterKey,
+          jumpParams,
+          serverVersion,
+        ];
   const itemsQueryKey = itemsKey(view);
   const waitingForGenres =
     combined && !!ownFilters?.genres.length && loadingGenres;
@@ -873,7 +879,8 @@ export const LibraryPage = ({ combined = false }: { combined?: boolean }) => {
   );
   const filterLabel =
     generalFilters.find(({ key }) => key === filterBy[0])?.value ?? filterBy[0];
-  const hasActiveFilters = genreKeys.length > 0 || !!filterLabel || favoritesOnly;
+  const hasActiveFilters =
+    genreKeys.length > 0 || !!filterLabel || favoritesOnly;
   const FilterBar = useCallback(
     () => (
       <FlatList
@@ -883,7 +890,9 @@ export const LibraryPage = ({ combined = false }: { combined?: boolean }) => {
           display: "flex",
           paddingHorizontal: 15,
           paddingTop: LIST_HEADER_GAP,
-          paddingBottom: hasActiveFilters ? LIST_HEADER_GAP / 2 : LIST_HEADER_GAP,
+          paddingBottom: hasActiveFilters
+            ? LIST_HEADER_GAP / 2
+            : LIST_HEADER_GAP,
           flexDirection: "row",
         }}
         data={[
@@ -1109,7 +1118,6 @@ export const LibraryPage = ({ combined = false }: { combined?: boolean }) => {
       ))}
     </Animated.View>
   );
-  if (combined && !ownFilters) return skeleton;
   if (isLibraryLoading || !ownFilters || (isLoading && !hasTabs && !combined))
     return (
       <View className='w-full h-full flex items-center justify-center'>

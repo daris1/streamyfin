@@ -37,6 +37,8 @@ import { logAndCaptureError, writeErrorLog } from "@/utils/log";
 const LIBRARY_CHANGE_QUERY_KEYS = [
   ["home"],
   ["library-items"],
+  ["hidden-video-ids"],
+  ["video-genres"],
   ["nextUp-all"],
   ["nextUp"],
   ["resumeItems"],

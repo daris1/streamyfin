@@ -7,6 +7,7 @@ import { useNetworkAwareQueryClient } from "@/hooks/useNetworkAwareQueryClient";
 const LIBRARY_QUERY_KEYS = [
   ["home"],
   ["library-items"],
+  ["hidden-video-ids"],
   ["nextUp-all"],
   ["nextUp"],
   ["resumeItems"],
@@ -26,13 +27,12 @@ const LIBRARY_QUERY_KEYS = [
  */
 export function useRefreshLibraryOnFocus(throttleMs = 30_000) {
   const queryClient = useNetworkAwareQueryClient();
-  const hasFocusedOnce = useRef(false);
-  const lastRefreshRef = useRef(0);
+  const lastRefreshRef = useRef<number | null>(null);
 
   useFocusEffect(
     useCallback(() => {
-      if (!hasFocusedOnce.current) {
-        hasFocusedOnce.current = true;
+      if (lastRefreshRef.current === null) {
+        lastRefreshRef.current = Date.now();
         return;
       }
 
@@ -43,7 +43,18 @@ export function useRefreshLibraryOnFocus(throttleMs = 30_000) {
       lastRefreshRef.current = now;
 
       for (const queryKey of LIBRARY_QUERY_KEYS) {
-        queryClient.invalidateQueries({ queryKey });
+        queryClient.invalidateQueries(
+          {
+            queryKey,
+            predicate: (query) =>
+              (query.queryKey[1] !== "combined-video" &&
+                query.queryKey[0] !== "hidden-video-ids") ||
+              (query.isActive() &&
+                query.state.fetchStatus === "idle" &&
+                query.isStaleByTime(60_000)),
+          },
+          { cancelRefetch: false },
+        );
       }
     }, [queryClient, throttleMs]),
   );

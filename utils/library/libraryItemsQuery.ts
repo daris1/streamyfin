@@ -31,10 +31,13 @@ export async function fetchVideoGenres(
   videoView: VideoView,
   userId: string,
   hidden?: string[],
+  views?: BaseItemDto[],
 ) {
   const parents = hidden?.length
     ? (
-        (await getUserViewApi(api).getUserViews({ userId })).data.Items ?? []
+        views ??
+        (await getUserViewApi(api).getUserViews({ userId })).data.Items ??
+        []
       ).flatMap(({ Id, CollectionType }) =>
         Id &&
         !hidden.includes(Id) &&
