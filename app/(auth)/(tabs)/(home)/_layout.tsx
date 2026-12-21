@@ -1,7 +1,11 @@
 import { Stack } from "expo-router";
 import { useTranslation } from "react-i18next";
-import { Platform, TouchableOpacity, View } from "react-native";
+import { Platform } from "react-native";
 import { OutputButton } from "@/components/cast/OutputButton";
+import {
+  HeaderButton,
+  HeaderButtonGroup,
+} from "@/components/common/HeaderButton";
 import { HeaderIcon } from "@/components/common/HeaderIcon";
 import {
   mobileTabHeaderOptions,
@@ -37,25 +41,16 @@ function HomeHeaderActions() {
   const { t } = useTranslation();
   const router = useRouter();
   return (
-    <View className='flex-row items-center'>
-      <OutputButton
-        variant='inline'
-        style={{
-          width: 44,
-          height: 44,
-          alignItems: "center",
-          justifyContent: "center",
-        }}
-      />
-      <TouchableOpacity
+    <HeaderButtonGroup>
+      <OutputButton variant='header' />
+      <HeaderButton
         accessibilityRole='button'
         accessibilityLabel={t("home.downloads.downloads_title")}
-        className='size-11 items-center justify-center'
         onPress={() => router.push("/(auth)/downloads")}
       >
         <HeaderIcon name='downloads' tintColor='white' />
-      </TouchableOpacity>
-    </View>
+      </HeaderButton>
+    </HeaderButtonGroup>
   );
 }
 

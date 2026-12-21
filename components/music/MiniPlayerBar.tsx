@@ -23,6 +23,7 @@ import { GlassSurface } from "@/components/common/GlassSurface";
 import { Text } from "@/components/common/Text";
 import { ArtworkImage } from "@/components/music/ArtworkImage";
 import { DEFAULT_AUDIOBOOK_SKIP_BACK_SECONDS } from "@/constants/Audiobooks";
+import { MOBILE_TAB_BAR } from "@/constants/MobileNavigation";
 import useRouter from "@/hooks/useAppRouter";
 import { useSafeAreaInsets } from "@/hooks/useSafeAreaInsets";
 import {
@@ -37,7 +38,6 @@ import { audiobookCoverUrl } from "@/utils/audiobooks/images";
 import { getItemImageUrl } from "@/utils/jellyfin/image/getItemImageUrl";
 
 const HORIZONTAL_MARGIN = Platform.OS === "android" ? 12 : 20;
-const BOTTOM_TAB_HEIGHT = Platform.OS === "android" ? 56 : 52;
 const BAR_HEIGHT = Platform.OS === "android" ? 58 : 50;
 
 // Layout points, shared by the box and the image request sized from it.
@@ -301,10 +301,7 @@ export const MiniPlayerBar: React.FC = () => {
         style={[
           styles.container,
           {
-            bottom:
-              BOTTOM_TAB_HEIGHT +
-              insets.bottom +
-              (Platform.OS === "android" ? 32 : 4),
+            bottom: MOBILE_TAB_BAR.height + insets.bottom + 8,
           },
           animatedContainerStyle,
         ]}

@@ -11,6 +11,20 @@ describe.each(["ios", "android"] as const)("LibraryTabs on %s", (OS) => {
     stubReactNative({ OS });
   });
 
+  test("keeps all video touch targets the same height", async () => {
+    await render(
+      <LibraryTabs
+        tabs={["all", "movies", "series"]}
+        activeTab='movies'
+        onSelect={() => {}}
+      />,
+    );
+
+    for (const tab of screen.getAllByRole("tab")) {
+      expect(tab).toHaveStyle({ minHeight: 56 });
+    }
+  });
+
   test("draws the tabs it is given and marks the active one", async () => {
     await render(
       <LibraryTabs

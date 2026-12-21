@@ -27,6 +27,8 @@ const { pickerStyle, tag } = Platform.isTV
  */
 const SEGMENTED_CONTROL_HEIGHT = 36;
 
+const VIDEO_SEGMENT_HEIGHT = 56;
+
 const LABELS = {
   ...LIBRARY_TAB_LABEL_KEYS,
   all: "library.filters.all",
@@ -84,7 +86,8 @@ export const LibraryTabs = <T extends LibraryTab | VideoView>({
             accessibilityRole='tab'
             accessibilityState={{ selected }}
             onPress={() => !selected && onSelect(tab)}
-            className={`flex-1 items-center justify-center ${video ? "rounded-full min-h-11" : "py-1.5 rounded-lg"} ${
+            style={video ? { minHeight: VIDEO_SEGMENT_HEIGHT } : undefined}
+            className={`flex-1 items-center justify-center ${video ? "rounded-full px-2" : "py-1.5 rounded-lg"} ${
               selected ? "bg-neutral-700" : ""
             }`}
           >
@@ -94,7 +97,7 @@ export const LibraryTabs = <T extends LibraryTab | VideoView>({
               // twice as long as "Playlists".
               adjustsFontSizeToFit
               minimumFontScale={0.75}
-              className={`text-sm font-semibold ${
+              className={`${video ? "text-base" : "text-sm"} font-semibold ${
                 selected ? "text-white" : "text-neutral-400"
               }`}
             >

@@ -3,8 +3,11 @@
 - Mobile Home shows Continue watching, New movies, New series and Favorites.
   The carousel setting switches between two sizes of compact 16:9 resume cards.
   The three poster rows fit about three titles on phones and more on tablets.
-  Full grids and Discover retain their sizing. Home and Library share a native
-  header surface with the taller mobile tab bar.
+  Full grids and Discover retain their poster sizing. Home and Library share
+  native header options, button spacing and 24-point icons. Library and
+  Discover use the same 64-point video switch with 56-point touch targets.
+  The mobile tab bar reserves 72 points plus the bottom safe area. Its icons
+  and active label sit higher. The mini player uses the same height token.
   Poster rows and their full grids share pages. Favorites uses the signed-in
   Jellyfin user's favorite movies and series. Next up, additional media and
   plugin rows remain available. Server-defined Home layouts keep their order.
