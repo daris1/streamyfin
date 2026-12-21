@@ -7,9 +7,15 @@ import { Text } from "@/components/common/Text";
 import { GAP, usePosterLayout } from "@/hooks/usePosterLayout";
 import useRouter from "@/hooks/useAppRouter";
 import { type Tmdb, useTmdb } from "@/hooks/useTmdb";
-import { type Chart, type Filter, loadChart, mergeCharts } from "@/utils/tmdb/charts";
+import { keyOf } from "@/utils/diskovarr/model";
+import {
+  type Chart,
+  type Filter,
+  loadChart,
+  mergeCharts,
+} from "@/utils/tmdb/charts";
 import { InvalidTmdbKey } from "@/utils/tmdb/client";
-import { Row } from "./PosterRow";
+import { Row, useRecommendationPosters } from "./PosterRow";
 
 const charts = ["weekly", "popular", "top_rated"] as const;
 const sixHours = 6 * 60 * 60 * 1000;
@@ -48,22 +54,26 @@ function ChartRow({
 }) {
   const { t, i18n } = useTranslation();
   const { columns, posterWidth } = usePosterLayout(true);
-  const language = (i18n.resolvedLanguage || i18n.language || "en")
-    .replace("_", "-")
-    .match(/^[a-z]{2}(?:-[A-Z]{2})?/)?.[0] ?? "en";
+  const language =
+    (i18n.resolvedLanguage || i18n.language || "en")
+      .replace("_", "-")
+      .match(/^[a-z]{2}(?:-[A-Z]{2})?/)?.[0] ?? "en";
   const weekly = chart === "weekly";
   const mixed = filter === "all" && !weekly;
   const first = useChart(tmdb, chart, mixed ? "movie" : filter, language);
   const second = useChart(tmdb, chart, mixed ? "tv" : undefined, language);
   const active = mixed ? [first, second] : [first];
   const title = t(`tmdb.${chart}`);
+  const posters = useRecommendationPosters(
+    Math.max(first.dataUpdatedAt, second.dataUpdatedAt),
+  );
   const all = useMemo(
     () =>
       mergeCharts(
         first.data?.pages.flatMap((page) => page.items) ?? [],
         second.data?.pages.flatMap((page) => page.items),
-      ),
-    [first.data, second.data],
+      ).filter((item) => !posters.missing?.has(keyOf(item))),
+    [first.data, second.data, posters.missing],
   );
   const items = useMemo(() => all.slice(0, weekly ? 10 : 20), [all, weekly]);
   const retry = (
@@ -84,13 +94,19 @@ function ChartRow({
   );
   if (active.some((query) => query.isLoading))
     return (
-      <CardRowSkeleton kind='portrait' count={columns} width={posterWidth} gap={GAP} />
+      <CardRowSkeleton
+        kind='portrait'
+        count={columns}
+        width={posterWidth}
+        gap={GAP}
+      />
     );
   if (active.some((query) => query.isError && !query.data)) return retry;
   const failed = active.some((query) => query.isFetchNextPageError);
   const loading = active.some((query) => query.isFetching);
   return (
     <Row
+      posters={posters}
       title={title}
       ranked={weekly}
       items={items}
@@ -113,7 +129,12 @@ export function Charts({ filter }: { filter: Filter }) {
   const { columns, posterWidth } = usePosterLayout(true);
   if (tmdb.pending)
     return (
-      <CardRowSkeleton kind='portrait' count={columns} width={posterWidth} gap={GAP} />
+      <CardRowSkeleton
+        kind='portrait'
+        count={columns}
+        width={posterWidth}
+        gap={GAP}
+      />
     );
   if (!tmdb.ready)
     return (
@@ -125,7 +146,9 @@ export function Charts({ filter }: { filter: Filter }) {
         <Text className='text-neutral-400'>
           {tmdb.storageError
             ? t("tmdb.storage")
-            : tmdb.invalid ? t("tmdb.invalid") : t("tmdb.setup")}
+            : tmdb.invalid
+              ? t("tmdb.invalid")
+              : t("tmdb.setup")}
         </Text>
         <Text className='text-purple-400'>{t("tmdb.open")}</Text>
       </Pressable>

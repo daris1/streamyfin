@@ -1,3 +1,4 @@
+import { artworkPaths, type Artwork, type Gallery } from "@/utils/tmdb/artwork";
 import { type MediaInfo, MediaRequestStatus, MediaStatus } from "./types";
 
 export function discoverAction(
@@ -65,45 +66,30 @@ export function officialTrailer(videos?: Video[], language = "en") {
   return best;
 }
 
-type Artwork = {
-  file_path: string;
-  iso_639_1: string | null;
-  width: number;
-  height: number;
-  vote_average?: number;
-};
-
 export function selectArtwork(
-  images: { backdrops?: Artwork[]; logos?: Artwork[] },
+  images: Gallery,
   languages: string[],
+  usable: (path: string, size: string) => boolean = () => true,
 ) {
-  // TMDB tags localized (text-bearing) backdrops with their language.
-  // Untagged backdrops are suitable for overlaying a separate title logo.
-  function choose(list: Artwork[] = [], logo = false, plain = false) {
-    const priority = (image: Artwork) => {
-      const index = languages.indexOf(image.iso_639_1 ?? "");
-      return index < 0 ? languages.length : index;
-    };
-    return list
-      .filter(
-        (image) =>
-          /^\/[\w.-]+$/.test(image.file_path) &&
-          (logo
-            ? image.width >= 300 && /\.png$/i.test(image.file_path)
-            : image.width >= 1280 &&
-              Math.abs(image.width / image.height - 16 / 9) < 0.08 &&
-              (plain ? !image.iso_639_1 : !!image.iso_639_1)),
-      )
-      .sort(
-        (a, b) =>
-          priority(a) - priority(b) ||
-          (b.vote_average ?? 0) - (a.vote_average ?? 0) ||
-          b.width - a.width,
-      )[0]?.file_path;
-  }
+  const paths = artworkPaths(languages);
+  // Prefer wide title art and clean backdrops. Smaller, otherwise usable
+  // images are still better than an empty header.
+  const wide = (image: Artwork) =>
+    image.width >= 1280 && Math.abs(image.width / image.height - 16 / 9) < 0.08;
+  const backdrops = (plain: boolean) => {
+    const matches = (image: Artwork) =>
+      plain ? !image.iso_639_1 : !!image.iso_639_1;
+    return [
+      ...paths(images.backdrops, (image) => matches(image) && wide(image)),
+      ...paths(images.backdrops, (image) => matches(image) && !wide(image)),
+    ];
+  };
   return {
-    cover: choose(images.backdrops),
-    backdrop: choose(images.backdrops, false, true),
-    logo: choose(images.logos, true),
+    cover: backdrops(false).find((path) => usable(path, "w1280")),
+    backdrop: backdrops(true).find((path) => usable(path, "w1280")),
+    logo: paths(
+      images.logos,
+      (image) => image.width >= 300 && /\.png$/i.test(image.file_path),
+    ).find((path) => usable(path, "original")),
   };
 }

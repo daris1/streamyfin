@@ -1,16 +1,140 @@
 import { Ionicons } from "@expo/vector-icons";
-import { useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { FlatList, Modal, Pressable, View } from "react-native";
 import Svg, { Text as RankText } from "react-native-svg";
 import { Image } from "@/components/common/ServerImage";
 import { Text } from "@/components/common/Text";
 import useRouter from "@/hooks/useAppRouter";
-import { GAP, INSET, POSTER_ASPECT_RATIO, POSTER_RADIUS, usePosterLayout } from "@/hooks/usePosterLayout";
+import {
+  GAP,
+  INSET,
+  POSTER_ASPECT_RATIO,
+  POSTER_RADIUS,
+  usePosterLayout,
+} from "@/hooks/usePosterLayout";
+import { useDiscoverArtwork } from "@/hooks/useDiscoverArtwork";
+import { type Tmdb, useTmdb } from "@/hooks/useTmdb";
+import { artworkPaths } from "@/utils/tmdb/artwork";
 import { useSeerr } from "@/hooks/useSeerr";
 import { keyOf, type PickItem, seerrParams } from "@/utils/diskovarr/model";
 
+// Keep failures local to this recommendation sample. A refresh or a new
+// credential can recover a temporarily unavailable title.
+export function useRecommendationPosters(revision: number) {
+  const client = useTmdb();
+  const scope = `${revision}-${client.version}`;
+  const [state, setState] = useState({ scope, ids: new Set<string>() });
+  const skip = useCallback(
+    (id: string) => {
+      setState((old) => {
+        if (old.scope === scope && old.ids.has(id)) return old;
+        const ids = new Set(old.scope === scope ? old.ids : []);
+        ids.add(id);
+        return { scope, ids };
+      });
+    },
+    [scope],
+  );
+  return {
+    client,
+    skip,
+    missing: state.scope === scope ? state.ids : undefined,
+  };
+}
+
+function Poster({
+  item,
+  width,
+  rank,
+  captions,
+  client,
+  skip,
+  seerrApi,
+  close,
+  router,
+}: {
+  item: PickItem;
+  width: number;
+  rank?: number;
+  captions: boolean;
+  client: Tmdb;
+  skip: (id: string) => void;
+  seerrApi: ReturnType<typeof useSeerr>["seerrApi"];
+  close: () => void;
+  router: ReturnType<typeof useRouter>;
+}) {
+  const { i18n } = useTranslation();
+  const params = seerrParams(item);
+  const [failed, setFailed] = useState<string[]>([]);
+  const primary =
+    params.posterPath && !failed.includes(params.posterPath)
+      ? params.posterPath
+      : undefined;
+  const { images, loading } = useDiscoverArtwork(
+    client,
+    item.mediaType,
+    item.tmdbId,
+    !primary,
+  );
+  const language = (i18n?.resolvedLanguage || i18n?.language || "en")
+    .split(/[-_]/)[0]
+    .toLowerCase();
+  const alternatives = useMemo(
+    () => (primary ? [] : artworkPaths([language, "en"])(images?.posters)),
+    [primary, language, images],
+  );
+  const posterPath =
+    primary || alternatives.find((path) => !failed.includes(path));
+  const posterSrc = posterPath
+    ? seerrApi?.imageProxy(posterPath, "w342")
+    : undefined;
+  const id = keyOf(item);
+  useEffect(() => {
+    if (!loading && !posterPath) skip(id);
+  }, [loading, posterPath, skip, id]);
+
+  return (
+    <Pressable
+      accessibilityRole='button'
+      accessibilityLabel={rank ? `${rank}. ${item.title}` : item.title}
+      style={{ width: captions ? 112 : width }}
+      onPress={() => {
+        close();
+        router.push({
+          pathname: "/(auth)/(tabs)/(search)/seerr/page",
+          params: { ...params, posterPath, posterSrc },
+        });
+      }}
+    >
+      <View
+        className='bg-neutral-900 overflow-hidden justify-center'
+        style={{
+          aspectRatio: POSTER_ASPECT_RATIO,
+          borderRadius: captions ? 12 : POSTER_RADIUS,
+        }}
+      >
+        {posterSrc && posterPath ? (
+          <Image
+            source={{ uri: posterSrc }}
+            onError={() => setFailed((old) => [...old, posterPath])}
+            contentFit='cover'
+            transition={180}
+            style={{ width: "100%", height: "100%" }}
+          />
+        ) : null}
+      </View>
+      {captions && posterSrc && (
+        <Text className='mt-2 text-sm' numberOfLines={2}>
+          {item.title}
+        </Text>
+      )}
+    </Pressable>
+  );
+}
+
 export function Row({
+  posters,
   title,
   items,
   all,
@@ -19,6 +143,7 @@ export function Row({
   footer,
   captions = false,
 }: {
+  posters: ReturnType<typeof useRecommendationPosters>;
   title: string;
   items: PickItem[];
   all?: PickItem[];
@@ -35,54 +160,32 @@ export function Row({
   const [expanded, setExpanded] = useState(false);
   if (!items.length) return null;
 
-  function renderPoster({ item }: { item: PickItem }, width: number, rank?: number) {
-    const params = seerrParams(item);
-    const posterSrc = params.posterPath
-      ? seerrApi?.imageProxy(params.posterPath, "w342")
-      : undefined;
+  function renderPoster(
+    { item }: { item: PickItem },
+    width: number,
+    rank?: number,
+  ) {
     return (
-      <Pressable
-        accessibilityRole='button'
-        accessibilityLabel={rank ? `${rank}. ${item.title}` : item.title}
-        style={{ width: captions ? 112 : width }}
-        onPress={() => {
-          setExpanded(false);
-          router.push({
-            pathname: "/(auth)/(tabs)/(search)/seerr/page",
-            params: { ...params, posterSrc },
-          });
-        }}
-      >
-        <View
-          className='bg-neutral-900 overflow-hidden justify-center'
-          style={{
-            aspectRatio: POSTER_ASPECT_RATIO,
-            borderRadius: captions ? 12 : POSTER_RADIUS,
-          }}
-        >
-          {posterSrc ? (
-            <Image
-              source={{ uri: posterSrc }}
-              contentFit='cover'
-              transition={180}
-              style={{ width: "100%", height: "100%" }}
-            />
-          ) : (
-            <Text className='px-2 text-center'>{item.title}</Text>
-          )}
-        </View>
-        {captions && posterSrc && (
-          <Text className='mt-2 text-sm' numberOfLines={2}>
-            {item.title}
-          </Text>
-        )}
-      </Pressable>
+      <Poster
+        item={item}
+        width={width}
+        rank={rank}
+        captions={captions}
+        client={posters.client}
+        skip={posters.skip}
+        seerrApi={seerrApi}
+        close={() => setExpanded(false)}
+        router={router}
+      />
     );
   }
   return (
     <View>
       {ranked ? (
-        <Text accessibilityRole='header' className='px-4 py-2 text-xl font-medium'>
+        <Text
+          accessibilityRole='header'
+          className='px-4 py-2 text-xl font-medium'
+        >
           {title}
         </Text>
       ) : captions ? (
@@ -98,9 +201,7 @@ export function Row({
           hitSlop={{ top: 4 }}
           onPress={() => setExpanded(true)}
         >
-          <Text className='text-xl font-medium flex-shrink'>
-            {title}
-          </Text>
+          <Text className='text-xl font-medium flex-shrink'>{title}</Text>
           <Ionicons name='chevron-forward' size={18} color='#aaa' />
         </Pressable>
       )}

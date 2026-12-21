@@ -411,16 +411,8 @@ const MobilePage: React.FC = () => {
           title={mediaTitle}
           year={releaseYear}
           overview={details?.overview || result.overview}
-          backdrop={
-            backdropPath
-              ? seerrApi?.imageProxy(backdropPath, "w1280")
-              : undefined
-          }
-          poster={
-            details?.posterPath
-              ? seerrApi?.imageProxy(details.posterPath, "w780")
-              : posterSrc
-          }
+          backdrop={result.backdropPath}
+          poster={posterSrc}
           offersRequest={offersRequest}
           requestMore={requestMore}
           busy={isLoading || isFetching || sending || isSettingsLoading}

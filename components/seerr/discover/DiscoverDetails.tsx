@@ -38,7 +38,7 @@ type Props = {
   title: string;
   year?: number;
   overview?: string;
-  backdrop?: string;
+  backdrop?: string | null;
   poster?: string;
   offersRequest: boolean;
   requestMore: boolean;
@@ -112,18 +112,17 @@ export function DiscoverDetails({
     .join(" · ");
   const info = details?.mediaInfo;
   const action = discoverAction(info, offersRequest);
-  const media = useDiscoverMedia(id, mediaType, details);
-  const { trailer } = media;
   const [failed, setFailed] = useState<string[]>([]);
-  const usable = (url?: string | null) =>
-    url && !failed.includes(url) ? url : undefined;
-  const logo = usable(media.logo);
-  const background = usable(media.background) || usable(backdrop);
-  const cover = usable(media.cover);
+  const media = useDiscoverMedia(id, mediaType, details, {
+    failed,
+    poster,
+    backdrop,
+    busy,
+  });
+  const { trailer, logo, background, cover } = media;
   const showLogo = !cover && !!background && !!logo;
-  const hero =
-    cover || (showLogo && background) || usable(poster) || usable(media.poster);
-  const portrait = !cover && !showLogo;
+  const hero = cover || (showLogo && background) || media.poster || background;
+  const portrait = !cover && !showLogo && (!!media.poster || !background);
 
   async function play() {
     if (!api || !user?.Id || resolving) return;

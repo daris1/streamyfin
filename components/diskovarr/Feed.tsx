@@ -3,7 +3,10 @@ import { useQuery } from "@tanstack/react-query";
 import { useMemo } from "react";
 import { useTranslation } from "react-i18next";
 import { Pressable, View } from "react-native";
-import { Row } from "@/components/seerr/discover/PosterRow";
+import {
+  Row,
+  useRecommendationPosters,
+} from "@/components/seerr/discover/PosterRow";
 import { Text } from "@/components/common/Text";
 import { CardRowSkeleton } from "@/components/cards/CardRowSkeleton";
 import { GAP, usePosterLayout } from "@/hooks/usePosterLayout";
@@ -53,15 +56,16 @@ export function DiskovarrFeed({ filter }: { filter: Kind | "all" }) {
   const taste = useTaste(d);
   const hidden = useHidden(d);
   const watched = useHistory(d);
+  const posters = useRecommendationPosters(pool.dataUpdatedAt);
   const rows = useMemo(() => {
     if (!pool.data || !taste.data || !hidden.data) return null;
     return sections(
       pool.data,
       taste.data,
-      [...hidden.data, ...watched],
+      [...hidden.data, ...watched, ...(posters.missing ?? [])],
       filter,
     );
-  }, [pool.data, taste.data, hidden.data, watched, filter]);
+  }, [pool.data, taste.data, hidden.data, watched, filter, posters.missing]);
   const skeleton = (
     <CardRowSkeleton
       kind='portrait'
@@ -91,12 +95,14 @@ export function DiskovarrFeed({ filter }: { filter: Kind | "all" }) {
   return (
     <View style={{ gap: GAP }}>
       <Row
+        posters={posters}
         key={filter}
         title={t("diskovarr.for_you")}
         items={rows.best}
         all={rows.ranked}
       />
       <Row
+        posters={posters}
         key={`favorites-${filter}`}
         title={t("diskovarr.favorite_genres")}
         items={rows.preview}
@@ -118,6 +124,7 @@ export function DiskovarrDetails({
 }) {
   const { t } = useTranslation();
   const similar = useSimilar(d, target);
+  const posters = useRecommendationPosters(similar.dataUpdatedAt);
   const hidden = useHidden(d);
   const taste = useTaste(d);
   const watched = useHistory(d);
@@ -162,7 +169,11 @@ export function DiskovarrDetails({
   }
   const items =
     similar.data?.filter(
-      visible(taste.data, [...hidden.data, ...watched, id], "all"),
+      visible(
+        taste.data,
+        [...hidden.data, ...watched, id, ...(posters.missing ?? [])],
+        "all",
+      ),
     ) ?? [];
   if (!reason && !items.length) return null;
   return (
@@ -181,7 +192,12 @@ export function DiskovarrDetails({
           <Text className='text-neutral-300 text-base'>{reason}</Text>
         </View>
       )}
-      <Row title={t("diskovarr.more")} items={items} captions />
+      <Row
+        posters={posters}
+        title={t("diskovarr.more")}
+        items={items}
+        captions
+      />
     </View>
   );
 }

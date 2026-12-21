@@ -17,6 +17,8 @@ Diskovarr ranks the selections. **Based on your favorite genres** combines match
 
 Streamyfin checks up to 40 recently played Jellyfin entries, resolving episodes to series. The server's library index, watch flags, recent history and dismissal list determine exclusions. Missing metadata, deleted titles and delayed sync can limit recognition. Seerr looks up details and availability on opening a poster. No per-poster status request is made.
 
+When a recommendation has no usable poster or its image fails to load, Streamyfin tries alternative posters from the configured TMDB plugin. The gallery includes untagged images and other languages. Rows and details share the gallery for six hours, including empty results. If no poster loads, the row skips the title for this sample and draws from the remaining eligible recommendations. Search remains independent.
+
 The in-memory recommendation cache lasts about 30 minutes. Pull down or use **Refresh recommendations** to request new samples. Diskovarr can return an older pool during a background rebuild. A cold pool gets bounded automatic checks and a manual retry. Search, requests and the compact Recent requests row work independently. The separate TV search interface is unchanged.
 
 ## Mobile Discover charts
@@ -37,7 +39,7 @@ Play starts a movie or asks Jellyfin for the next episode. With no next episode 
 
 Watch trailer accepts valid YouTube trailers from Seerr, preferring the app language and official releases. Missing trailers use the configured TMDB plugin and localized Seerr lookups, including the original language. The six-hour cache includes empty results. The app tries YouTube first and falls back to an HTTPS link.
 
-Discover uses Jellyfin Thumb artwork or a language-tagged TMDB backdrop as a wide cover. Language tags indicate text but cannot guarantee the film title is present. A clean backdrop with a logo comes next, followed by the poster. Images fit inside the header without cropping.
+Discover uses Jellyfin Thumb artwork or a language-tagged TMDB backdrop as a wide cover. Language tags indicate text but cannot guarantee the film title is present. A clean backdrop with a logo comes next, followed by the poster and finally a backdrop alone. Diskovarr backdrop paths also reach the detail page. Images fit inside the header without cropping.
 
 With a saved TMDB credential the app requests images for titles without Jellyfin Thumb artwork and videos if Seerr lacks a trailer. Without a key, Jellyfin artwork, Seerr posters and localized Seerr trailer lookups remain available.
 

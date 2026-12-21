@@ -39,8 +39,12 @@
   The mobile detail header omits reporting. Requests, seasons, Jellyfin play,
   recommendation reasons and related titles remain available.
 - Discover prefers wide title artwork, then a backdrop with a logo, then
-  the poster. Jellyfin supplies library artwork. The TMDB plugin supplies
-  gallery images and missing trailers alongside localized Seerr lookups.
+  the poster and finally a plain backdrop. Diskovarr can supply a backdrop.
+  Missing or failed recommendation posters use the same six-hour TMDB
+  gallery as details, including language-neutral and alternative images.
+  Rows skip unresolved titles and refill from eligible results. Search is
+  unchanged. The upstream Diskovarr mapper allows null image URLs. No live
+  sample from an affected account was available to verify individual titles.
   Device checks remain for secure key management, charts, artwork, trailer
   handoff, request states and responsive grids.
 - Mobile Library opens the combined Movie and Series grid. The heart filters

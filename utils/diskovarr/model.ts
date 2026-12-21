@@ -1,8 +1,11 @@
+import { imagePath } from "@/utils/tmdb/artwork";
+
 export type Kind = "movie" | "tv";
 export type Target = { tmdbId: number; mediaType: Kind };
 export type PickItem = Target & {
   title: string;
   posterUrl?: string | null;
+  backdropUrl?: string | null;
   year?: number;
   genres: string[];
 
@@ -122,15 +125,12 @@ export function sections(
 }
 
 export function seerrParams(item: PickItem) {
-  const posterPath =
-    typeof item.posterUrl === "string"
-      ? item.posterUrl.match(/\/[\w.-]+\.\w+$/)?.[0]
-      : undefined;
   return {
     id: String(item.tmdbId),
     mediaType: item.mediaType,
     mediaTitle: item.title,
     releaseYear: String(item.year ?? ""),
-    posterPath,
+    posterPath: imagePath(item.posterUrl),
+    backdropPath: imagePath(item.backdropUrl),
   };
 }
