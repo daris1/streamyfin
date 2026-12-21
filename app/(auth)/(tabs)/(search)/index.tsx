@@ -1,4 +1,4 @@
-import { Ionicons } from "@expo/vector-icons";
+import { ModeButton } from "@/components/seerr/discover/ModeButton";
 import {
   type BaseItemDto,
   type BaseItemKind,
@@ -20,7 +20,6 @@ import {
 import { useTranslation } from "react-i18next";
 import {
   Platform,
-  Pressable,
   RefreshControl,
   ScrollView,
   View,
@@ -747,23 +746,7 @@ export default function SearchPage() {
             )}
             {seerrApi && (
               <View style={{ width: 44, marginLeft: "auto" }}>
-                {searchType === "Discover" && (
-                  <Pressable
-                    accessibilityRole='button'
-                    accessibilityLabel={t("diskovarr.taste")}
-                    className='p-2'
-                    hitSlop={4}
-                    onPress={() =>
-                      router.push("/settings/plugins/diskovarr/taste")
-                    }
-                  >
-                    <Ionicons
-                      name='options-outline'
-                      size={24}
-                      color='#ad65ef'
-                    />
-                  </Pressable>
-                )}
+                {searchType === "Discover" && <ModeButton />}
               </View>
             )}
             {/* Covered by components/search/searchFilters.test.ts. */}

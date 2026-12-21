@@ -11,11 +11,23 @@
 
 Streamyfin keeps the address and enable switch per Jellyfin account. The app sends the password to Diskovarr during login only. The verified session cookie goes into Expo SecureStore under a key scoped to the account and Diskovarr URL. Switching off stops new queries. Reopening the app or reconnecting checks the stored session. Expired sessions require sign-in again.
 
-Use the sliders beside Discover to select or reset genres. Saving replaces the upstream quiz, so the client reads and retains its other entries. Avoid is a scoring preference upstream. Streamyfin also removes matches from every Diskovarr row, including similarity, and omits unclassified titles when exclusions are set. Combined TV genres follow Diskovarr's TMDB mappings.
+Use **Settings → System → Plugins → Diskovarr → Taste preferences** to select or reset genres. Saving replaces the upstream quiz, so the client reads and retains its other entries. Avoid is a scoring preference upstream. Streamyfin also removes matches from every Diskovarr row, including similarity, and omits unclassified titles when exclusions are set. Combined TV genres follow Diskovarr's TMDB mappings.
 
 Diskovarr ranks the selections. Row headings open grids of already loaded results. The first five genres with at least three distinct titles appear, with favorites first. A short preview can reuse titles from other categories. Streamyfin groups the personalised pool by preferred genres and genres present in the results. It uses up to 40 recent played Jellyfin entries for a rotating reference, resolving episodes to series. No usable history means no history row. The server's library index, watch flags, recent history and dismissal list determine exclusions. Missing metadata, deleted titles and delayed sync can limit recognition. Seerr looks up details and availability on opening a poster. No per-poster status request is made.
 
 The in-memory recommendation cache lasts about 30 minutes. Pull down or use **Refresh recommendations** to request new samples. Diskovarr can return an older pool during a background rebuild. A cold pool gets bounded automatic checks and a manual retry. Search, requests and the compact Recent requests row work independently. The separate TV search interface is unchanged.
+
+## Mobile Discover charts
+
+The sliders beside Discover switch between **For you** (default) and **Top rated & popular**. The selection is stored on the device. Recent requests and the media tabs stay available in both modes. In For you, tap **Explore your genres** to load genre posters.
+
+Seerr and Diskovarr do not expose the full set of weekly and ranked TMDB endpoints used here. Charts require a separate server. No charts endpoint or credential ships with the app.
+
+1. On a server with Bun, supply a TMDB API Read Access Token as the private environment variable `TMDB_READ_TOKEN`. From the repository root run `bun scripts/discover-charts.ts`. The service binds to `127.0.0.1:3233` by default. Override with `CHARTS_HOST` and `PORT` if needed.
+2. Route HTTPS GET requests for `/charts` to this service, preserving query parameters. Restrict access to trusted clients or a private network and rate-limit requests at the reverse proxy. The service has no user authentication. It only requests allowlisted TMDB feeds.
+3. Set `EXPO_PUBLIC_DISCOVER_CHARTS_URL` to the complete HTTPS endpoint including `/charts` in the app build environment. This URL is public and must contain no credentials. Without it the charts mode displays a setup notice. The optional gallery token is unrelated.
+
+Weekly uses TMDB `trending/{all|movie|tv}/week` in source order, showing up to ten movie and TV entries. Popular and Top rated use `{movie|tv}/{popular|top_rated}`. All alternates movies and series by position and keeps each feed in order. Opening a grid loads further pages on scroll. The server caches successful responses per language and page for six hours. Weekly also refreshes every six hours while active. The app opens titles through Seerr as in For you.
 
 ## Mobile Discover details
 

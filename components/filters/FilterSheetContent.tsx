@@ -18,6 +18,7 @@ interface Props<T> {
   multiple?: boolean;
   clearable?: boolean;
   compact?: boolean;
+  selectedColor?: string;
   onClose: () => void;
 }
 
@@ -70,6 +71,7 @@ export const FilterSheetContent = <T,>({
   renderItemLabel,
   multiple = false,
   compact = false,
+  selectedColor = "white",
   clearable = false,
   onClose,
 }: Props<T>) => {
@@ -170,7 +172,7 @@ export const FilterSheetContent = <T,>({
             <Ionicons
               name={selected ? "radio-button-on" : "radio-button-off"}
               size={24}
-              color='white'
+              color={selected ? selectedColor : "white"}
             />
           </TouchableOpacity>
         );

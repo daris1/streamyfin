@@ -27,7 +27,11 @@
 - Phone and TV omit Actors and Studios from Library and Seerr search results.
 - Mobile Discover shares the Library video tabs and Home grid sizing.
   Compact Seerr request cards show availability and approval states.
-  Category grids reuse filtered [Diskovarr](docs/diskovarr.md) results.
+  The Discover sheet remembers For you (default) or Top rated & popular.
+  For you reuses filtered Diskovarr grids and loads genre posters on expansion.
+  Weekly ranks and paginated Popular and Top rated need the [charts server](docs/diskovarr.md#mobile-discover-charts)
+  with server-only TMDB_READ_TOKEN and an EXPO_PUBLIC_DISCOVER_CHARTS_URL
+  in the app build. Neither deployment nor credentials are included.
   Up to five preferred-first genre rows have at least three distinct picks.
   The mobile detail header omits reporting. Requests, seasons, Jellyfin play,
   recommendation reasons and related titles remain available.
