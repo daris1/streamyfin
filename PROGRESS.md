@@ -3,7 +3,11 @@
 - Mobile Home shows Continue watching, New movies, New series and Favorites.
   The carousel setting switches between two sizes of compact 16:9 resume cards.
   The three poster rows fit about three titles on phones and more on tablets.
-  Full grids and Discover retain their poster sizing. Home and Library share
+  Discover recommendations and genre rows share Home poster geometry and
+  spacing. A hairline and larger heading separate the genre section. Full
+  grids and Recent requests retain their sizing. The Expo Router patch uses
+  a short opacity animation for Android phone and tablet navigation buttons,
+  including the bottom tabs. Home and Library share
   native header options, button spacing and 24-point icons. Library and
   Discover share the gray video pill. Its 44-point track, 36-point selection
   and default text size match the Library/Discover switch in Search.
