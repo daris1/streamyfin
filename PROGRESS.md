@@ -32,6 +32,13 @@
   Weekly ranks and paginated Popular and Top rated need the [charts server](docs/diskovarr.md#mobile-discover-charts)
   with server-only TMDB_READ_TOKEN and an EXPO_PUBLIC_DISCOVER_CHARTS_URL
   in the app build. Neither deployment nor credentials are included.
+  Diskovarr 3.4.12 cannot replace this service for exact TMDB rankings.
+  [GET /api/explore/recommendations](https://github.com/Lebbitheplow/diskovarr/blob/5d0429c2d1325716e91c8daac3f0b175f949b645/server/routes/api.js#L2019)
+  returns separate weekly trendingMovies and trendingTV lists. The
+  [recommender](https://github.com/Lebbitheplow/diskovarr/blob/5d0429c2d1325716e91c8daac3f0b175f949b645/server/services/discoverRecommender.js)
+  removes library titles, dismissals and anime. There is no combined weekly
+  ranking. GET /api/popular uses local viewing history and GET /api/discover
+  sorts library items. Neither TMDB Popular nor Top Rated is exposed.
   Up to five preferred-first genre rows have at least three distinct picks.
   The mobile detail header omits reporting. Requests, seasons, Jellyfin play,
   recommendation reasons and related titles remain available.
