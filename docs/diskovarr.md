@@ -13,13 +13,15 @@ Streamyfin keeps the address and enable switch per Jellyfin account. The app sen
 
 Use **Settings → System → Plugins → Diskovarr → Taste preferences** to select or reset genres. Saving replaces the upstream quiz, so the client reads and retains its other entries. Avoid is a scoring preference upstream. Streamyfin also removes matches from every Diskovarr row, including similarity, and omits unclassified titles when exclusions are set. Combined TV genres follow Diskovarr's TMDB mappings.
 
-Diskovarr ranks the selections. Row headings open grids of already loaded results. The first five genres with at least three distinct titles appear, with favorites first. A short preview can reuse titles from other categories. Streamyfin groups the personalised pool by preferred genres and genres present in the results. It uses up to 40 recent played Jellyfin entries for a rotating reference, resolving episodes to series. No usable history means no history row. The server's library index, watch flags, recent history and dismissal list determine exclusions. Missing metadata, deleted titles and delayed sync can limit recognition. Seerr looks up details and availability on opening a poster. No per-poster status request is made.
+Diskovarr ranks the selections. **Based on your favorite genres** combines matches from all preferred genres in that order. Saving Taste preferences updates the filter and requests a fresh pool. Both rows respect All, Movies and Series. The genre row stays hidden without matches and only repeats posters from For you if every match is already visible there. Row headings open grids of all eligible results, including matches omitted from the preview.
+
+Streamyfin checks up to 40 recently played Jellyfin entries, resolving episodes to series. The server's library index, watch flags, recent history and dismissal list determine exclusions. Missing metadata, deleted titles and delayed sync can limit recognition. Seerr looks up details and availability on opening a poster. No per-poster status request is made.
 
 The in-memory recommendation cache lasts about 30 minutes. Pull down or use **Refresh recommendations** to request new samples. Diskovarr can return an older pool during a background rebuild. A cold pool gets bounded automatic checks and a manual retry. Search, requests and the compact Recent requests row work independently. The separate TV search interface is unchanged.
 
 ## Mobile Discover charts
 
-The sliders beside Discover switch between **For you** (default) and **Top rated & popular**. The selection is stored on the device. Recent requests and the media tabs stay available in both modes. In For you, tap **Explore your genres** to load genre posters.
+The sliders beside Discover switch between **For you** (default) and **Top rated & popular**. The selection is stored on the device. Recent requests and the media tabs stay available in both modes.
 
 Open **Settings → Plugins → TMDB** and enter a [TMDB API key](https://www.themoviedb.org/settings/api) (v3) or API Read Access Token. **Test and save key** checks TMDB’s configuration endpoint before saving the credential in Expo SecureStore on this device. The saved key is shared by profiles on the device. Leave the field blank to test the saved connection, enter a replacement to change it, or tap **Remove API key** to delete it. Failed replacements leave the saved key intact.
 

@@ -1,13 +1,12 @@
 import { Ionicons } from "@expo/vector-icons";
 import { useQuery } from "@tanstack/react-query";
-import { useMemo, useState } from "react";
+import { useMemo } from "react";
 import { useTranslation } from "react-i18next";
-import { Pressable, StyleSheet, View } from "react-native";
-import Animated, { FadeInDown } from "react-native-reanimated";
+import { Pressable, View } from "react-native";
 import { Row } from "@/components/seerr/discover/PosterRow";
 import { Text } from "@/components/common/Text";
 import { CardRowSkeleton } from "@/components/cards/CardRowSkeleton";
-import { GAP, INSET, usePosterLayout } from "@/hooks/usePosterLayout";
+import { GAP, usePosterLayout } from "@/hooks/usePosterLayout";
 import useRouter from "@/hooks/useAppRouter";
 import {
   useDiskovarr,
@@ -53,18 +52,16 @@ export function DiskovarrFeed({ filter }: { filter: Kind | "all" }) {
   });
   const taste = useTaste(d);
   const hidden = useHidden(d);
-  const { seed, watched } = useHistory(d, filter);
-  const similar = useSimilar(d, seed);
+  const watched = useHistory(d);
   const rows = useMemo(() => {
     if (!pool.data || !taste.data || !hidden.data) return null;
     return sections(
       pool.data,
-      similar.data ?? [],
       taste.data,
       [...hidden.data, ...watched],
       filter,
     );
-  }, [pool.data, similar.data, taste.data, hidden.data, watched, filter]);
+  }, [pool.data, taste.data, hidden.data, watched, filter]);
   const skeleton = (
     <CardRowSkeleton
       kind='portrait'
@@ -99,68 +96,16 @@ export function DiskovarrFeed({ filter }: { filter: Kind | "all" }) {
         items={rows.best}
         all={rows.ranked}
       />
-      {seed && (
-        <Row
-          title={t("diskovarr.watched", { title: seed.title })}
-          key={keyOf(seed)}
-          items={rows.watched}
-          all={rows.related}
-        />
-      )}
-      {!!rows.grouped.length && <Genres filter={filter} groups={rows.grouped} />}
-      {!rows.best.length && !rows.watched.length && (
+      <Row
+        key={`favorites-${filter}`}
+        title={t("diskovarr.favorite_genres")}
+        items={rows.preview}
+        all={rows.favorites}
+      />
+      {!rows.best.length && (
         <Text className='px-4 text-neutral-400'>{t("diskovarr.empty")}</Text>
       )}
     </View>
-  );
-}
-
-function Genres({
-  filter,
-  groups,
-}: {
-  filter: Kind | "all";
-  groups: ReturnType<typeof sections>["grouped"];
-}) {
-  const { t } = useTranslation();
-  const [expanded, setExpanded] = useState(false);
-  return (
-    <>
-      <Pressable
-        accessibilityRole='button'
-        accessibilityState={{ expanded }}
-        onPress={() => setExpanded((open) => !open)}
-        className='border-neutral-800 flex-row items-center justify-between'
-        style={{
-          marginHorizontal: INSET,
-          marginTop: GAP,
-          borderTopWidth: StyleSheet.hairlineWidth,
-          paddingVertical: INSET,
-        }}
-      >
-        <Text className='text-2xl font-bold flex-shrink'>
-          {t("diskovarr.explore")}
-        </Text>
-        <Ionicons
-          name={expanded ? "chevron-up" : "chevron-down"}
-          size={20}
-          color='#aaa'
-        />
-      </Pressable>
-      {expanded && (
-        <Animated.View entering={FadeInDown.duration(180)} style={{ gap: GAP }}>
-          {groups.map((row) => (
-            <Row
-              key={`${filter}-${row.genre}`}
-              genre
-              title={row.genre}
-              items={row.items}
-              all={row.all}
-            />
-          ))}
-        </Animated.View>
-      )}
-    </>
   );
 }
 
@@ -175,7 +120,7 @@ export function DiskovarrDetails({
   const similar = useSimilar(d, target);
   const hidden = useHidden(d);
   const taste = useTaste(d);
-  const { watched } = useHistory(d, "all");
+  const watched = useHistory(d);
   const id = keyOf(target);
   // Observe a feed refresh without starting a pool request from a detail page.
   const pool = useQuery({

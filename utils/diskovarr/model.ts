@@ -95,7 +95,6 @@ export type Pool = {
 };
 export function sections(
   pool: Pool,
-  similar: PickItem[],
   entries: Taste[],
   hidden: string[],
   filter: Kind | "all",
@@ -107,44 +106,19 @@ export function sections(
     ...pool.anime,
   ].filter(visible(entries, hidden, filter));
   const best = ranked.slice(0, 16);
-  const used = new Set(best.map(keyOf));
-  // Prefer unseen titles, but keep a sparse row useful. The full grids
-  // retain every eligible result in Diskovarr order.
-  function preview(items: PickItem[], limit: number) {
-    const fresh = items.filter((item) => !used.has(keyOf(item)));
-    const picks = fresh.slice(0, limit);
-    if (picks.length < 3) {
-      picks.push(
-        ...items
-          .filter((item) => used.has(keyOf(item)))
-          .slice(0, 3 - picks.length),
-      );
-    }
-    for (const item of picks) used.add(keyOf(item));
-    return picks;
-  }
-  const related = similar.filter(visible(entries, hidden, filter));
-  const watched = preview(related, 16);
-  const genres = new Map<string, PickItem[]>();
-  for (const entry of entries) {
-    if (entry.kind === "genre" && entry.sentiment === "love")
-      genres.set(entry.entity_name, []);
-  }
-  for (const item of ranked) {
-    for (const genre of new Set(names(item))) {
-      if (!genre.trim()) continue;
-      const list = genres.get(genre) ?? [];
-      list.push(item);
-      genres.set(genre, list);
-    }
-  }
-  const grouped: { genre: string; items: PickItem[]; all: PickItem[] }[] = [];
-  for (const [genre, all] of genres) {
-    if (all.length < 3) continue;
-    grouped.push({ genre, items: preview(all, 12), all });
-    if (grouped.length === 5) break;
-  }
-  return { best, watched, grouped, ranked, related };
+  const preferred = new Set(
+    entries
+      .filter((e) => e.kind === "genre" && e.sentiment === "love")
+      .map((e) => e.entity_name),
+  );
+  const favorites = ranked.filter((item) =>
+    names(item).some((genre) => preferred.has(genre)),
+  );
+  const shown = new Set(best.map(keyOf));
+  const fresh = favorites.filter((item) => !shown.has(keyOf(item)));
+  // Only repeat posters if every matching title is already in For you.
+  const preview = (fresh.length ? fresh : favorites).slice(0, 16);
+  return { best, ranked, preview, favorites };
 }
 
 export function seerrParams(item: PickItem) {

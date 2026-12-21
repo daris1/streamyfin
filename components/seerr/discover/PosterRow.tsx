@@ -17,7 +17,6 @@ export function Row({
   ranked = false,
   loadMore,
   footer,
-  genre = false,
   captions = false,
 }: {
   title: string;
@@ -26,7 +25,6 @@ export function Row({
   ranked?: boolean;
   loadMore?: () => void;
   footer?: React.ReactElement;
-  genre?: boolean;
   captions?: boolean;
 }) {
   const router = useRouter();
@@ -100,13 +98,7 @@ export function Row({
           hitSlop={{ top: 4 }}
           onPress={() => setExpanded(true)}
         >
-          <Text
-            className={
-              genre
-                ? "text-lg font-medium flex-shrink"
-                : "text-xl font-medium flex-shrink"
-            }
-          >
+          <Text className='text-xl font-medium flex-shrink'>
             {title}
           </Text>
           <Ionicons name='chevron-forward' size={18} color='#aaa' />

@@ -48,7 +48,7 @@ jest.mock("@/hooks/useDiskovarr", () => ({
   }),
   useHidden: () => ({ data: [] }),
   useTaste: () => ({ data: [] }),
-  useHistory: () => ({ watched: [] }),
+  useHistory: () => [],
   useSimilar: () => ({ data: [] }),
 }));
 beforeEach(() => {
@@ -64,7 +64,7 @@ beforeEach(() => {
 test("filtering leaves requests and routes a series to Seerr without fetching again", async () => {
   await render(<Discover />, { wrapper: QueryWrapper });
   await screen.findByText("Seven");
-  expect(screen.queryByText("diskovarr.watched")).toBeNull();
+  expect(screen.queryByText("diskovarr.favorite_genres")).toBeNull();
   await fireEvent.press(screen.getByText("library.item_types.series"));
   expect(screen.queryByText("Seven")).toBeNull();
   expect(screen.getByText("Recent requests")).toBeTruthy();

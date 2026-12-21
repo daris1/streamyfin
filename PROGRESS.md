@@ -3,8 +3,7 @@
 - Mobile Home shows Continue watching, New movies, New series and Favorites.
   The carousel setting switches between two sizes of compact 16:9 resume cards.
   The three poster rows fit about three titles on phones and more on tablets.
-  Discover recommendations and genre rows share Home poster geometry and
-  spacing. A hairline and larger heading separate the genre section. Full
+  Discover recommendations share Home poster geometry and spacing. Full
   grids and Recent requests retain their sizing. The Expo Router patch uses
   a short opacity animation for Android phone and tablet navigation buttons,
   including the bottom tabs. Home and Library share
@@ -28,12 +27,13 @@
 - Mobile Discover shares the Library video tabs and Home grid sizing.
   Compact Seerr request cards show availability and approval states.
   The Discover sheet remembers For you (default) or Top rated & popular.
-  For you reuses filtered Diskovarr grids and loads genre posters on expansion.
+  For you and Based on your favorite genres share the ranked Diskovarr pool,
+  media filter and grid navigation. Taste preferences update the combined
+  genre row on save. It stays hidden without matching preferred genres.
   [TMDB](docs/diskovarr.md#mobile-discover-charts) supplies weekly rankings,
   Popular and Top rated directly with six-hour caching. Settings → Plugins →
   TMDB validates a key or read token before saving it in device SecureStore.
   Missing or rejected keys link to setup. No charts service is required.
-  Up to five preferred-first genre rows have at least three distinct picks.
   The mobile detail header omits reporting. Requests, seasons, Jellyfin play,
   recommendation reasons and related titles remain available.
 - Discover prefers wide title artwork, then a backdrop with a logo, then
@@ -45,7 +45,7 @@
   titles before shuffle. All, Movies and Series offer up to ten translated genre groups from visible libraries.
   Saved selections apply only where available. Grid and shuffle share one OR filter.
   Seven video sorts default to Name. Tap a group or optional filter again to clear it.
-  A thin divider appears only above selected filters. Muted purple chips
+  A 1-point #353535 divider appears only above selected filters. Muted purple chips
   wrap onto new lines and keep their close icons. The purple reset icon on the right
   clears genres, Filter by and the heart,
   preserving the current view, sort field and direction.

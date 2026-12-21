@@ -1,7 +1,6 @@
 import { getLibraryApi } from "@jellyfin/sdk/lib/utils/api";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useAtomValue } from "jotai";
-import { useMemo } from "react";
 import { useMMKVString } from "react-native-mmkv";
 import { apiAtom, userAtom } from "@/utils/atoms/api";
 import { createDiskovarr, serverAddress } from "@/utils/diskovarr/client";
@@ -107,7 +106,7 @@ export function useSimilar(d: Disk, target?: Target) {
     queryFn: () => (target ? d.client.similar(target) : []),
   });
 }
-export function useHistory(d: Disk, filter: Kind | "all") {
+export function useHistory(d: Disk) {
   const { api, user } = d;
   const history = useQuery({
     ...cache,
@@ -149,28 +148,18 @@ export function useHistory(d: Disk, filter: Kind | "all") {
           ).data.Items
         : [];
       const seen = new Set<string>();
-      return recent.flatMap((item) => {
+      for (const item of recent) {
         const i =
           item.Type === "Episode"
             ? series?.find((s) => s.Id === item.SeriesId)
             : item;
         const tmdbId = Number(i?.ProviderIds?.Tmdb);
-        if (!i?.Name || !Number.isSafeInteger(tmdbId) || tmdbId <= 0) return [];
+        if (!i?.Name || !Number.isSafeInteger(tmdbId) || tmdbId <= 0) continue;
         const mediaType: Kind = i.Type === "Movie" ? "movie" : "tv";
-        const key = keyOf({ tmdbId, mediaType });
-        if (seen.has(key)) return [];
-        seen.add(key);
-        return [{ mediaType, tmdbId, title: i.Name }];
-      });
+        seen.add(keyOf({ tmdbId, mediaType }));
+      }
+      return [...seen];
     },
   });
-  const list =
-    history.data?.filter((i) => filter === "all" || filter === i.mediaType) ??
-    [];
-  return {
-    watched: useMemo(() => history.data?.map(keyOf) ?? [], [history.data]),
-    seed: list.length
-      ? list[Math.floor(history.dataUpdatedAt / windowMs) % list.length]
-      : undefined,
-  };
+  return history.data ?? [];
 }

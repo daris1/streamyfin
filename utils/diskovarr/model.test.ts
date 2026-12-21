@@ -1,6 +1,5 @@
 import {
   changeTaste,
-  keyOf,
   type PickItem,
   sections,
   seerrParams,
@@ -50,39 +49,27 @@ test("blocks excluded multi-genre titles, unknown genres, hidden, owned and watc
     ),
   ).toEqual([]);
 });
-test("preserves ranking, filters by type and keeps sparse rows while filtering duplicates within them", () => {
-  const tv = item(1, { mediaType: "tv" });
+test("combines preferred genres in server order and skips visible posters when possible", () => {
+  const tv = item(1, { mediaType: "tv", genres: ["Sci-Fi & Fantasy"] });
+  const mixed = item(17, { genres: ["Drama", "Fantasy"] });
+  const blocked = item(18, { genres: ["Drama", "Horror"] });
   const pool = {
     topPicks: Array.from({ length: 16 }, (_, i) => item(i + 1)),
-    movies: [item(17), item(18, { genres: ["History", "Drama"] })],
-    anime: [],
+    movies: [mixed, blocked, item(19)],
+    anime: [mixed],
     tvShows: [tv],
   };
-  const similar = [item(1), item(17), item(17)];
-  const rows = sections(
-    pool,
-    similar,
-    [{ kind: "genre", entity_name: "Drama", sentiment: "love" }],
-    [],
-    "all",
-  );
+  const taste = changeTaste([excluded], "History", "love");
+  const drama = changeTaste(taste, "Drama", "love");
+  const entries = changeTaste(drama, "Fantasy", "love");
+  const rows = sections(pool, entries, [], "all");
   expect(rows.best).toEqual(pool.topPicks);
-  expect(rows.watched).toEqual([item(17), item(1)]);
-  expect(rows.grouped.map((r) => r.genre)).toEqual(["History"]);
-  const ids = [
-    ...rows.best,
-    ...rows.watched,
-    ...rows.grouped.flatMap((r) => r.items),
-  ].map(keyOf);
-  expect(new Set(ids).size).toBe(19);
-  expect(sections(pool, similar, [], [], "tv")).toMatchObject({
-    best: [tv],
-    watched: [],
-    grouped: [],
-  });
-  expect(
-    sections(pool, similar, [], [], "movie").grouped.flatMap((r) => r.items),
-  ).not.toContainEqual(tv);
+  expect(rows.preview).toEqual([mixed, item(19), tv]);
+  expect(rows.favorites).toEqual([...pool.topPicks, mixed, item(19), tv]);
+  expect(sections(pool, entries, [], "movie").preview).toEqual([mixed, item(19)]);
+  expect(sections(pool, entries, [], "tv").preview).toEqual([tv]);
+  expect(sections(pool, taste, [], "all").preview).toEqual([item(19)]);
+  expect(sections(pool, [], [], "all").preview).toEqual([]);
 });
 test("Seerr receives the typed TMDB id and poster path only", () => {
   expect(
@@ -93,29 +80,4 @@ test("Seerr receives the typed TMDB id and poster path only", () => {
       }),
     ),
   ).toMatchObject({ id: "23", mediaType: "tv", posterPath: "/a.jpg" });
-});
-
-test("genre previews require three unique picks and prioritize favorites", () => {
-  const genres = ["A", "B", "C", "D", "E", "F"];
-  const movies = [1, 2, 3].map((id) => item(id, { genres }));
-  const rows = sections(
-    {
-      movies: [...movies, item(4, { genres: ["Small", "Small"] })],
-      topPicks: [],
-      anime: [],
-      tvShows: [],
-    },
-    [],
-    [{ kind: "genre", sentiment: "love", entity_name: "F" }],
-    [],
-    "all",
-  );
-  expect(rows.grouped.map((row) => row.genre)).toEqual([
-    "F",
-    "A",
-    "B",
-    "C",
-    "D",
-  ]);
-  expect(rows.grouped[0].items).toEqual(movies);
 });

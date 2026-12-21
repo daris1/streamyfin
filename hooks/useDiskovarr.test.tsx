@@ -1,12 +1,11 @@
 import { useQuery } from "@tanstack/react-query";
 import { act, renderHook, waitFor } from "@testing-library/react-native";
 import { QueryWrapper } from "@/test-utils/queryWrapper";
-import { useDiskovarr, useHistory, useSimilar } from "./useDiskovarr";
+import { useDiskovarr, useHistory } from "./useDiskovarr";
 
 const mockItems = jest.fn();
 const mockSession = jest.fn();
 const mockPool = jest.fn();
-const mockSimilar = jest.fn();
 let mockId = "one";
 jest.mock("@/utils/atoms/api", () => ({ apiAtom: "api", userAtom: "user" }));
 jest.mock("jotai", () => ({
@@ -29,7 +28,6 @@ jest.mock("@/utils/diskovarr/client", () => ({
   createDiskovarr: () => ({
     connected: mockSession,
     pool: mockPool,
-    similar: mockSimilar,
   }),
 }));
 beforeEach(() => {
@@ -42,7 +40,6 @@ beforeEach(() => {
     tvShows: [],
     anime: [],
   });
-  mockSimilar.mockResolvedValue([]);
 });
 test("resolves watched episodes once per series and excludes episode TMDB ids", async () => {
   mockItems
@@ -69,20 +66,11 @@ test("resolves watched episodes once per series and excludes episode TMDB ids", 
   const view = await renderHook(
     () => {
       const disk = useDiskovarr();
-      const history = useHistory(disk, "all");
-      useSimilar(disk, history.seed);
-      return { ...history, disk };
+      return { watched: useHistory(disk), disk };
     },
     { wrapper: QueryWrapper },
   );
-  await waitFor(() =>
-    expect(mockSimilar).toHaveBeenCalledWith({
-      mediaType: "tv",
-      tmdbId: 6,
-      title: "Series",
-    }),
-  );
-  expect(view.result.current.watched).toEqual(["tv-6"]);
+  await waitFor(() => expect(view.result.current.watched).toEqual(["tv-6"]));
   expect(mockItems.mock.calls[0][0]).toMatchObject({
     userId: "one",
     isPlayed: true,
