@@ -12,7 +12,7 @@ import {
 // needs rather than to all of them through useSettings().
 const seerrServerUrlAtom = selectAtom(
   effectiveSettingsAtom,
-  (settings) => settings.seerrServerUrl,
+  (settings) => settings.activeSeerrUrl,
 );
 
 /**

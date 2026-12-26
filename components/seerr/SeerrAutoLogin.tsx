@@ -36,7 +36,7 @@ export const SeerrAutoLogin: React.FC = () => {
   const attempted = useRef(false);
 
   const pluginUrl = pluginSettings?.seerrServerUrl?.value;
-  const serverUrl = settings?.seerrServerUrl;
+  const serverUrl = settings?.activeSeerrUrl;
   const enabled = settings?.autoLoginSeerr !== false;
   // With an API key configured, the passwordless sign-in in JellyfinProvider
   // owns this setup — no password is stored and none should be replayed.
@@ -106,6 +106,7 @@ export const SeerrAutoLogin: React.FC = () => {
         }
 
         // Password replay only when Quick Connect did not sign in.
+        if (serverUrl !== pluginUrl) return;
         const password = await getSeerrPassword(jellyfinUrl, userId);
         if (!password) return;
         // Nor the password for an account that has since been left: it is

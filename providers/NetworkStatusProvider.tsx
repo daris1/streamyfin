@@ -1,3 +1,4 @@
+import { connectionModeAtom } from "@/utils/jellyfin/pluginAddresses";
 import NetInfo from "@react-native-community/netinfo";
 import { useQueryClient } from "@tanstack/react-query";
 import { useAtom, useAtomValue, useSetAtom } from "jotai";
@@ -86,6 +87,10 @@ export function NetworkStatusProvider({ children }: { children: ReactNode }) {
 
   const paired = !!selected;
   const active = selected ?? "local";
+  const setMode = useSetAtom(connectionModeAtom);
+  useLayoutEffect(() => {
+    setMode(active);
+  }, [active, setMode]);
   const canSwitch = pair?.local && pair.tailscale ? selected : undefined;
   const legacy = useAtomValue(settingsAtom)?.defaultBitrate;
   const setQuality = useSetAtom(connectionQualityAtom);
@@ -107,7 +112,10 @@ export function NetworkStatusProvider({ children }: { children: ReactNode }) {
       if (manual) setLoading(true);
       try {
         if (key && manual && savedAddresses(key)) {
-          if (change) switchConnection(key);
+          if (change) {
+            switchConnection(key);
+            setRevision((value) => value + 1);
+          }
           const url = await resolveServer(key);
           if (!current()) return;
           // A failed switch leaves the session offline. Other tabs must

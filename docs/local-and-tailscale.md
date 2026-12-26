@@ -24,6 +24,22 @@ and the manual switch remain available on mobile even without a data connection.
 
 Local server discovery and the initial custom header controls are hidden behind `SHOW_SERVER_EXTRAS`. The [saved headers](custom-headers.md) remain effective.
 
+## Seerr and Diskovarr
+
+In each plugin, enter **Local server address** and **Tailscale server address**
+as full HTTP(S) base URLs for the same trusted service. **Save & connect**
+checks the active address. The other network need not be reachable.
+The previous address remains in the local field. A single address serves
+both modes until you supply a second one. With two addresses, switching
+Jellyfin in Settings or on **Server unreachable** selects the matching
+plugin endpoints. A failed connection does not select the other network.
+
+Seerr checks the account at the selected host and can use Quick Connect
+or the configured API key. An administrator-pinned server remains fixed.
+Stored Jellyfin passwords are only replayed at the plugin-provided URL.
+Diskovarr keeps a separate secure session per address and Jellyfin account.
+A new host or expired session may require signing in again.
+
 ## Editing on a phone or tablet
 
 Under Settings → Network enter full HTTP(S) URLs and tap Save changes before

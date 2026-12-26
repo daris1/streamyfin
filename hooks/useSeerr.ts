@@ -1,3 +1,6 @@
+import { apiAtom, userAtom } from "@/utils/atoms/api";
+import { signInWithQuickConnect } from "@/utils/seerrQuickConnect";
+import { store } from "@/utils/store";
 import { useQuery } from "@tanstack/react-query";
 import axios, { type AxiosError, type AxiosInstance } from "axios";
 import { atom, useAtom, useAtomValue } from "jotai";
@@ -15,7 +18,7 @@ import { t } from "i18next";
 import { useCallback, useMemo } from "react";
 import { toast } from "sonner-native";
 import { useNetworkAwareQueryClient } from "@/hooks/useNetworkAwareQueryClient";
-import { useSettings } from "@/utils/atoms/settings";
+import { effectiveSettingsAtom, useSettings } from "@/utils/atoms/settings";
 import {
   customHeadersVersionAtom,
   getIntegrationHeaders,
@@ -81,7 +84,10 @@ const POSTER_PLACEHOLDER =
     require("@/assets/images/seerr-poster-placeholder.png"),
   )?.uri ?? "";
 
+const cookieServerKey = "SEERR_COOKIE_SERVER";
+
 export const clearSeerrStorageData = () => {
+  storage.remove(cookieServerKey);
   storage.remove(SEERR_USER_STORAGE_KEY);
   storage.remove(SEERR_COOKIES_STORAGE_KEY);
 };
@@ -164,6 +170,7 @@ export class SeerrApi {
     baseUrl: string,
     customHeaders?: Record<string, string>,
     apiKey?: string,
+    private readonly isCurrent: () => boolean = () => true,
   ) {
     this.axios = axios.create({
       baseURL: baseUrl,
@@ -242,6 +249,28 @@ export class SeerrApi {
       });
   }
 
+  // Native cookie jars are host-specific. A saved user alone cannot prove
+  // the new host has a session. A refusal here belongs only to this host.
+  async connected(userId: number, jellyfinId: string, signal?: AbortSignal) {
+    const path = this.apiKey
+      ? `${Endpoints.USER_JELLYFIN}/${jellyfinId}`
+      : "/auth/me";
+    const { data, status } = await this.axios.get<SeerrUser>(
+      Endpoints.API_V1 + path,
+      {
+        signal,
+        timeout: 10000,
+        validateStatus: (code) => code === 200 || code === 401 || code === 403,
+      },
+    );
+    if (status !== 200 || data?.id !== userId) return false;
+    const normalize = (id: string) => id.replaceAll("-", "").toLowerCase();
+    return (
+      !data.jellyfinUserId ||
+      normalize(data.jellyfinUserId) === normalize(jellyfinId)
+    );
+  }
+
   async login(username: string, password: string): Promise<SeerrUser> {
     return this.axios
       ?.post<SeerrUser>(Endpoints.API_V1 + Endpoints.AUTH_JELLYFIN, {
@@ -269,7 +298,7 @@ export class SeerrApi {
       )
       .then(({ data }) => {
         if (!data) throw Error("Login failed");
-        storage.setAny(SEERR_USER_STORAGE_KEY, data);
+        if (this.isCurrent()) storage.setAny(SEERR_USER_STORAGE_KEY, data);
         return data;
       });
   }
@@ -333,12 +362,12 @@ export class SeerrApi {
 
   /** Persists a session this client just opened. */
   remember(user: SeerrUser) {
-    rememberSeerrSession(storage, user);
+    if (this.isCurrent()) rememberSeerrSession(storage, user);
   }
 
   /** Drops the stored Seerr session, cookies included. */
   forget() {
-    clearSeerrStorageData();
+    if (this.isCurrent()) clearSeerrStorageData();
   }
 
   /**
@@ -572,6 +601,7 @@ export class SeerrApi {
       this.axios.defaults.baseURL ?? "",
       this.customHeaders,
       this.apiKey,
+      this.isCurrent,
     );
     api.actAsUserId = this.actAsUserId;
     api.cacheImages = true;
@@ -624,7 +654,8 @@ export class SeerrApi {
     this.axios.interceptors.response.use(
       async (response) => {
         const cookies = response.headers["set-cookie"];
-        if (cookies) {
+        if (cookies && this.isCurrent()) {
+          storage.set(cookieServerKey, this.axios.defaults.baseURL ?? "");
           storage.setAny(
             SEERR_COOKIES_STORAGE_KEY,
             response.headers["set-cookie"]?.flatMap((c) => c.split("; ")),
@@ -664,7 +695,10 @@ export class SeerrApi {
         }
         // Only a read refused means the session is gone: a request past the
         // quota is refused with a 403 too, and signed the user out of Seerr.
-        if (endsSeerrSession(status, error.config?.method, path)) {
+        if (
+          this.isCurrent() &&
+          endsSeerrSession(status, error.config?.method, path)
+        ) {
           clearSeerrStorageData();
         }
         return Promise.reject(error);
@@ -684,7 +718,11 @@ export class SeerrApi {
         }
 
         const cookies = storage.get<string[]>(SEERR_COOKIES_STORAGE_KEY);
-        if (cookies) {
+        const cookieServer = storage.getString(cookieServerKey);
+        if (
+          cookies &&
+          (!cookieServer || cookieServer === this.axios.defaults.baseURL)
+        ) {
           const headerName = this.axios.defaults.xsrfHeaderName!;
           const xsrfToken = cookies
             .find((c) => c.includes(headerName))
@@ -730,7 +768,7 @@ export const useSeerrImageCache = (client: SeerrApi | undefined) => {
   );
 };
 
-export const useSeerr = () => {
+export const useSeerr = (checkConnection = false) => {
   const { settings, updateSettings } = useSettings();
   const [seerrUser, setSeerrUser] = useAtom(seerrUserAtom);
   const customHeadersVersion = useAtomValue(customHeadersVersionAtom);
@@ -739,11 +777,19 @@ export const useSeerr = () => {
   const client = useMemo(() => {
     const cookies = storage.get<string[]>(SEERR_COOKIES_STORAGE_KEY);
     const apiKey = settings?.seerrApiKey;
-    if (settings?.seerrServerUrl && seerrUser && (cookies || apiKey)) {
+    if (
+      settings?.activeSeerrUrl &&
+      seerrUser &&
+      (cookies || apiKey || settings.seerrTailscaleUrl)
+    ) {
       const api = new SeerrApi(
-        settings.seerrServerUrl,
+        settings.activeSeerrUrl,
         getIntegrationHeaders("seerr"),
         apiKey,
+        () =>
+          store.get(effectiveSettingsAtom).activeSeerrUrl ===
+            settings.activeSeerrUrl &&
+          store.get(seerrUserAtom)?.id === seerrUser.id,
       );
       api.actAsUserId = seerrUser.id;
       return api;
@@ -751,12 +797,53 @@ export const useSeerr = () => {
     return undefined;
     // customHeadersVersion: rebuild the client when the headers change.
   }, [
-    settings?.seerrServerUrl,
+    settings?.activeSeerrUrl,
+    settings?.seerrTailscaleUrl,
     settings?.seerrApiKey,
     seerrUser,
     customHeadersVersion,
   ]);
-  const seerrApi = useSeerrImageCache(client);
+  const jellyfin = useAtomValue(apiAtom);
+  const userId = useAtomValue(userAtom)?.Id;
+  const paired = !!settings?.seerrTailscaleUrl;
+  const session = useQuery({
+    queryKey: [
+      "seerr",
+      "session",
+      settings?.activeSeerrUrl,
+      jellyfin?.basePath,
+      userId,
+      seerrUser?.id,
+      customHeadersVersion,
+    ],
+    enabled: !!(client && jellyfin && userId && (paired || checkConnection)),
+    gcTime: 0,
+    staleTime: 60000,
+    retry: false,
+    refetchOnReconnect: "always",
+    queryFn: async ({ signal }) => {
+      if (!client || !seerrUser || !userId || !jellyfin) return false;
+      if (await client.connected(seerrUser.id, userId, signal)) return true;
+      const current = () =>
+        !signal.aborted &&
+        store.get(effectiveSettingsAtom).activeSeerrUrl ===
+          settings?.activeSeerrUrl &&
+        store.get(apiAtom) === jellyfin &&
+        store.get(userAtom)?.Id === userId;
+      if (
+        !current() ||
+        settings?.seerrApiKey ||
+        settings?.autoLoginSeerr === false
+      )
+        return false;
+      const signedIn = await signInWithQuickConnect(client, jellyfin, current);
+      return signedIn?.id === seerrUser.id;
+    },
+  });
+  const connected = !!client && session.data === true && !session.isError;
+  const seerrApi = useSeerrImageCache(
+    !paired || connected ? client : undefined,
+  );
 
   const clearAllSeerrData = useCallback(async () => {
     clearSeerrStorageData();
@@ -768,6 +855,7 @@ export const useSeerr = () => {
     setSeerrUser(undefined);
     updateSettings({
       seerrServerUrl: undefined,
+      seerrTailscaleUrl: undefined,
       seerrApiKey: undefined,
     });
   }, [queryClient]);
@@ -843,6 +931,8 @@ export const useSeerr = () => {
 
   return {
     seerrApi,
+    session,
+    connected,
     seerrUser,
     setSeerrUser,
     clearAllSeerrData,

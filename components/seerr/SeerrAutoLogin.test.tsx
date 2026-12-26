@@ -30,7 +30,7 @@ jest.mock("@/hooks/useSeerr", () => ({
 }));
 jest.mock("@/utils/atoms/settings", () => ({
   useSettings: () => ({
-    settings: { seerrServerUrl: "https://seerr.test", autoLoginSeerr: true },
+    settings: { activeSeerrUrl: "https://seerr.test", autoLoginSeerr: true },
     pluginSettings: { seerrServerUrl: { value: "https://seerr.test" } },
   }),
 }));

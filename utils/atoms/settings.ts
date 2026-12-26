@@ -1,3 +1,7 @@
+import {
+  connectionModeAtom,
+  pluginAddress,
+} from "@/utils/jellyfin/pluginAddresses";
 import { connectionQualityAtom } from "@/utils/jellyfin/connectionProfiles";
 // pluginSettingsAtom reads the stored plugin settings with storage.get while
 // this module loads, and nothing else this file imports adds that method.
@@ -36,7 +40,11 @@ import {
 } from "@/constants/StillWatching";
 import * as ScreenOrientation from "@/packages/expo-screen-orientation";
 import { apiAtom } from "@/utils/atoms/api";
-import { AUTO_BITRATE, PLAYBACK_BITRATES, streamQuality } from "@/utils/bitrate";
+import {
+  AUTO_BITRATE,
+  PLAYBACK_BITRATES,
+  streamQuality,
+} from "@/utils/bitrate";
 import {
   NO_REMOTE_QUALITY,
   type RemotePlaybackQuality,
@@ -514,6 +522,7 @@ export type Settings = {
   subtitleAlignY?: "top" | "center" | "bottom";
   safeAreaInControlsEnabled: boolean;
   seerrServerUrl?: string;
+  seerrTailscaleUrl?: string;
   /** Seerr admin API key: signs the user in via their Jellyfin ID, no password. */
   seerrApiKey?: string;
   /**
@@ -668,6 +677,7 @@ export const redactPluginSettings = (
 const SIGN_IN_SETTING_KEYS: ReadonlySet<keyof Settings> = new Set([
   ...SENSITIVE_SETTING_KEYS,
   "seerrServerUrl",
+  "seerrTailscaleUrl",
 ]);
 
 // Read first, as above, so nothing stays behind under an old name.
@@ -738,6 +748,7 @@ export const defaultValues: Settings = {
   subtitleAlignY: "bottom",
   safeAreaInControlsEnabled: true,
   seerrServerUrl: undefined,
+  seerrTailscaleUrl: undefined,
   seerrApiKey: undefined,
   autoLoginSeerr: true,
   useKefinTweaks: false,
@@ -1114,7 +1125,9 @@ export const pluginSettingsAtom = atom<PluginLockableSettings | undefined>(
  * `selectAtom` of it) instead of calling `useSettings`, which also pulls in the
  * mutation helpers and a load effect.
  */
-export const effectiveSettingsAtom = atom<Settings>((get) => {
+export const effectiveSettingsAtom = atom<
+  Settings & { activeSeerrUrl?: string }
+>((get) => {
   const plugin = get(pluginSettingsAtom);
   const settings = resolveEffectiveSettings(
     get(settingsAtom),
@@ -1125,6 +1138,15 @@ export const effectiveSettingsAtom = atom<Settings>((get) => {
   const quality = get(connectionQualityAtom);
   return {
     ...settings,
+    activeSeerrUrl:
+      plugin?.seerrServerUrl?.locked ||
+      (plugin?.seerrApiKey?.locked && plugin.seerrServerUrl?.value)
+        ? settings.seerrServerUrl
+        : pluginAddress(
+            get(connectionModeAtom),
+            settings.seerrServerUrl,
+            settings.seerrTailscaleUrl,
+          ),
     defaultBitrate: plugin?.defaultBitrate?.locked
       ? settings.defaultBitrate
       : (quality ?? streamQuality(settings.defaultBitrate)),

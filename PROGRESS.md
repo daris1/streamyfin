@@ -1,5 +1,10 @@
 # Fork status
 
+- Seerr and Diskovarr share connection controls and follow Jellyfin's
+  [network selection](docs/local-and-tailscale.md#seerr-and-diskovarr),
+  including offline switches. Existing single addresses serve both modes.
+  Verify session recovery and first sign-in on each host with a live account.
+
 - Mobile Home shows Continue watching, New movies, New series and Favorites.
   The carousel setting switches between two sizes of compact 16:9 resume cards.
   The three poster rows fit about three titles on phones and more on tablets.

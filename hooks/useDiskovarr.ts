@@ -1,3 +1,7 @@
+import {
+  connectionModeAtom,
+  pluginAddress,
+} from "@/utils/jellyfin/pluginAddresses";
 import { getLibraryApi } from "@jellyfin/sdk/lib/utils/api";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useAtomValue } from "jotai";
@@ -22,13 +26,22 @@ const cache = {
 export function useDiskovarr() {
   const api = useAtomValue(apiAtom);
   const user = useAtomValue(userAtom);
-  const account = JSON.stringify([user?.ServerId || api?.basePath, user?.Id]);
+  const account = JSON.stringify([
+    user?.ServerId || storage.getString("serverUrl") || api?.basePath,
+    user?.Id,
+  ]);
   const [url, setUrl] = useMMKVString(`diskovarr.url.${account}`, storage);
+  const [tailscale, setTailscale] = useMMKVString(
+    `diskovarr.tailscale.${account}`,
+    storage,
+  );
+  const mode = useAtomValue(connectionModeAtom);
   const [toggle, setToggle] = useMMKVString(
     `diskovarr.enabled.${account}`,
     storage,
   );
-  const address = serverAddress(url ?? "");
+  const local = serverAddress(url ?? "");
+  const address = pluginAddress(mode, local, serverAddress(tailscale ?? ""));
   const enabled = toggle === "1";
   const configured = !!(address && enabled && user?.Id && user.Name);
   const forServer = (server: string) =>
@@ -69,6 +82,10 @@ export function useDiskovarr() {
     enabled,
     setToggle,
     address,
+    mode,
+    local,
+    tailscale: tailscale ?? "",
+    setTailscale,
     setUrl,
     configured,
     session,

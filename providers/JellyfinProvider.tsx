@@ -258,12 +258,18 @@ export const JellyfinProvider: React.FC<{ children: ReactNode }> = ({
       seerrAutoConnectAttempt.current = null;
       return;
     }
-    const serverUrl = settings?.seerrServerUrl;
+    const serverUrl = settings?.activeSeerrUrl;
     const apiKey = settings?.seerrApiKey;
     // The API-key path. Without a key, the passwordless launch sign-in is
     // SeerrAutoLogin's; gating this on the key keeps the two from both
     // running Quick Connect for the same user and racing to open a session.
-    if (!serverUrl || !apiKey || seerrUser) return;
+    if (
+      !serverUrl ||
+      !apiKey ||
+      seerrUser ||
+      (settings?.seerrTailscaleUrl && !api)
+    )
+      return;
     const attemptKey = `${serverUrl}:${user.Id}`;
     if (seerrAutoConnectAttempt.current === attemptKey) return;
     seerrAutoConnectAttempt.current = attemptKey;
@@ -290,7 +296,8 @@ export const JellyfinProvider: React.FC<{ children: ReactNode }> = ({
   }, [
     api,
     user?.Id,
-    settings?.seerrServerUrl,
+    settings?.activeSeerrUrl,
+    settings?.seerrTailscaleUrl,
     settings?.seerrApiKey,
     seerrUser,
     setSeerrUser,

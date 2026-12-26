@@ -65,12 +65,11 @@ jest.mock("@/utils/seerrQuickConnect", () => ({
 jest.mock("@/utils/seerrPassword", () => ({
   deleteSeerrPassword: async () => undefined,
 }));
-jest.mock("../common/ServerUrlField", () => ({ ServerUrlField: () => null }));
 jest.mock("./CustomHeaderSelector", () => ({
   CustomHeaderSelector: () => null,
 }));
 
-const LOGIN = "home.settings.plugins.seerr.login_button";
+const LOGIN = "plugin_connection.save";
 const PASSWORD = "home.settings.plugins.seerr.password_placeholder";
 const NO_PASSWORD_NEEDED = "home.settings.plugins.seerr.credentials_not_needed";
 const FAILED = "seerr.failed_to_login";
