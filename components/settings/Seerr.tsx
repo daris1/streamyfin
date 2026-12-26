@@ -144,7 +144,7 @@ export const SeerrSettings = () => {
       ) {
         return { user: seerrUser, addresses, apiKey };
       }
-      const testResult = await seerrTempApi.test();
+      const testResult = await seerrTempApi.test({ force: true });
       if (!testResult.isValid)
         throw markExpectedError(new Error("Invalid server url"));
 

@@ -14,6 +14,7 @@ import {
   type Target,
   windowMs,
 } from "@/utils/diskovarr/model";
+import { savedAddresses } from "@/utils/jellyfin/serverAddresses";
 import { storage } from "@/utils/mmkv";
 
 const cache = {
@@ -23,13 +24,34 @@ const cache = {
   retry: false,
   networkMode: "always" as const,
 };
+
+// Older Jellyfin users without a ServerId used the API base path as the
+// account key. Keep the existing key (including its SecureStore session)
+// even if the other Jellyfin endpoint is active on the next launch.
+function diskovarrAccount(
+  serverId?: string | null,
+  userId?: string | null,
+  basePath?: string,
+) {
+  const key = (server?: string) => JSON.stringify([server, userId]);
+  if (serverId) return key(serverId);
+  const primary = storage.getString("serverUrl") || basePath;
+  if (!primary || !userId) return key(primary);
+  const pair = savedAddresses(primary);
+  for (const address of [primary, pair?.local, pair?.tailscale, basePath]) {
+    if (
+      address &&
+      storage.getString(`diskovarr.url.${key(address)}`) !== undefined
+    )
+      return key(address);
+  }
+  return key(primary);
+}
+
 export function useDiskovarr() {
   const api = useAtomValue(apiAtom);
   const user = useAtomValue(userAtom);
-  const account = JSON.stringify([
-    user?.ServerId || storage.getString("serverUrl") || api?.basePath,
-    user?.Id,
-  ]);
+  const account = diskovarrAccount(user?.ServerId, user?.Id, api?.basePath);
   const [url, setUrl] = useMMKVString(`diskovarr.url.${account}`, storage);
   const [tailscale, setTailscale] = useMMKVString(
     `diskovarr.tailscale.${account}`,

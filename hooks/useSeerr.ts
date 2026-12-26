@@ -187,11 +187,17 @@ export class SeerrApi {
   // `quiet` is for a caller the user did not prompt, a sign-in testing the
   // plugin's address: a Seerr out of reach from where the user is would
   // otherwise toast over the home screen. The failures are logged either way.
-  async test({ quiet = false }: { quiet?: boolean } = {}): Promise<TestResult> {
+  async test({
+    quiet = false,
+    force = false,
+  }: {
+    quiet?: boolean;
+    force?: boolean;
+  } = {}): Promise<TestResult> {
     const user = storage.get<SeerrUser>(SEERR_USER_STORAGE_KEY);
     const cookies = storage.get<string[]>(SEERR_COOKIES_STORAGE_KEY);
 
-    if (user && cookies) {
+    if (!force && user && cookies) {
       return Promise.resolve({
         isValid: true,
         requiresPass: false,
@@ -219,10 +225,11 @@ export class SeerrApi {
             };
           }
 
-          storage.setAny(
-            SEERR_COOKIES_STORAGE_KEY,
-            headers["set-cookie"]?.flatMap((c) => c.split("; ")) ?? [],
-          );
+          // The response interceptor already recorded any cookies. iOS may
+          // hide the header even when its native cookie jar accepted it.
+          if (this.isCurrent() && !headers["set-cookie"]) {
+            storage.setAny(SEERR_COOKIES_STORAGE_KEY, []);
+          }
           return {
             isValid: true,
             requiresPass: true,

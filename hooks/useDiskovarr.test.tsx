@@ -7,13 +7,28 @@ const mockItems = jest.fn();
 const mockSession = jest.fn();
 const mockPool = jest.fn();
 let mockId = "one";
+let mockServerId: string | undefined = "server";
 jest.mock("@/utils/atoms/api", () => ({ apiAtom: "api", userAtom: "user" }));
 jest.mock("jotai", () => ({
   ...jest.requireActual("jotai"),
   useAtomValue: (atom: string) =>
-    atom === "user" ? { Name: "Name", Id: mockId, ServerId: "server" } : {},
+    atom === "user" ? { Name: "Name", Id: mockId, ServerId: mockServerId } : {},
 }));
-jest.mock("@/utils/mmkv", () => ({ storage: {} }));
+jest.mock("@/utils/jellyfin/serverAddresses", () => ({
+  savedAddresses: () => ({
+    local: "https://local",
+    tailscale: "https://remote",
+  }),
+}));
+jest.mock("@/utils/mmkv", () => ({
+  storage: {
+    getString: (key: string) => {
+      if (key === "serverUrl") return "https://local";
+      if (key === 'diskovarr.url.["https://remote","one"]')
+        return "https://disk.test";
+    },
+  },
+}));
 jest.mock("react-native-mmkv", () => ({
   useMMKVString: (key: string) => [
     key.includes("enabled") ? "1" : "https://disk.test",
@@ -33,6 +48,7 @@ jest.mock("@/utils/diskovarr/client", () => ({
 beforeEach(() => {
   jest.resetAllMocks();
   mockId = "one";
+  mockServerId = "server";
   mockSession.mockResolvedValue(true);
   mockPool.mockResolvedValue({
     topPicks: [],
@@ -108,4 +124,15 @@ test("shares the fresh pool, refreshes manually and isolates a different account
   expect(mockPool).toHaveBeenCalledTimes(2);
   await view.unmount();
   disk.qc.clear();
+});
+
+test("keeps a legacy account saved under the other Jellyfin address", async () => {
+  mockServerId = undefined;
+  const view = await renderHook(() => useDiskovarr(), {
+    wrapper: QueryWrapper,
+  });
+  expect(view.result.current.feed[1]).toBe('["https://remote","one"]');
+  const qc = view.result.current.qc;
+  await view.unmount();
+  qc.clear();
 });
