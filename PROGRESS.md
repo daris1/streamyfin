@@ -62,6 +62,12 @@
   Missing or rejected keys link to setup. No charts service is required.
   The mobile detail header omits reporting. Requests, seasons, Jellyfin play,
   recommendation reasons and related titles remain available.
+- [Explore genres](docs/diskovarr.md#explore-genres) opens below Top rated
+  in Popular. It uses TMDB movie and TV genres, a 100-vote minimum, the
+  current media filter and the saved rating threshold. The device remembers
+  All genres or Selected genres. Selected reads the account's Diskovarr taste
+  cache. Check live localization, preference changes, pagination and native
+  header and sheet behavior on devices. Automated checks and builds remain open.
 - Discover prefers wide title artwork, then a backdrop with a logo, then
   the poster and finally a plain backdrop. Diskovarr can supply a backdrop.
   Missing or failed recommendation posters use the same six-hour TMDB

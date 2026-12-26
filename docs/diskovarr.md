@@ -27,15 +27,34 @@ Open the compass tab for **Discover**. The magnifier searches Seerr for movies a
 
 The sliders button in the Discover header opens a compact sheet with **For you** (default) and **Popular**. The sheet stays open after a mode change. The device remembers the mode, the rating switch and the last threshold across sessions. Recent requests and the media tabs stay available in both modes.
 
-**Minimum rating** starts off with **Any rating**. Enable it to select 5 through 10 in half-point steps (initially 7.5). The score shows whole numbers without a decimal, for example **7 / 10** or **7.5 / 10**. Releasing the slider applies the inclusive cutoff to For you, Based on your favorite genres, Popular and Top rated, including their grids. All, Movies and Series still apply. Top 10 this week, Recent requests, search, Library and similar titles are independent.
+**Minimum rating** starts off with **Any rating**. Enable it to select 5 through 10 in half-point steps (initially 7.5). The score shows whole numbers without a decimal, for example **7 / 10** or **7.5 / 10**. Releasing the slider applies the inclusive cutoff to For you, Based on your favorite genres, Popular, Top rated and Explore genres, including their grids. All, Movies and Series still apply. Top 10 this week, Recent requests, search, Library and similar titles are independent.
 
 The app compares the unrounded TMDB community average. Missing averages and titles with zero votes are excluded while filtering. Diskovarr 3.4.12 maps TMDB `vote_average` and `vote_count` to `voteAverage` and `voteCount`. Its personalized `score` is separate. Older or incomplete samples may have fewer matches. The recommendation endpoint returns a finite sample without pagination, so the app filters the entire sample before selecting previews. It makes no individual rating requests. Popular and Top rated reuse cached pages and automatically fetch up to five pages per chart and media type to find 20 matches. Use **Load more** to continue from an empty row or inside the grid.
 
 Open **Settings → Plugins → TMDB** and enter a [TMDB API key](https://www.themoviedb.org/settings/api) (v3) or API Read Access Token. **Test and save key** checks TMDB’s configuration endpoint before saving the credential in Expo SecureStore on this device. The saved key is shared by profiles on the device. Leave the field blank to test the saved connection, enter a replacement to change it, or tap **Remove API key** to delete it. Failed replacements leave the saved key intact.
 
-Streamyfin contacts TMDB directly over HTTPS for charts. Seerr still provides the mobile Discover tab, requests and title details. Diskovarr is only needed for personalized recommendations. Its own server-side TMDB configuration is independent of the app key.
+Streamyfin contacts TMDB directly over HTTPS for charts. Seerr still provides the mobile Discover tab, requests and title details. Diskovarr supplies personalized recommendations and the optional genre preferences. Its own server-side TMDB configuration is independent of the app key.
 
 Weekly uses TMDB `trending/{all|movie|tv}/week` in source order, showing up to ten movie and TV entries. Popular and Top rated use `{movie|tv}/{popular|top_rated}`. All alternates movies and series by position and keeps each feed in order. The full grids opened from recommendation headings show three 2:3 posters per row, sized to the available width without captions. Chart grids load further pages on scroll. The app caches responses per media type, language and page for six hours. Weekly also refreshes every six hours while active. The app opens titles through Seerr as in For you.
+
+## Explore genres
+
+In **Discover → Popular**, tap **Explore genres** below Top rated. The page uses the media tab selected in Discover and the saved rating filter. Tap a genre heading to see its three-column grid. Further results load on scroll. If loading fails, tap the error to retry.
+
+Use the sliders in the header to choose **All genres** (default) or **Selected genres**. The device remembers the choice. All genres works with the existing TMDB credential alone for genre data. Selected genres reads the current Diskovarr account's preferred genres. Saving Taste preferences in the app updates the selection immediately. If no favorites are set, the page links to Taste preferences. A preference may have no corresponding genre for the selected media type.
+
+| TMDB v3 endpoint | Use |
+| --- | --- |
+| `GET /genre/movie/list` | Movie genre IDs and localized names |
+| `GET /genre/tv/list` | Series genre IDs and localized names |
+| `GET /discover/movie` | Movies for a movie genre ID |
+| `GET /discover/tv` | Series for a TV genre ID |
+
+Shared IDs appear once in All. Distinct TV categories such as Action & Adventure retain their own IDs. When matching Diskovarr preferences in another language, the app also looks up English names by ID and uses the existing genre aliases.
+
+Each discovery request uses `with_genres`, `sort_by=vote_average.desc` and `vote_count.gte=100`. The minimum vote count limits the influence of very small samples. It can leave some genres empty. The optional rating threshold adds `vote_average.gte`. All merges by score and defers lower-ranked results until the next page of the higher-ranked feed is available.
+
+The app caches genre lists and result pages for six hours. Rows load within a small scroll window, with at most two genre result requests running at once. The existing poster fallback, Seerr details and request flow apply.
 
 ## Mobile Discover details
 

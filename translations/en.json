@@ -1,5 +1,11 @@
 {
   "tmdb": {
+    "explore": "Explore genres",
+    "genre_settings": "Genre settings",
+    "all_genres": "All genres",
+    "selected_genres": "Selected genres",
+    "no_preferences": "Choose your favorite genres in Diskovarr Taste preferences to see them here.",
+    "no_genres": "None of your preferred genres match this media filter. Try All in Discover.",
     "weekly": "Top 10 this week",
     "popular": "Popular",
     "top_rated": "Top rated",
