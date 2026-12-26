@@ -1,4 +1,5 @@
 import { Ionicons } from "@expo/vector-icons";
+import { LinearGradient } from "expo-linear-gradient";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Switch, View } from "react-native";
@@ -7,6 +8,33 @@ import { useSharedValue } from "react-native-reanimated";
 import { Text } from "@/components/common/Text";
 import { Colors } from "@/constants/Colors";
 import { useRatingFilter } from "@/hooks/useDiscoverMode";
+
+const THUMB_WIDTH = 36;
+
+function GlassThumb({ enabled }: { enabled: boolean }) {
+  return (
+    <LinearGradient
+      colors={[
+        "rgba(255,255,255,0.54)",
+        "rgba(255,255,255,0.14)",
+        "rgba(255,255,255,0.03)",
+        "rgba(255,255,255,0.21)",
+      ]}
+      locations={[0, 0.3, 0.62, 1]}
+      style={{
+        width: THUMB_WIDTH,
+        height: 20,
+        borderRadius: 8,
+        borderWidth: 1,
+        borderColor: "rgba(255,255,255,0.55)",
+        backgroundColor: enabled
+          ? "rgba(142,99,188,0.38)"
+          : "rgba(125,125,125,0.32)",
+        opacity: enabled ? 1 : 0.65,
+      }}
+    />
+  );
+}
 
 export function RatingFilter() {
   const { t } = useTranslation();
@@ -19,7 +47,7 @@ export function RatingFilter() {
   const label = t("diskovarr.minimum_rating");
   const toggle = t("diskovarr.enable_rating");
   const value = enabled
-    ? `${preview.toFixed(1)} / 10`
+    ? `${Number(preview.toFixed(1))} / 10`
     : t("diskovarr.any_rating");
 
   function commit(next: number) {
@@ -41,11 +69,19 @@ export function RatingFilter() {
             onValueChange={setEnabled}
           />
         </View>
-        <View className='mt-2 flex-row justify-center items-center gap-2'>
-          <Ionicons name='star-outline' size={16} color={color} />
+        <View className='mt-3 flex-row justify-center items-center gap-2'>
+          <Ionicons name='star' size={21} color={color} />
           <Text
-            className='shrink text-center text-xl'
-            style={{ color: enabled ? "white" : "#a3a3a3" }}
+            numberOfLines={1}
+            adjustsFontSizeToFit
+            className='shrink text-center font-medium'
+            style={{
+              color: enabled ? "white" : "#a3a3a3",
+              fontSize: enabled ? 27 : 18,
+              lineHeight: 34,
+              fontVariant: ["tabular-nums"],
+              includeFontPadding: false,
+            }}
           >
             {value}
           </Text>
@@ -71,16 +107,9 @@ export function RatingFilter() {
             steps={10}
             forceSnapToStep
             markWidth={0}
-            sliderHeight={4}
-            thumbWidth={16}
-            renderThumb={() => (
-              <View
-                className='h-[16px] w-[16px] rounded-full border border-neutral-600'
-                style={{
-                  backgroundColor: enabled ? "black" : "#525252",
-                }}
-              />
-            )}
+            sliderHeight={5}
+            thumbWidth={THUMB_WIDTH}
+            renderThumb={() => <GlassThumb enabled={enabled} />}
             disable={!enabled}
             onValueChange={setPreview}
             onSlidingComplete={commit}
@@ -88,13 +117,17 @@ export function RatingFilter() {
             theme={{
               minimumTrackTintColor: color,
               disableMinTrackTintColor: color,
-              maximumTrackTintColor: "#404040",
+              maximumTrackTintColor: "#525252",
             }}
           />
         </View>
-        <View className='flex-row justify-between'>
-          {["5.0", "7.5", "10.0"].map((mark) => (
-            <Text key={mark} className='text-xs text-neutral-400'>
+        <View className='flex-row justify-between pb-1'>
+          {["5", "7.5", "10"].map((mark) => (
+            <Text
+              key={mark}
+              className='text-xs text-neutral-400 text-center'
+              style={{ width: THUMB_WIDTH }}
+            >
               {mark}
             </Text>
           ))}

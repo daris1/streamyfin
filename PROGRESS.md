@@ -8,8 +8,9 @@
 - Mobile Home shows Continue watching, New movies, New series and Favorites.
   The carousel setting switches between two sizes of compact 16:9 resume cards.
   The three poster rows fit about three titles on phones and more on tablets.
-  Discover recommendations share Home poster geometry and spacing. Full
-  grids and Recent requests retain their sizing. The Expo Router patch uses
+  Discover recommendations share Home poster geometry and spacing. Expanded
+  Discover rows use three poster columns with equal gaps. Recent requests
+  retain their sizing. The Expo Router patch uses
   a short opacity animation for Android phone and tablet navigation buttons,
   including the bottom tabs. Home, Discover and Library share
   native header options, button spacing and 24-point icons. Library and
@@ -41,11 +42,12 @@
   automated tests or APK builds were run.
 
 - Phone and TV omit Actors and Studios from Library and Seerr search results.
-- Mobile Discover shares the Library video tabs and Home grid sizing.
+- Mobile Discover shares the Library video tabs and Home row sizing.
   Compact Seerr request cards show availability and approval states.
   The compact Discover sheet uses Library sheet padding and row sizing.
   It stays open after selecting For you (default) or Popular. The rating
-  controls follow directly, with the slider label retained for screen readers.
+  controls show a filled star and a compact score above a translucent
+  slider thumb. The slider label remains available to screen readers.
   Both modes share a device-saved minimum rating, off by default. The slider
   applies on release. Unrated picks drop out when enabled. Weekly keeps its
   original order. Diskovarr uses the available sample and TMDB charts can

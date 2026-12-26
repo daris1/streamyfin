@@ -27,7 +27,7 @@ Open the compass tab for **Discover**. The magnifier searches Seerr for movies a
 
 The sliders button in the Discover header opens a compact sheet with **For you** (default) and **Popular**. The sheet stays open after a mode change. The device remembers the mode, the rating switch and the last threshold across sessions. Recent requests and the media tabs stay available in both modes.
 
-**Minimum rating** starts off with **Any rating**. Enable it to select 5.0 through 10.0 in half-point steps (initially 7.5). Releasing the slider applies the inclusive cutoff to For you, Based on your favorite genres, Popular and Top rated, including their grids. All, Movies and Series still apply. Top 10 this week, Recent requests, search, Library and similar titles are independent.
+**Minimum rating** starts off with **Any rating**. Enable it to select 5 through 10 in half-point steps (initially 7.5). The score shows whole numbers without a decimal, for example **7 / 10** or **7.5 / 10**. Releasing the slider applies the inclusive cutoff to For you, Based on your favorite genres, Popular and Top rated, including their grids. All, Movies and Series still apply. Top 10 this week, Recent requests, search, Library and similar titles are independent.
 
 The app compares the unrounded TMDB community average. Missing averages and titles with zero votes are excluded while filtering. Diskovarr 3.4.12 maps TMDB `vote_average` and `vote_count` to `voteAverage` and `voteCount`. Its personalized `score` is separate. Older or incomplete samples may have fewer matches. The recommendation endpoint returns a finite sample without pagination, so the app filters the entire sample before selecting previews. It makes no individual rating requests. Popular and Top rated reuse cached pages and automatically fetch up to five pages per chart and media type to find 20 matches. Use **Load more** to continue from an empty row or inside the grid.
 
@@ -35,7 +35,7 @@ Open **Settings → Plugins → TMDB** and enter a [TMDB API key](https://www.th
 
 Streamyfin contacts TMDB directly over HTTPS for charts. Seerr still provides the mobile Discover tab, requests and title details. Diskovarr is only needed for personalized recommendations. Its own server-side TMDB configuration is independent of the app key.
 
-Weekly uses TMDB `trending/{all|movie|tv}/week` in source order, showing up to ten movie and TV entries. Popular and Top rated use `{movie|tv}/{popular|top_rated}`. All alternates movies and series by position and keeps each feed in order. Opening a grid loads further pages on scroll. The app caches responses per media type, language and page for six hours. Weekly also refreshes every six hours while active. The app opens titles through Seerr as in For you.
+Weekly uses TMDB `trending/{all|movie|tv}/week` in source order, showing up to ten movie and TV entries. Popular and Top rated use `{movie|tv}/{popular|top_rated}`. All alternates movies and series by position and keeps each feed in order. The full grids opened from recommendation headings show three 2:3 posters per row, sized to the available width without captions. Chart grids load further pages on scroll. The app caches responses per media type, language and page for six hours. Weekly also refreshes every six hours while active. The app opens titles through Seerr as in For you.
 
 ## Mobile Discover details
 

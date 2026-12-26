@@ -20,6 +20,9 @@ import { artworkPaths } from "@/utils/tmdb/artwork";
 import { useSeerr } from "@/hooks/useSeerr";
 import { keyOf, type PickItem, seerrParams } from "@/utils/diskovarr/model";
 
+const GRID_COLUMNS = 3;
+const GRID_GAP = 12;
+
 // Keep failures local to this recommendation sample. A refresh or a new
 // credential can recover a temporarily unavailable title.
 export function useRecommendationPosters(revision: number) {
@@ -157,7 +160,8 @@ export function Row({
   const { t } = useTranslation();
   const { seerrApi } = useSeerr();
   const { posterWidth } = usePosterLayout(true);
-  const { posterWidth: gridWidth, columns, insets } = usePosterLayout();
+  const { available, columns, insets } = usePosterLayout();
+  const gridWidth = (available - (GRID_COLUMNS - 1) * GRID_GAP) / GRID_COLUMNS;
   const [expanded, setExpanded] = useState(false);
   if (!items.length) return null;
 
@@ -266,10 +270,9 @@ export function Row({
               </Pressable>
             </View>
             <FlatList
-              key={columns}
-              numColumns={columns}
-              columnWrapperStyle={{ gap: GAP }}
-              contentContainerStyle={{ gap: GAP }}
+              numColumns={GRID_COLUMNS}
+              columnWrapperStyle={{ gap: GRID_GAP }}
+              contentContainerStyle={{ gap: GRID_GAP, paddingBottom: INSET }}
               data={all}
               onEndReached={loadMore}
               onEndReachedThreshold={0.5}
