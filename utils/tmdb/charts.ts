@@ -25,10 +25,21 @@ export async function loadChart(
   page: number,
   signal: AbortSignal,
 ) {
-  const path = chart === "weekly" ? `trending/${kind}/week` : `${kind}/${chart}`;
+  const path =
+    chart === "weekly" ? `trending/${kind}/week` : `${kind}/${chart}`;
+  return loadTitles(tmdb, path, kind, { language, page: String(page) }, signal);
+}
+
+export async function loadTitles(
+  tmdb: Tmdb,
+  path: string,
+  kind: Filter,
+  params: Record<string, string>,
+  signal: AbortSignal,
+) {
   const data = await tmdb.request<{ results: Result[]; total_pages: number }>(
     path,
-    { language, page: String(page) },
+    params,
     signal,
   );
   const items: PickItem[] = [];

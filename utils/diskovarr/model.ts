@@ -55,8 +55,8 @@ const aliases = new Map(
     "Sci-Fi": ["Science Fiction"],
   }),
 );
-const names = (item: PickItem) =>
-  item.genres.flatMap((g) => aliases.get(g) ?? [g]);
+export const genreNames = (genre: string) => aliases.get(genre) ?? [genre];
+const names = (item: PickItem) => item.genres.flatMap(genreNames);
 export function visible(
   entries: Taste[],
   hidden: string[],
