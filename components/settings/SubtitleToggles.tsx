@@ -658,8 +658,8 @@ function OpenSubtitlesKeyField() {
   }
 
   return (
-    <View className='p-4'>
-      <Text className='text-xs text-gray-400 mb-2'>
+    <View style={{ padding: 16, rowGap: 12 }}>
+      <Text className='text-xs text-gray-400'>
         {t("home.settings.subtitles.opensubtitles_api_key")}
       </Text>
       <Input
@@ -679,7 +679,6 @@ function OpenSubtitlesKeyField() {
       />
       <Text
         accessibilityRole='link'
-        className='mt-3'
         style={{ color: Colors.primaryLightRGB }}
         onPress={() =>
           Linking.openURL("https://www.opensubtitles.com/en/consumers")
@@ -692,18 +691,20 @@ function OpenSubtitlesKeyField() {
           accessibilityRole='button'
           disabled={disabled}
           onPress={save}
-          className='mt-4 flex-row items-center justify-center gap-2 rounded-xl border border-purple-400 py-3'
-          style={{ opacity: disabled && !busy ? 0.5 : 1 }}
+          className='flex-row items-center justify-center rounded-xl border border-purple-400 p-3'
+          style={{ columnGap: 8, opacity: disabled && !busy ? 0.5 : 1 }}
         >
           {busy ? (
             <ActivityIndicator color='#c084fc' />
           ) : (
             <Ionicons name='checkmark' size={20} color='#c084fc' />
           )}
-          <Text>{t("open_subtitles.save")}</Text>
+          <Text style={{ flexShrink: 1, textAlign: "center" }}>
+            {t("open_subtitles.save")}
+          </Text>
         </TouchableOpacity>
       )}
-      <Text className='mt-2 text-xs text-neutral-400'>
+      <Text className='text-xs text-neutral-400'>
         {t(failed ? "open_subtitles.storage" : "open_subtitles.hint")}
       </Text>
     </View>

@@ -104,7 +104,7 @@ export function OpenSubtitlesSearch({ item, selected, onSelect }: {
     ),
   );
   return (
-    <View className='p-4 gap-3'>
+    <View style={{ padding: 16, rowGap: 12 }}>
       {files.length > 0 && [
         { name: t("common.none"), filePath: "" },
         ...files,
@@ -117,7 +117,8 @@ export function OpenSubtitlesSearch({ item, selected, onSelect }: {
             accessibilityState={{ checked: picked === index }}
             disabled={!!busy}
             onPress={() => select(index, filePath || undefined)}
-            className='flex-row items-center gap-3 py-2'
+            className='flex-row items-center py-2'
+            style={{ columnGap: 12 }}
           >
             <Text className='flex-1'>{name}</Text>
             <Ionicons name={picked === index ? "checkmark-circle" : "ellipse-outline"}
@@ -126,9 +127,9 @@ export function OpenSubtitlesSearch({ item, selected, onSelect }: {
         );
       })}
       {(searching || !files.length) && (
-        <View className='flex-row items-center gap-4'>
+        <View className='flex-row items-center' style={{ columnGap: 16 }}>
           <MaterialIcons name='closed-caption' size={26} color='#d8b4fe' />
-          <View className='flex-1 gap-1'>
+          <View style={{ flex: 1, minWidth: 0, rowGap: 4 }}>
             <Text>{t(searching ? "open_subtitles.searching" : "open_subtitles.empty")}</Text>
             <Text className='text-sm text-neutral-400'>
               {t(searching ? "open_subtitles.looking" : "open_subtitles.description")}
@@ -140,15 +141,18 @@ export function OpenSubtitlesSearch({ item, selected, onSelect }: {
       {remote.keyPending ? <ActivityIndicator color='#c084fc' /> : message ? (
         <Text className='text-sm text-purple-300'>{message}</Text>
       ) : !searching && (
-        <>
+        <View style={{ rowGap: 12 }}>
           <TouchableOpacity
             accessibilityRole='button'
             disabled={!!busy}
             onPress={() => void run()}
-            className='flex-row items-center justify-center bg-purple-800 rounded-xl gap-2 py-3'
+            className='flex-row items-center justify-center bg-purple-800 rounded-xl p-3'
+            style={{ columnGap: 8 }}
           >
             <Ionicons name='search' color='white' size={20} />
-            <Text>{t("open_subtitles.search")}</Text>
+            <Text style={{ flexShrink: 1, textAlign: "center" }}>
+              {t("open_subtitles.search")}
+            </Text>
           </TouchableOpacity>
           {results?.map((result) => (
             <TouchableOpacity
@@ -156,7 +160,8 @@ export function OpenSubtitlesSearch({ item, selected, onSelect }: {
               accessibilityRole='button'
               disabled={!!busy}
               onPress={() => void run(result)}
-              className='flex-row items-center gap-2 border-t border-neutral-700 pt-3'
+              className='flex-row items-center border-t border-neutral-700 pt-3'
+              style={{ columnGap: 8 }}
             >
               <Text className='flex-1'>{result.language.toUpperCase()} · {result.name}</Text>
               {busy === result.id ? <ActivityIndicator color='#c084fc' /> : (
@@ -164,7 +169,7 @@ export function OpenSubtitlesSearch({ item, selected, onSelect }: {
               )}
             </TouchableOpacity>
           ))}
-        </>
+        </View>
       )}
     </View>
   );

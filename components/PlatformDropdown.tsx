@@ -5,6 +5,7 @@ import { Platform, StyleSheet, TouchableOpacity, View } from "react-native";
 import { FixedOrderMenu } from "@/components/common/FixedOrderMenu";
 import { SheetScrollView } from "@/components/common/SheetContent";
 import { Text } from "@/components/common/Text";
+import { SHEET_PADDING_TOP } from "@/constants/Values";
 import { useGlobalModal } from "@/providers/GlobalModalProvider";
 
 // @expo/ui's SwiftUI native module (ExpoUI) does not exist in tvOS builds.
@@ -203,12 +204,35 @@ const BottomSheetContent: React.FC<{
     }),
   }));
 
+  const sections = wrappedGroups.map((group, index) => (
+    <OptionGroupComponent key={index} group={group} />
+  ));
+
+  if (groups.some((group) => group.content != null)) {
+    // Keep the title inset and changing results in one measured scroll child.
+    // Only the sheet viewport is capped, never the height of the content.
+    return (
+      <SheetScrollView contentContainerStyle={{ paddingTop: 0 }}>
+        <View style={{ flexShrink: 0, paddingTop: SHEET_PADDING_TOP }}>
+          {title && (
+            <Text
+              accessibilityRole='header'
+              className='font-bold mb-6'
+              style={{ fontSize: 24, includeFontPadding: true }}
+            >
+              {title}
+            </Text>
+          )}
+          {sections}
+        </View>
+      </SheetScrollView>
+    );
+  }
+
   return (
     <SheetScrollView>
       {title && <Text className='font-bold text-2xl mb-6'>{title}</Text>}
-      {wrappedGroups.map((group, index) => (
-        <OptionGroupComponent key={index} group={group} />
-      ))}
+      {sections}
     </SheetScrollView>
   );
 };

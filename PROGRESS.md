@@ -100,6 +100,8 @@
 - [Mobile OpenSubtitles](docs/settings.md#opensubtitles) verifies keys before
   saving in SecureStore. Media options offers direct search for movies and
   episodes without tracks. Selected SRT files play from the device cache.
+  Native flex gaps keep wrapped labels and actions separate. Media options
+  scrolls the title and changing subtitle results together within the sheet.
   Verify live API permissions, quota responses and track selection in both
   mobile players on device.
 - [Classic player](docs/player-quick-menus.md) supports pinch, double tap and
