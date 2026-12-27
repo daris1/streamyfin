@@ -18,10 +18,6 @@ interface HeaderControlsProps {
   showControls: boolean;
   startPictureInPicture?: () => Promise<void>;
   switchOnEpisodeMode: () => void;
-  goToPreviousItem: () => void;
-  goToNextItem: (options: { isAutoPlay?: boolean }) => void;
-  previousItem?: BaseItemDto | null;
-  nextItem?: BaseItemDto | null;
   aspectRatio?: AspectRatio;
   isZoomedToFill?: boolean;
   onZoomToggle?: () => void;
@@ -40,10 +36,6 @@ export const HeaderControls: FC<HeaderControlsProps> = ({
   showControls,
   startPictureInPicture,
   switchOnEpisodeMode,
-  goToPreviousItem,
-  goToNextItem,
-  previousItem,
-  nextItem,
   aspectRatio: _aspectRatio = "default",
   isZoomedToFill = false,
   onZoomToggle,
@@ -101,30 +93,6 @@ export const HeaderControls: FC<HeaderControlsProps> = ({
               className='aspect-square flex flex-col rounded-xl items-center justify-center p-2'
             >
               <Ionicons name='list' size={ICON_SIZES.HEADER} color='white' />
-            </TouchableOpacity>
-          )}
-          {previousItem && (
-            <TouchableOpacity
-              onPress={goToPreviousItem}
-              className='aspect-square flex flex-col rounded-xl items-center justify-center p-2'
-            >
-              <Ionicons
-                name='play-skip-back'
-                size={ICON_SIZES.HEADER}
-                color='white'
-              />
-            </TouchableOpacity>
-          )}
-          {nextItem && (
-            <TouchableOpacity
-              onPress={() => goToNextItem({ isAutoPlay: false })}
-              className='aspect-square flex flex-col rounded-xl items-center justify-center p-2'
-            >
-              <Ionicons
-                name='play-skip-forward'
-                size={ICON_SIZES.HEADER}
-                color='white'
-              />
             </TouchableOpacity>
           )}
           {/* MPV Zoom Toggle */}

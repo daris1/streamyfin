@@ -176,7 +176,7 @@ export const Controls: FC<Props> = ({
   const [stillWatchingVisible, setStillWatchingVisible] = useState(false);
 
   const { height: windowHeight, width: windowWidth } = useWindowDimensions();
-  const { previousItem, nextItem } = usePlaybackManager({
+  const { nextItem } = usePlaybackManager({
     item,
     isOffline: offline,
   });
@@ -695,13 +695,6 @@ export const Controls: FC<Props> = ({
     [goToItemCommon],
   );
 
-  const goToPreviousItem = useCallback(() => {
-    if (!previousItem) {
-      return;
-    }
-    goToItemByUser(previousItem);
-  }, [previousItem, goToItemByUser]);
-
   const goToNextItem = useCallback(
     ({ isAutoPlay }: { isAutoPlay?: boolean }) => {
       if (!nextItem) {
@@ -822,10 +815,6 @@ export const Controls: FC<Props> = ({
               showControls={showControls}
               startPictureInPicture={startPictureInPicture}
               switchOnEpisodeMode={switchOnEpisodeMode}
-              goToPreviousItem={goToPreviousItem}
-              goToNextItem={goToNextItem}
-              previousItem={previousItem}
-              nextItem={nextItem}
               aspectRatio={aspectRatio}
               isZoomedToFill={isZoomedToFill}
               onZoomToggle={onZoomToggle}

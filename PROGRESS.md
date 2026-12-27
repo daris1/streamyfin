@@ -99,7 +99,9 @@
   switching and Jellyfin stream negotiation on a device.
 - [Classic player](docs/player-quick-menus.md) supports pinch, double tap and
   five speed presets. The audio track button uses a speech bubble with five
-  waveform bars. Mobile headers omit SyncPlay.
+  waveform bars. The mobile header keeps the episode list and omits the
+  previous and next episode buttons and SyncPlay. Autoplay and the end-of-episode
+  countdown remain available.
 - Mobile movie and series pages crop artwork from the top using safe areas
   and the measured title and action rows. Download, Favorite and Watched
   follow playback before Next Up. Series Play uses the resumable or first
