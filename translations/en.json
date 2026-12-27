@@ -1,6 +1,7 @@
 {
   "tmdb": {
     "explore": "Explore genres",
+    "search_genres": "Search genres",
     "genre_settings": "Genre settings",
     "all_genres": "All genres",
     "selected_genres": "Selected genres",

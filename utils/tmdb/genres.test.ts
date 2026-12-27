@@ -1,6 +1,6 @@
 import type { Tmdb } from "@/hooks/useTmdb";
 import type { Kind, PickItem } from "@/utils/diskovarr/model";
-import { categories, loadGenrePage, rankedGenre } from "./genres";
+import { categories, loadGenrePage, matchingGenres, rankedGenre } from "./genres";
 
 test("joins only shared IDs and matches localized and combined genres to taste", () => {
   const drama = { id: 18, name: "Drama" };
@@ -29,6 +29,12 @@ test("joins only shared IDs and matches localized and combined genres to taste",
     { ...action, kinds: ["tv"] },
     { ...history, kinds: ["movie"] },
   ]);
+  expect(matchingGenres(selected, " ABENT ")).toEqual([
+    { ...action, kinds: ["tv"] },
+  ]);
+  expect(matchingGenres(selected, "Drama")).toEqual([]);
+  expect(matchingGenres(selected, "History")).toEqual([]);
+  expect(matchingGenres(selected, " ")).toEqual(selected);
   expect(categories(movies, series, [])).toEqual([]);
 });
 

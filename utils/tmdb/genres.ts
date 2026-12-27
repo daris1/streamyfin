@@ -65,6 +65,13 @@ export function categories(
   return [...result.values()].sort((a, b) => a.name.localeCompare(b.name));
 }
 
+export function matchingGenres(genres: Genre[], search: string) {
+  const query = search.trim().toLocaleLowerCase();
+  return query
+    ? genres.filter(({ name }) => name.toLocaleLowerCase().includes(query))
+    : genres;
+}
+
 // Virtualized rows can mount in bursts. Reserve at most two requests across
 // the list and skip queued work that has since scrolled out of the window.
 let active = 0;

@@ -84,7 +84,9 @@ export function ChartRow({
   filter,
   tmdb,
   minimum,
+  grid = false,
 }: {
+  grid?: boolean;
   chart: Chart | Genre;
   filter: Filter;
   tmdb: Tmdb;
@@ -196,6 +198,8 @@ export function ChartRow({
       posters={posters}
       title={title}
       ranked={weekly}
+      grid={grid}
+      genre={genre ? chart : undefined}
       items={items}
       all={weekly ? undefined : all}
       loadMore={loadMore}
@@ -270,7 +274,6 @@ export function Charts({
             onPress={() =>
               router.push({
                 pathname: `/(auth)/(tabs)/${DISCOVER_TAB}/explore-genres`,
-                params: { filter },
               })
             }
           >

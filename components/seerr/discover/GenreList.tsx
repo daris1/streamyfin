@@ -11,10 +11,10 @@ import { useSafeAreaInsets } from "@/hooks/useSafeAreaInsets";
 import type { Tmdb } from "@/hooks/useTmdb";
 import type { Kind, Taste } from "@/utils/diskovarr/model";
 import type { Filter } from "@/utils/tmdb/charts";
-import { categories, loadGenres } from "@/utils/tmdb/genres";
+import { categories, loadGenres, matchingGenres } from "@/utils/tmdb/genres";
 import { ChartRow, sixHours, useChartLanguage } from "./Charts";
 
-type Props = { tmdb: Tmdb; filter: Filter };
+type Props = { tmdb: Tmdb; filter: Filter; search: string };
 
 function useGenres(tmdb: Tmdb, kind: Kind, language: string, enabled: boolean) {
   return useQuery({
@@ -71,6 +71,7 @@ export function PreferredGenres(props: Props) {
 export function GenreList({
   tmdb,
   filter,
+  search,
   taste,
 }: Props & { taste?: Taste[] }) {
   const { t } = useTranslation();
@@ -114,7 +115,9 @@ export function GenreList({
   if (!data.length && taste) return <TasteHint empty={false} />;
   return (
     <FlatList
-      data={data}
+      keyboardShouldPersistTaps='handled'
+      keyboardDismissMode='on-drag'
+      data={matchingGenres(data, search)}
       keyExtractor={(item) => String(item.id)}
       initialNumToRender={3}
       maxToRenderPerBatch={2}

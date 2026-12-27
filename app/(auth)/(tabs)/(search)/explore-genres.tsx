@@ -1,7 +1,11 @@
 import { Ionicons } from "@expo/vector-icons";
-import { Stack, useLocalSearchParams } from "expo-router";
+import { Stack } from "expo-router";
+import { useState } from "react";
+import { LibraryTabs } from "@/components/library/LibraryTabs";
+import { VIDEO_VIEWS, type VideoView } from "@/utils/library/libraryItemsQuery";
+import { GAP } from "@/hooks/usePosterLayout";
 import { useTranslation } from "react-i18next";
-import { View } from "react-native";
+import { TextInput, View } from "react-native";
 import { useMMKVBoolean } from "react-native-mmkv";
 import {
   HeaderButton,
@@ -18,8 +22,9 @@ import { storage } from "@/utils/mmkv";
 
 export default function ExploreGenres() {
   const { t } = useTranslation();
-  const { filter } = useLocalSearchParams<{ filter?: string }>();
-  const media = filter === "movie" || filter === "tv" ? filter : "all";
+  const [view, setView] = useState<VideoView>("all");
+  const [search, setSearch] = useState<string | null>(null);
+  const media = view === "movies" ? "movie" : view === "series" ? "tv" : "all";
   const [selected = false, setSelected] = useMMKVBoolean(
     "discover.selectedGenres",
     storage,
@@ -38,6 +43,18 @@ export default function ExploreGenres() {
           headerTransparent: false,
           headerRight: () => (
             <HeaderButtonGroup>
+              <HeaderButton
+                accessibilityLabel={
+                  search === null ? t("tmdb.search_genres") : t("common.close")
+                }
+                onPress={() => setSearch(search === null ? "" : null)}
+              >
+                <Ionicons
+                  name={search === null ? "search-outline" : "close"}
+                  size={24}
+                  color='white'
+                />
+              </HeaderButton>
               <HeaderButton
                 accessibilityLabel={t("tmdb.genre_settings")}
                 accessibilityValue={{
@@ -70,7 +87,27 @@ export default function ExploreGenres() {
           ),
         }}
       />
-      <TmdbContent>{(tmdb) => <List filter={media} tmdb={tmdb} />}</TmdbContent>
+      <View style={{ marginBottom: GAP }}>
+        <LibraryTabs tabs={VIDEO_VIEWS} activeTab={view} onSelect={setView} />
+        {search !== null && (
+          <TextInput
+            autoFocus
+            autoCorrect={false}
+            returnKeyType='search'
+            accessibilityLabel={t("tmdb.search_genres")}
+            placeholder={t("tmdb.search_genres")}
+            placeholderTextColor='#a3a3a3'
+            className='mx-4 mt-3 rounded-full bg-neutral-900 px-4 py-3 text-base text-white'
+            value={search}
+            onChangeText={setSearch}
+          />
+        )}
+      </View>
+      <TmdbContent>
+        {(tmdb) => (
+          <List key={view} filter={media} search={search ?? ""} tmdb={tmdb} />
+        )}
+      </TmdbContent>
     </View>
   );
 }

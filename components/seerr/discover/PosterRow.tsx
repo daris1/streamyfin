@@ -19,6 +19,7 @@ import { type Tmdb, useTmdb } from "@/hooks/useTmdb";
 import { artworkPaths } from "@/utils/tmdb/artwork";
 import { useSeerr } from "@/hooks/useSeerr";
 import { keyOf, type PickItem, seerrParams } from "@/utils/diskovarr/model";
+import type { Genre } from "@/utils/tmdb/genres";
 
 const GRID_COLUMNS = 3;
 const GRID_GAP = 12;
@@ -143,6 +144,8 @@ export function Row({
   items,
   all,
   ranked = false,
+  genre,
+  grid = false,
   loadMore,
   footer,
   captions = false,
@@ -152,6 +155,8 @@ export function Row({
   items: PickItem[];
   all?: PickItem[];
   ranked?: boolean;
+  genre?: Genre;
+  grid?: boolean;
   loadMore?: () => void;
   footer?: React.ReactElement;
   captions?: boolean;
@@ -184,6 +189,44 @@ export function Row({
       />
     );
   }
+  const posterGrid = all && (grid || expanded) && (
+    <FlatList
+      numColumns={GRID_COLUMNS}
+      columnWrapperStyle={{ gap: GRID_GAP }}
+      contentContainerStyle={{ gap: GRID_GAP, paddingBottom: INSET }}
+      data={all}
+      onEndReached={loadMore}
+      onEndReachedThreshold={0.5}
+      ListFooterComponent={footer}
+      keyExtractor={keyOf}
+      renderItem={(info) => renderPoster(info, gridWidth)}
+    />
+  );
+  if (grid)
+    return (
+      <View
+        className='flex-1'
+        style={{
+          paddingLeft: insets.left + INSET,
+          paddingRight: insets.right + INSET,
+        }}
+      >
+        {posterGrid}
+      </View>
+    );
+
+  function openGrid() {
+    if (!genre) return setExpanded(true);
+    router.push({
+      pathname: `/(auth)/(tabs)/${DISCOVER_TAB}/genre-grid`,
+      params: {
+        id: String(genre.id),
+        name: genre.name,
+        kind: genre.kinds.length > 1 ? "all" : genre.kinds[0],
+      },
+    });
+  }
+
   return (
     <View>
       {ranked ? (
@@ -204,7 +247,7 @@ export function Row({
           className='px-4 flex-row items-center justify-between'
           style={{ minHeight: 44 }}
           hitSlop={{ top: 4 }}
-          onPress={() => setExpanded(true)}
+          onPress={openGrid}
         >
           <Text className='text-xl font-medium flex-shrink'>{title}</Text>
           <Ionicons name='chevron-forward' size={18} color='#aaa' />
@@ -269,17 +312,7 @@ export function Row({
                 <Ionicons name='close' color='white' size={26} />
               </Pressable>
             </View>
-            <FlatList
-              numColumns={GRID_COLUMNS}
-              columnWrapperStyle={{ gap: GRID_GAP }}
-              contentContainerStyle={{ gap: GRID_GAP, paddingBottom: INSET }}
-              data={all}
-              onEndReached={loadMore}
-              onEndReachedThreshold={0.5}
-              ListFooterComponent={footer}
-              keyExtractor={keyOf}
-              renderItem={(info) => renderPoster(info, gridWidth)}
-            />
+            {posterGrid}
           </View>
         </Modal>
       )}
