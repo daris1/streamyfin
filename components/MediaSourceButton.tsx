@@ -196,8 +196,9 @@ export const MediaSourceButton: React.FC<Props> = ({
         options: [],
         content: (
           <OpenSubtitlesSearch
-            key={item.Id}
+            key={`${item.Id}:${selectedOptions.mediaSource?.Id}`}
             item={item}
+            mediaSource={selectedOptions.mediaSource}
             selected={selectedOptions.subtitleIndex}
             onSelect={(subtitleIndex, subtitlePath) =>
               setSelectedOptions((prev) =>

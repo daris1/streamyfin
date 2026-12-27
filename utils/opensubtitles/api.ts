@@ -13,6 +13,7 @@ export interface OpenSubtitlesSearchParams {
   type?: "movie" | "episode";
   /** IMDB ID (without "tt" prefix) */
   imdbId?: string;
+  moviehash?: string;
   /** Title for text search */
   query?: string;
   /** Year of release */
@@ -31,6 +32,7 @@ export interface OpenSubtitlesFile {
 
 export interface OpenSubtitlesFeatureDetails {
   imdb_id: number;
+  parent_title?: string;
   title: string;
   year: number;
   feature_type: string;
@@ -40,6 +42,7 @@ export interface OpenSubtitlesFeatureDetails {
 
 export interface OpenSubtitlesAttributes {
   subtitle_id: string;
+  moviehash_match?: boolean;
   language: string;
   download_count: number;
   hearing_impaired: boolean;
@@ -221,6 +224,10 @@ export class OpenSubtitlesApi {
   ): Promise<OpenSubtitlesSearchResponse> {
     const queryParams = new URLSearchParams();
 
+    if (params.moviehash) {
+      queryParams.set("moviehash", params.moviehash);
+      queryParams.set("moviehash_match", "include");
+    }
     if (params.type) queryParams.set("type", params.type);
     if (params.imdbId)
       queryParams.set("imdb_id", params.imdbId.replace(/^tt/i, ""));

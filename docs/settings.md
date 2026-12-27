@@ -59,7 +59,13 @@ and episode numbers when known. Direct OpenSubtitles searches, including player
 fallbacks, request and display only the saved language (`en` or `de`).
 Jellyfin server searches keep their own language selection.
 
-Select a release to download and select its SRT file. Saved tracks can be
+Media options shows at most one **Best match** from the search response.
+When a source supplies an OpenSubtitles movie hash, the same request includes
+it. Standard Jellyfin sources usually omit this hash. The app compares IMDb
+IDs, titles, years, season and episode numbers, filenames, editions and video
+sources locally. Downloads and ratings break ties. If there is no reliable
+match, the sheet shows a message. Tap the download icon to fetch and select
+the SRT file. Saved tracks can be
 selected again from the sheet without another download. The file stays in
 the device cache and can disappear if the cache is cleared. Local tracks
 are available for playback on this device only.

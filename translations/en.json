@@ -20,6 +20,8 @@
     "looking": "Looking for subtitles on OpenSubtitles.",
     "pending": "An OpenSubtitles request is already in progress.",
     "found": "Subtitles found!",
+    "best_match": "Best match",
+    "no_match": "No matching subtitles found.",
     "none": "No subtitles found.",
     "metadata": "Missing movie or episode information.",
     "downloaded": "Subtitle downloaded and selected."

@@ -1,4 +1,4 @@
-import type { BaseItemDto } from "@jellyfin/sdk/lib/generated-client";
+import type { BaseItemDto, MediaSourceInfo } from "@jellyfin/sdk/lib/generated-client";
 import { getSubtitleApi } from "@jellyfin/sdk/lib/utils/api";
 import { useMutation } from "@tanstack/react-query";
 import { isAxiosError } from "axios";
@@ -24,6 +24,7 @@ import {
   OpenSubtitlesApi,
   type OpenSubtitlesResult,
 } from "@/utils/opensubtitles/api";
+import { bestMatch, movieHash } from "@/utils/opensubtitles/bestMatch";
 import { jellyfinToResult } from "@/utils/subtitles/subtitleSearchResults";
 
 export interface SubtitleSearchResult {
@@ -70,6 +71,7 @@ interface UseRemoteSubtitlesOptions {
   itemId: string;
   item: BaseItemDto;
   mediaSourceId?: string | null;
+  mediaSource?: MediaSourceInfo | null;
   saveForPlayback?: boolean;
 }
 
@@ -97,7 +99,7 @@ function openSubtitlesToResult(
     language: sub.attributes.language,
     communityRating: sub.attributes.ratings,
     downloadCount: sub.attributes.download_count,
-    isHashMatch: false,
+    isHashMatch: sub.attributes.moviehash_match === true,
     hearingImpaired: sub.attributes.hearing_impaired,
     aiTranslated: sub.attributes.ai_translated,
     machineTranslated: sub.attributes.machine_translated,
@@ -115,7 +117,8 @@ function openSubtitlesToResult(
 export function useRemoteSubtitles({
   itemId,
   item,
-  mediaSourceId: _mediaSourceId,
+  mediaSourceId,
+  mediaSource,
   saveForPlayback = false,
 }: UseRemoteSubtitlesOptions) {
   const api = useAtomValue(apiAtom);
@@ -162,12 +165,17 @@ export function useRemoteSubtitles({
         throw new Error("OpenSubtitles API key not configured");
       }
 
+      const source = mediaSource ?? (mediaSourceId
+        ? item.MediaSources?.find((entry) => entry.Id === mediaSourceId)
+        : item.MediaSources?.length === 1 ? item.MediaSources[0] : undefined);
       const episode = item.Type === "Episode";
       const imdbId = item.ProviderIds?.Imdb?.replace(/^tt/i, "");
       const params: Parameters<OpenSubtitlesApi["search"]>[0] = {
         languages: credential.language,
         type: episode ? "episode" : item.Type === "Movie" ? "movie" : undefined,
       };
+      const hash = movieHash(source);
+      if (hash) params.moviehash = hash;
       if (imdbId && /^\d+$/.test(imdbId)) {
         params.imdbId = imdbId;
       } else if (episode) {
@@ -182,21 +190,11 @@ export function useRemoteSubtitles({
       }
       const response = await openSubtitlesApi.search(params);
 
-      return response.data
-        .filter(({ attributes }) => {
-          const details = attributes.feature_details;
-          if (!episode || !details) return true;
-          return (
-            (params.seasonNumber == null || details.season_number == null ||
-              details.season_number === params.seasonNumber) &&
-            (params.episodeNumber == null || details.episode_number == null ||
-              details.episode_number === params.episodeNumber)
-          );
-        })
-        .map(openSubtitlesToResult)
-        .filter((r): r is SubtitleSearchResult => r !== null);
+      const match = bestMatch(response.data, item, source, params);
+      const selected = match && openSubtitlesToResult(match);
+      return selected ? [selected] : [];
     },
-    [openSubtitlesApi, item, credential.language],
+    [openSubtitlesApi, item, credential.language, mediaSource, mediaSourceId],
   );
 
   /**

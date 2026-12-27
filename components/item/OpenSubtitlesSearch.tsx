@@ -1,5 +1,5 @@
 import { Ionicons, MaterialIcons } from "@expo/vector-icons";
-import type { BaseItemDto } from "@jellyfin/sdk/lib/generated-client";
+import type { BaseItemDto, MediaSourceInfo } from "@jellyfin/sdk/lib/generated-client";
 import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { ActivityIndicator, TouchableOpacity, View } from "react-native";
@@ -8,21 +8,23 @@ import { Text } from "@/components/common/Text";
 import { subtitleFileName, type SubtitleSearchResult, useRemoteSubtitles } from "@/hooks/useRemoteSubtitles";
 import { useSettings } from "@/utils/atoms/settings";
 import { subtitleErrorKey } from "@/utils/opensubtitles/api";
+import { movieHash } from "@/utils/opensubtitles/bestMatch";
 import { savedSubtitleFiles } from "@/utils/subtitles/savedSubtitles";
 import { localSubtitleIndex, SUBTITLES_OFF } from "@/utils/subtitles/subtitleIndex";
 
 // A sheet can be dismissed and reopened while its request is still in flight.
 const pendingItems = new Set<string>();
 
-export function OpenSubtitlesSearch({ item, selected, onSelect }: {
+export function OpenSubtitlesSearch({ item, mediaSource, selected, onSelect }: {
   item: BaseItemDto;
+  mediaSource?: MediaSourceInfo;
   selected: number;
   onSelect: (index: number, path?: string) => void;
 }) {
   const { t } = useTranslation();
   const { settings } = useSettings();
   const itemId = item.Id ?? "";
-  const remote = useRemoteSubtitles({ item, itemId, saveForPlayback: true });
+  const remote = useRemoteSubtitles({ item, itemId, mediaSource, saveForPlayback: true });
   const [files, setFiles] = useState(() => savedSubtitleFiles(itemId));
   const [picked, setPicked] = useState(selected);
   const [busy, setBusy] = useState<string>();
@@ -37,7 +39,7 @@ export function OpenSubtitlesSearch({ item, selected, onSelect }: {
   const identified = /^(tt)?\d+$/i.test(item.ProviderIds?.Imdb ?? "");
   const searchable =
     itemId &&
-    (identified ||
+    (movieHash(mediaSource) || identified ||
       (item.Type === "Episode"
         ? item.SeriesName && item.ParentIndexNumber != null && item.IndexNumber != null
         : item.Name));
@@ -71,7 +73,7 @@ export function OpenSubtitlesSearch({ item, selected, onSelect }: {
         });
         if (!mounted.current) return;
         if (matches.length) toast.success(t("open_subtitles.found"));
-        else toast.error(t("open_subtitles.none"));
+        else toast.error(t("open_subtitles.no_match"));
         return;
       }
       const download = await remote.downloadAsync(result);
@@ -93,11 +95,12 @@ export function OpenSubtitlesSearch({ item, selected, onSelect }: {
 
   const searching = busy === "search";
   const message = hint();
-  const results = remote.searchResults?.filter(({ fileId }) =>
-    fileId && !files.some(({ filePath }) =>
-      filePath.endsWith(`/${subtitleFileName(itemId, fileId)}`),
-    ),
+  const result = remote.searchResults?.[0];
+  const fileId = result?.fileId;
+  const downloaded = fileId && files.some(({ filePath }) =>
+    filePath.endsWith(`/${subtitleFileName(itemId, fileId)}`),
   );
+  const languageLabel = t(remote.language === "de" ? "open_subtitles.german" : "open_subtitles.english");
   return (
     <View style={{ padding: 16, rowGap: 12 }}>
       {files.length > 0 && [
@@ -149,21 +152,28 @@ export function OpenSubtitlesSearch({ item, selected, onSelect }: {
               {t("open_subtitles.search")}
             </Text>
           </TouchableOpacity>
-          {results?.map((result) => (
+          {remote.searchResults?.length === 0 && (
+            <Text className='text-sm text-neutral-400'>
+              {t("open_subtitles.no_match")}
+            </Text>
+          )}
+          {result && !downloaded && (
             <TouchableOpacity
-              key={result.id}
               accessibilityRole='button'
               disabled={!!busy}
+              accessibilityLabel={`${t("player.download")}, ${languageLabel}, ${t("open_subtitles.best_match")}`}
               onPress={() => void run(result)}
               className='flex-row items-center border-t border-neutral-700 pt-3'
               style={{ columnGap: 8 }}
             >
-              <Text className='flex-1'>{result.language.toUpperCase()} · {result.name}</Text>
+              <Text className='flex-1'>
+                {languageLabel} · {t("open_subtitles.best_match")}
+              </Text>
               {busy === result.id ? <ActivityIndicator color='#c084fc' /> : (
                 <Ionicons name='download-outline' color='#c084fc' size={22} />
               )}
             </TouchableOpacity>
-          ))}
+          )}
         </View>
       )}
     </View>
