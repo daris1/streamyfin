@@ -97,6 +97,11 @@
   Both mobile profiles default to Auto. Detail controls and player menus
   share Auto, Low, Medium and Max. Old limits migrate on read. Verify profile
   switching and Jellyfin stream negotiation on a device.
+- [Mobile OpenSubtitles](docs/settings.md#opensubtitles) verifies keys before
+  saving in SecureStore. Media options offers direct search for movies and
+  episodes without tracks. Selected SRT files play from the device cache.
+  Verify live API permissions, quota responses and track selection in both
+  mobile players on device.
 - [Classic player](docs/player-quick-menus.md) supports pinch, double tap and
   five speed presets. The audio track button uses a speech bubble with five
   waveform bars. The mobile header keeps the episode list and omits the

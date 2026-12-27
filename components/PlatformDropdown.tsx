@@ -51,6 +51,7 @@ export type Option = RadioOption | ToggleOption | ActionOption;
 
 // Option group structure
 export type OptionGroup = {
+  content?: React.ReactNode;
   title?: string;
   options: Option[];
 };
@@ -148,6 +149,7 @@ const OptionGroupComponent: React.FC<{ group: OptionGroup }> = ({ group }) => (
       }}
       className='bg-neutral-800 rounded-xl overflow-hidden'
     >
+      {group.content}
       {group.options.map((option, index) => (
         <OptionItem
           key={index}
@@ -228,9 +230,12 @@ const PlatformDropdownComponent = ({
   const { t } = useTranslation();
   const { showModal, hideModal, isVisible } = useGlobalModal();
 
-  // Handle controlled open state for Android
+  // Interactive content (e.g. live subtitle results) needs a sheet on iOS too.
+  const customSheet = groups.some((group) => group.content != null);
+  const useSheet = Platform.OS === "android" || customSheet;
+
   useEffect(() => {
-    if (Platform.OS === "android" && controlledOpen === true && !isDisabled) {
+    if (useSheet && controlledOpen === true && !isDisabled) {
       showModal(
         <BottomSheetContent
           title={title}
@@ -250,13 +255,15 @@ const PlatformDropdownComponent = ({
     }
   }, [controlledOpen, isDisabled]);
 
-  // Watch for modal dismissal on Android (e.g., swipe down, backdrop tap)
+  // Watch for modal dismissal (e.g., swipe down, backdrop tap)
   // and sync the controlled open state
   useEffect(() => {
-    if (Platform.OS === "android" && controlledOpen === true && !isVisible) {
+    if (useSheet && controlledOpen === true && !isVisible) {
       controlledOnOpenChange?.(false);
     }
   }, [isVisible, controlledOpen, controlledOnOpenChange]);
+
+  if (customSheet && controlledOpen !== undefined) return <>{trigger}</>;
 
   if (Platform.OS === "ios" && !Platform.isTV) {
     const menuModifiers = [

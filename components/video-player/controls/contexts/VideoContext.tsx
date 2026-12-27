@@ -163,9 +163,9 @@ export const VideoProvider: React.FC<{
 
   /** Client-side downloads that still exist on disk (the cache may be cleared). */
   const localSubFiles = useMemo(() => {
-    if (!Platform.isTV || !itemId) return [];
+    if (!itemId || (offline && !Platform.isTV)) return [];
     return savedSubtitleFiles(itemId);
-  }, [itemId]);
+  }, [itemId, offline]);
 
   /**
    * Check if the currently selected subtitle is image-based.
@@ -317,8 +317,7 @@ export const VideoProvider: React.FC<{
         selectedIndex: currentSubtitleIndex,
         offLabel: "Disable",
         isTranscoding,
-        // TV is the only surface that can download a sidecar mid-playback.
-        localSubs: Platform.isTV ? localSubFiles : undefined,
+        localSubs: localSubFiles,
         formatLabel: (s) => s.DisplayTitle || "Unknown",
       }).map((row) => ({
         name: row.label,

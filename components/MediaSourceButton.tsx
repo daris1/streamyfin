@@ -23,6 +23,7 @@ import { rememberSeriesTrackFromRow } from "@/utils/seriesTrackMemory";
 import { SUBTITLES_OFF } from "@/utils/subtitles/subtitleIndex";
 import { buildAudioMenu, buildSubtitleMenu } from "@/utils/subtitles/trackMenu";
 import { bitrateOptions } from "./BitrateSelector";
+import { OpenSubtitlesSearch } from "./item/OpenSubtitlesSearch";
 import type { SelectedOptions } from "./ItemContent";
 import { type OptionGroup, PlatformDropdown } from "./PlatformDropdown";
 
@@ -174,7 +175,7 @@ export const MediaSourceButton: React.FC<Props> = ({
         selected: row.selected,
         onPress: () => {
           setSelectedOptions(
-            (prev) => prev && { ...prev, subtitleIndex: row.index },
+            (prev) => prev && { ...prev, subtitleIndex: row.index, subtitlePath: undefined },
           );
           rememberSeriesTrackFromRow({
             item,
@@ -188,6 +189,23 @@ export const MediaSourceButton: React.FC<Props> = ({
       groups.push({
         title: t("item_card.subtitles.label"),
         options: [noneOption, ...subtitleOptions],
+      });
+    } else if (item) {
+      groups.push({
+        title: t("item_card.subtitles.label"),
+        options: [],
+        content: (
+          <OpenSubtitlesSearch
+            key={item.Id}
+            item={item}
+            selected={selectedOptions.subtitleIndex}
+            onSelect={(subtitleIndex, subtitlePath) =>
+              setSelectedOptions((prev) =>
+                prev && { ...prev, subtitleIndex, subtitlePath },
+              )
+            }
+          />
+        ),
       });
     }
 
@@ -206,6 +224,8 @@ export const MediaSourceButton: React.FC<Props> = ({
   const size = MEDIA_OPTIONS_BUTTON_SIZE;
   const trigger = (
     <TouchableOpacity
+      accessibilityRole='button'
+      accessibilityLabel={t("item_card.media_options")}
       disabled={!item}
       onPress={() => setOpen(true)}
       className='relative'

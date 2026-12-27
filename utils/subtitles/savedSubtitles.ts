@@ -34,7 +34,7 @@ const savedFile = (filePath: string): File => {
 
 /**
  * Subtitle files saved on this device for an item (OpenSubtitles downloads on
- * TV) that are still on disk, in the order the item page lists them: row k of
+ * mobile and TV) that are still on disk, in the order the item page lists them: row k of
  * that list is `localSubtitleIndex(k)`.
  */
 export const savedSubtitleFiles = (itemId: string): SavedSubtitleFile[] =>

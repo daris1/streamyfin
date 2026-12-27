@@ -62,6 +62,7 @@ export type SelectedOptions = {
   mediaSource: MediaSourceInfo | undefined;
   audioIndex: number | undefined;
   subtitleIndex: number;
+  subtitlePath?: string;
 };
 
 interface ItemContentProps {

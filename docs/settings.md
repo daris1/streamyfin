@@ -8,7 +8,7 @@ source catalogue is edited here. Crowdin provides the other locales.
 | --- | --- |
 | Account | Profile, current server, connection, masked token and logout |
 | General → Playback & controls | Player, speed, orientation, automatic playback, resume, still watching, skip lengths, gestures, segment skipping and Chromecast quality |
-| General → Audio & subtitles | Audio and subtitle preferences, live subtitle appearance editor and OpenSubtitles with a masked key |
+| General → Audio & subtitles | Audio and subtitle preferences, live subtitle appearance editor and [OpenSubtitles](#opensubtitles) key verification |
 | General → Appearance | Home rows and individual library visibility |
 | General → Language | System language and supported app languages |
 | Connection → Network | [Manual endpoints and quality profiles](local-and-tailscale.md) |
@@ -39,3 +39,31 @@ scoped to their services. TV retains its own focus and security controls.
   [offline checks](local-and-tailscale.md#device-checks) with both unreachable.
 - Verify plugin sign-in, pairing and download playback. Cancel deletion before
   confirming it on a test account containing only disposable files.
+
+
+## OpenSubtitles
+
+In **Audio & subtitles**, enable **Search OpenSubtitles**, enter a consumer
+API key and tap **Test & Save**. A fixed movie search checks access without
+using a download. A failed check leaves the previous key active. Successful
+verification stores the key in Expo SecureStore on this device and removes
+the old mobile settings value. Verify an existing key once to migrate it.
+Turning search off keeps the key. Server-locked credentials retain priority.
+
+Open **Media options → Subtitles** on a movie or episode without subtitle
+tracks. **Search on OpenSubtitles** sends the IMDb ID when available, otherwise
+the movie title and year or the series name. Episode searches include season
+and episode numbers when known. The subtitle preference takes priority over
+the Jellyfin account preference and then the app language.
+
+Select a release to download and select its SRT file. Saved tracks can be
+selected again from the sheet without another download. The file stays in
+the device cache and can disappear if the cache is cleared. Local tracks
+are available for playback on this device only.
+
+The API key identifies a consumer application. This integration does not sign
+in to an OpenSubtitles user account. A successful search does not guarantee
+download access. Anonymous downloads can be limited by IP, and the service
+can require account authentication or enforce a daily quota. A shared
+network may share the same allowance. Request throttling can also affect
+search and verification. See the [API documentation](https://opensubtitles.stoplight.io/docs/opensubtitles-api).

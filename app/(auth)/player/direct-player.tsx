@@ -956,7 +956,7 @@ export default function DirectPlayerPage() {
       // mid-playback track changes. Note: index 0 is valid (don't treat as
       // falsy); -1 means "off" and is reported as-is.
       AudioStreamIndex: currentAudioIndex,
-      SubtitleStreamIndex: currentSubtitleIndex,
+      SubtitleStreamIndex: toServerSubtitleIndex(currentSubtitleIndex),
       MediaSourceId: mediaSourceId,
       PositionTicks: getSessionPositionTicks(),
       // Read through the ref, not the isPlaying state: this is called from
@@ -1897,11 +1897,14 @@ export default function DirectPlayerPage() {
     applyInitialPlaybackSpeed();
   }, [isVideoLoaded, initialPlaybackSpeed]);
 
-  // TV only: Pre-load locally downloaded subtitles when video loads
-  // This adds them to MPV's track list without auto-selecting them
+  // Mobile only needs the selected file. TV also preloads unselected tracks.
   useEffect(() => {
-    if (!Platform.isTV || !isVideoLoaded || !videoRef.current || !itemId)
+    if (!isVideoLoaded || !videoRef.current || !itemId) return;
+    if (!Platform.isTV) {
+      if (isLocalSubtitleIndex(subtitleIndex))
+        void reselectSavedSubtitle(subtitleIndex);
       return;
+    }
 
     const preloadLocalSubtitles = async () => {
       savedSubtitlesAddedAgainRef.current.clear();

@@ -33,6 +33,7 @@ import { useOfflineMode } from "@/providers/OfflineModeProvider";
 import { useSyncPlay } from "@/providers/SyncPlayProvider";
 import { itemThemeColorAtom } from "@/utils/atoms/primaryColor";
 import { useSettings } from "@/utils/atoms/settings";
+import { toServerSubtitleIndex } from "@/utils/subtitles/subtitleIndex";
 import { toBitrateRequest } from "@/utils/bitrate";
 import { parseReceiverCustomData } from "@/utils/cast/jellyfinReceiver";
 import {
@@ -118,6 +119,7 @@ export const PlayButton: React.FC<Props> = ({
       itemId: item.Id!,
       audioIndex: selectedOptions.audioIndex,
       subtitleIndex: selectedOptions.subtitleIndex,
+      subtitlePath: selectedOptions.subtitlePath,
       mediaSourceId: selectedOptions.mediaSource?.Id ?? undefined,
       bitrateValue: toBitrateRequest(selectedOptions.bitrate),
       offline: isOffline,
@@ -155,7 +157,7 @@ export const PlayButton: React.FC<Props> = ({
           positionTicks,
           mediaSourceId: selectedOptions.mediaSource?.Id ?? undefined,
           audioIndex: selectedOptions.audioIndex,
-          subtitleIndex: selectedOptions.subtitleIndex,
+          subtitleIndex: toServerSubtitleIndex(selectedOptions.subtitleIndex),
         };
         if (remotePlayerRouted()) {
           // Our remote player opens at once and says a load the TV did not start itself, with Play here: only a

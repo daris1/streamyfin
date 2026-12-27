@@ -7,8 +7,6 @@
  *
  * While files are in cache, metadata is persisted in MMKV so subtitles survive
  * app restarts (unless cache is manually cleared by the user).
- *
- * TV platform only.
  */
 
 import { storage } from "../mmkv";
