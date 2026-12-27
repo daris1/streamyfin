@@ -7,13 +7,14 @@ have their own menus and layouts.
 | Button | Choices |
 | --- | --- |
 | Current speed | 1× (default), 1.25×, 1.5×, 1.75× and 2× |
-| Speaker | Available audio tracks |
-| CC | Subtitle size in 0.1× steps, subtitle tracks including Off, and timing when supported |
+| Speech bubble | Available audio tracks |
+| CC | Subtitle size in 0.1× steps, subtitle tracks including Off, and sync from −3 to +3 seconds in 0.5 s steps when supported |
 | HQ | Auto, Low, Medium, Max and technical information |
 
 Tap another button to switch menus. Tap outside, tap the active button again
 or use Android Back to dismiss. Opening a menu leaves playback alone. A check
 mark identifies the selected row. Picking a row applies it and closes the menu.
+Below the divider in CC, choose 0 s to reset subtitle timing.
 The size control stays open for repeated changes and respects server locks.
 
 The [active network profile](local-and-tailscale.md) supplies the starting

@@ -27,7 +27,9 @@ import { usePlayerContext } from "../contexts/PlayerContext";
 import { useVideoContext } from "../contexts/VideoContext";
 import { PlaybackSpeedScope } from "../utils/playback-speed-settings";
 
-const SUBTITLE_SYNC_OFFSETS = [-5, -2, -1, -0.5, -0.25, 0, 0.25, 0.5, 1, 2, 5];
+const SUBTITLE_SYNC_OFFSETS = [
+  -3, -2.5, -2, -1.5, -1, -0.5, 0, 0.5, 1, 1.5, 2, 2.5, 3,
+];
 const SUBTITLE_SCALE_MIN = 0.1;
 const SUBTITLE_SCALE_MAX = 3;
 
@@ -152,12 +154,13 @@ const DropdownView = ({
     label: string,
     checked: boolean,
     apply: () => void,
+    accessibilityLabel = label,
   ) => (
     <Pressable
       key={key}
       accessibilityRole='radio'
       accessibilityState={{ checked }}
-      accessibilityLabel={label}
+      accessibilityLabel={accessibilityLabel}
       style={[
         styles.row,
         active === "speed" && {
@@ -265,9 +268,6 @@ const DropdownView = ({
             scrollEnabled={active !== "speed"}
             contentContainerStyle={{ padding: 6 }}
           >
-            {active !== "speed" && (
-              <Text style={styles.heading}>{labels[active]}</Text>
-            )}
             {active === "speed" &&
               PLAYBACK_SPEEDS.map((speed) =>
                 choice(
@@ -288,7 +288,7 @@ const DropdownView = ({
               )}
             {active === "subtitles" && (
               <>
-                <View className='flex-row flex-wrap items-center justify-between px-2 pb-2 gap-2'>
+                <View className='flex-row flex-wrap items-center justify-between px-2 pt-1 pb-2 gap-2'>
                   <Text>{t("player.menu.subtitle_scale")}</Text>
                   <Stepper
                     value={settings.subtitleSize}
@@ -315,17 +315,17 @@ const DropdownView = ({
                 )}
                 {onSubtitleDelayChange && (
                   <>
-                    <Text style={styles.heading}>
-                      {t("player.subtitle_sync")}
-                    </Text>
-                    {SUBTITLE_SYNC_OFFSETS.map((seconds) =>
-                      choice(
-                        seconds,
-                        `${seconds > 0 ? "+" : ""}${seconds} s`,
+                    <View style={styles.divider} />
+                    {SUBTITLE_SYNC_OFFSETS.map((seconds) => {
+                      const label = `${seconds > 0 ? "+" : ""}${seconds} s`;
+                      return choice(
+                        `sync-${seconds}`,
+                        label,
                         subtitleDelay === seconds,
                         () => onSubtitleDelayChange(seconds),
-                      ),
-                    )}
+                        `${t("player.subtitle_sync")}, ${label}`,
+                      );
+                    })}
                   </>
                 )}
               </>
@@ -395,7 +395,12 @@ const styles = StyleSheet.create({
     paddingVertical: 6,
     borderRadius: 8,
   },
-  heading: { fontWeight: "600", color: "#ccc", margin: 10, fontSize: 13 },
+  divider: {
+    height: StyleSheet.hairlineWidth,
+    marginHorizontal: 10,
+    marginVertical: 6,
+    backgroundColor: "rgba(255,255,255,0.2)",
+  },
 });
 
 export default DropdownView;

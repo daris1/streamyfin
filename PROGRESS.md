@@ -103,7 +103,9 @@
   Verify live API permissions, quota responses and track selection in both
   mobile players on device.
 - [Classic player](docs/player-quick-menus.md) supports pinch, double tap and
-  five speed presets. The audio track button uses a speech bubble with five
+  five speed presets. Audio, CC and HQ open without headings. A divider
+  separates subtitle tracks from sync offsets of −3 to +3 seconds in 0.5 s
+  steps, including zero. The audio track button uses a speech bubble with five
   waveform bars. The mobile header keeps the episode list and omits the
   previous and next episode buttons and SyncPlay. Autoplay and the end-of-episode
   countdown remain available.
