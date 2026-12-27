@@ -22,7 +22,9 @@
   plugin rows remain available. Server-defined Home layouts keep their order.
 - Mobile tabs show Home, Discover, Library and Settings with only the active
   label visible. Discover uses a compass. Its header opens Seerr search or
-  the mode sheet. Without Seerr, Discover links to plugin setup.
+  the mode sheet. Seerr search hides the full Discover feed including its
+  refresh wrapper, so only nonempty movie and series rows stack directly
+  below the search bar. Without Seerr, Discover links to plugin setup.
 - Library search uses the same poster grid and Jellyfin relevance order.
   All includes the former episode, collection and music results. Movies and
   Series narrow the query. Search filters are temporary. Closing restores

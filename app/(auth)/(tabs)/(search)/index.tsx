@@ -86,16 +86,19 @@ function DiscoverScreen() {
 
   return (
     <>
-      <ScrollView
-        style={{ display: query ? "none" : "flex" }}
-        contentInsetAdjustmentBehavior='automatic'
-        contentContainerStyle={contentContainerStyle}
-        refreshControl={
-          <RefreshControl refreshing={refreshing} onRefresh={refresh} />
-        }
-      >
-        <Discover />
-      </ScrollView>
+      {/* Android wraps the ScrollView in a flexing RefreshControl. Hide the
+          entire branch so it keeps its scroll position but takes no space. */}
+      <View style={{ flex: 1, display: query ? "none" : "flex" }}>
+        <ScrollView
+          contentInsetAdjustmentBehavior='automatic'
+          contentContainerStyle={contentContainerStyle}
+          refreshControl={
+            <RefreshControl refreshing={refreshing} onRefresh={refresh} />
+          }
+        >
+          <Discover />
+        </ScrollView>
+      </View>
       {!!query && (
         <ScrollView
           key={query}
