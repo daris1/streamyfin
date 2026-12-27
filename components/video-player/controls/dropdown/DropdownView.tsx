@@ -11,6 +11,7 @@ import {
   View,
 } from "react-native";
 import Animated, { FadeInDown, FadeOutUp } from "react-native-reanimated";
+import Svg, { Path } from "react-native-svg";
 import { Text } from "@/components/common/Text";
 import { Stepper } from "@/components/inputs/Stepper";
 import { PLAYBACK_SPEEDS } from "@/components/PlaybackSpeedSelector";
@@ -136,7 +137,6 @@ const DropdownView = ({
     quality: t("player.menu.quality"),
   };
   const icons = {
-    audio: "volume-up",
     subtitles: "closed-caption",
     quality: "high-quality",
   } as const;
@@ -227,6 +227,17 @@ const DropdownView = ({
               >
                 {playbackSpeed}×
               </Text>
+            ) : menu === "audio" ? (
+              <Svg width={21} height={21} viewBox='0 0 30 30'>
+                <Path
+                  d='M3 4H27V22H12L6 27V22H3Z M7 11V15 M11 9V17 M15 7V19 M19 9V17 M23 11V15'
+                  fill='none'
+                  stroke='white'
+                  strokeWidth={2}
+                  strokeLinecap='round'
+                  strokeLinejoin='round'
+                />
+              </Svg>
             ) : (
               <MaterialIcons name={icons[menu]} size={21} color='white' />
             )}
