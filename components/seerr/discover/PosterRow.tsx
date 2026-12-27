@@ -9,6 +9,8 @@ import useRouter from "@/hooks/useAppRouter";
 import { DISCOVER_TAB } from "@/utils/seerr/navigation";
 import {
   GAP,
+  GRID_COLUMNS,
+  GRID_GAP,
   INSET,
   POSTER_ASPECT_RATIO,
   POSTER_RADIUS,
@@ -20,9 +22,6 @@ import { artworkPaths } from "@/utils/tmdb/artwork";
 import { useSeerr } from "@/hooks/useSeerr";
 import { keyOf, type PickItem, seerrParams } from "@/utils/diskovarr/model";
 import type { Genre } from "@/utils/tmdb/genres";
-
-const GRID_COLUMNS = 3;
-const GRID_GAP = 12;
 
 // Keep failures local to this recommendation sample. A refresh or a new
 // credential can recover a temporarily unavailable title.
@@ -165,8 +164,7 @@ export function Row({
   const { t } = useTranslation();
   const { seerrApi } = useSeerr();
   const { posterWidth } = usePosterLayout(true);
-  const { available, columns, insets } = usePosterLayout();
-  const gridWidth = (available - (GRID_COLUMNS - 1) * GRID_GAP) / GRID_COLUMNS;
+  const { gridWidth, columns, insets } = usePosterLayout();
   const [expanded, setExpanded] = useState(false);
   if (!items.length) return null;
 

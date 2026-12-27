@@ -12,6 +12,8 @@ import { Colors } from "@/constants/Colors";
 import { usePlayMedia } from "@/hooks/usePlayMedia";
 import {
   GAP,
+  GRID_COLUMNS,
+  GRID_GAP,
   INSET,
   POSTER_ASPECT_RATIO,
   POSTER_RADIUS,
@@ -68,14 +70,16 @@ export function HomeCards({
   const { t } = useTranslation();
   const { settings } = useSettings();
   const resume = !!onResume;
-  const { insets, available, columns, posterWidth } =
+  const { insets, available, columns, posterWidth, gridWidth } =
     usePosterLayout(largePosters);
   const width = resume
     ? Math.min(
         settings.showHeroCarousel === false ? 124 : 294,
         Math.round(available * 0.59),
       )
-    : posterWidth;
+    : grid
+      ? gridWidth
+      : posterWidth;
   const height = resume ? width * (9 / 16) : width / POSTER_ASPECT_RATIO;
   const { cards, handlePress, handleLongPress, actionSheet } =
     useItemCardBehavior({
@@ -129,7 +133,7 @@ export function HomeCards({
         style={{
           width,
           marginRight: grid ? 0 : GAP,
-          marginBottom: grid ? GAP : 0,
+          marginBottom: grid ? GRID_GAP : 0,
           borderRadius: resume ? 12 : POSTER_RADIUS,
           overflow: "hidden",
           backgroundColor: "#161616",
@@ -173,6 +177,7 @@ export function HomeCards({
   );
 
   if (!loading && !cards.length && !grid) return null;
+  const placeholderCount = resume ? 2 : grid ? GRID_COLUMNS : columns;
   const placeholder = {
     width,
     height: height + (resume ? RESUME_FOOTER_HEIGHT : 0),
@@ -211,26 +216,32 @@ export function HomeCards({
       )}
       {loading ? (
         <View
-          style={{ flexDirection: "row", gap: GAP, paddingHorizontal: INSET }}
+          style={{
+            flexDirection: "row",
+            gap: grid ? GRID_GAP : GAP,
+            paddingHorizontal: INSET,
+          }}
         >
-          {Array.from({ length: resume ? 2 : columns }, (_, i) => (
+          {Array.from({ length: placeholderCount }, (_, i) => (
             <View key={i} style={placeholder} />
           ))}
         </View>
       ) : (
         <View style={grid ? { flex: 1 } : { height: placeholder.height }}>
           <FlashList
-            key={grid ? columns : "row"}
+            key={grid ? "grid" : "row"}
             horizontal={!grid}
-            numColumns={grid ? columns : undefined}
+            numColumns={grid ? GRID_COLUMNS : undefined}
             showsHorizontalScrollIndicator={false}
             data={displayCards}
             renderItem={renderItem}
             keyExtractor={(card) => card.id}
             contentContainerStyle={{
               paddingLeft: INSET,
-              paddingRight: grid ? INSET - GAP : INSET,
-              paddingVertical: grid ? 12 : 0,
+              // FlashList divides the inner width equally, including each
+              // column's trailing gap. Keep the last poster at the same inset.
+              paddingRight: grid ? INSET - GRID_GAP : INSET,
+              paddingVertical: grid ? GRID_GAP : 0,
             }}
             snapToInterval={resume ? width + GAP : undefined}
             decelerationRate={resume ? "fast" : "normal"}

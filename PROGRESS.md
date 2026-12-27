@@ -8,8 +8,8 @@
 - Mobile Home shows Continue watching, New movies, New series and Favorites.
   The carousel setting switches between two sizes of compact 16:9 resume cards.
   The three poster rows fit about three titles on phones and more on tablets.
-  Discover recommendations share Home poster geometry and spacing. Expanded
-  Discover rows use three poster columns with equal gaps. Recent requests
+  Expanded New movies, New series and Favorites share Discover’s three-column
+  grid with 12-point gaps and rounded 2:3 posters. Recent requests
   retain their sizing. The Expo Router patch uses
   a short opacity animation for Android phone and tablet navigation buttons,
   including the bottom tabs. Home, Discover and Library share
