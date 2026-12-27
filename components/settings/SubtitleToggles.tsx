@@ -15,7 +15,7 @@ import {
 } from "react-native";
 import { toast } from "sonner-native";
 import { useOpenSubtitlesKey } from "@/hooks/useOpenSubtitlesKey";
-import { subtitleErrorKey } from "@/utils/opensubtitles/api";
+import { type OpenSubtitlesLanguage, subtitleErrorKey } from "@/utils/opensubtitles/api";
 import { Input } from "@/components/common/Input";
 import { SettingSwitch } from "@/components/common/SettingSwitch";
 import { Stepper } from "@/components/inputs/Stepper";
@@ -634,7 +634,10 @@ SubtitleToggles.displayName = "SubtitleToggles";
 
 function OpenSubtitlesKeyField() {
   const { t } = useTranslation();
-  const { key, locked, pending, failed, verifyAndSave } = useOpenSubtitlesKey();
+  const { key, language, locked, pending, failed, verifyAndSave } =
+    useOpenSubtitlesKey();
+  const [draftLanguage, setDraftLanguage] = React.useState<OpenSubtitlesLanguage>();
+  const selectedLanguage = draftLanguage ?? language;
   const [draft, setDraft] = React.useState<string>();
   const [busy, setBusy] = React.useState(false);
   const testing = React.useRef(false);
@@ -646,7 +649,8 @@ function OpenSubtitlesKeyField() {
     testing.current = true;
     setBusy(true);
     try {
-      await verifyAndSave(candidate);
+      await verifyAndSave(candidate, selectedLanguage);
+      setDraftLanguage(undefined);
       setDraft(undefined);
       toast.success(t("open_subtitles.saved"));
     } catch (error) {
@@ -686,6 +690,43 @@ function OpenSubtitlesKeyField() {
       >
         {t("preferences.api_link")}
       </Text>
+      {!locked && (
+        <View style={{ rowGap: 8 }} accessibilityRole='radiogroup'>
+          <Text className='text-xs text-gray-400'>
+            {t("home.settings.subtitles.subtitle_language")}
+          </Text>
+          <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8 }}>
+            {(["en", "de"] as const).map((code) => {
+              const checked = selectedLanguage === code;
+              return (
+                <TouchableOpacity
+                  key={code}
+                  accessibilityRole='radio'
+                  accessibilityState={{ checked, disabled: busy || pending }}
+                  disabled={busy || pending}
+                  onPress={() => setDraftLanguage(code)}
+                  className='flex-row items-center justify-center rounded-xl border p-3'
+                  style={{
+                    flexGrow: 1,
+                    flexBasis: 112,
+                    columnGap: 8,
+                    borderColor: checked ? "#c084fc" : "#404040",
+                  }}
+                >
+                  <Ionicons
+                    name={checked ? "radio-button-on" : "radio-button-off"}
+                    color={checked ? "#c084fc" : "#a3a3a3"}
+                    size={20}
+                  />
+                  <Text style={{ flexShrink: 1 }}>
+                    {t(code === "en" ? "open_subtitles.english" : "open_subtitles.german")}
+                  </Text>
+                </TouchableOpacity>
+              );
+            })}
+          </View>
+        </View>
+      )}
       {!locked && (
         <TouchableOpacity
           accessibilityRole='button'

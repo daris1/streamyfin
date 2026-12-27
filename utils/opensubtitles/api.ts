@@ -7,6 +7,8 @@
 
 const OPENSUBTITLES_API_URL = "https://api.opensubtitles.com/api/v1";
 
+export type OpenSubtitlesLanguage = "en" | "de";
+
 export interface OpenSubtitlesSearchParams {
   type?: "movie" | "episode";
   /** IMDB ID (without "tt" prefix) */
@@ -15,8 +17,7 @@ export interface OpenSubtitlesSearchParams {
   query?: string;
   /** Year of release */
   year?: number;
-  /** ISO 639-2B language code (e.g., "eng", "spa") */
-  languages?: string;
+  languages: OpenSubtitlesLanguage;
   /** Season number for TV shows */
   seasonNumber?: number;
   /** Episode number for TV shows */
@@ -211,8 +212,8 @@ export class OpenSubtitlesApi {
   }
 
   // Exercise the protected search endpoint without requesting a download.
-  async verify() {
-    await this.search({ imdbId: "0133093", languages: "en", type: "movie" });
+  async verify(language: OpenSubtitlesLanguage) {
+    await this.search({ imdbId: "0133093", languages: language, type: "movie" });
   }
 
   async search(
@@ -229,14 +230,7 @@ export class OpenSubtitlesApi {
     if (params.year) {
       queryParams.set("year", params.year.toString());
     }
-    if (params.languages) {
-      // Convert 3-letter codes to 2-letter codes (API uses ISO 639-1)
-      const lang =
-        params.languages.length === 3
-          ? toIso6391(params.languages)
-          : params.languages;
-      queryParams.set("languages", lang);
-    }
+    queryParams.set("languages", params.languages);
     if (params.seasonNumber !== undefined) {
       queryParams.set("season_number", params.seasonNumber.toString());
     }
@@ -249,7 +243,12 @@ export class OpenSubtitlesApi {
     );
     if (!Array.isArray(result?.data))
       throw new OpenSubtitlesApiError("Invalid search response");
-    return result;
+    return {
+      ...result,
+      data: result.data.filter(
+        (entry) => entry.attributes?.language === params.languages,
+      ),
+    };
   }
 
   async download(

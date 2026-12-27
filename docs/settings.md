@@ -44,17 +44,20 @@ scoped to their services. TV retains its own focus and security controls.
 ## OpenSubtitles
 
 In **Audio & subtitles**, enable **Search OpenSubtitles**, enter a consumer
-API key and tap **Test & Save**. A fixed movie search checks access without
-using a download. A failed check leaves the previous key active. Successful
-verification stores the key in Expo SecureStore on this device and removes
+API key and choose **English** (default) or **German** under **Subtitle language**.
+Tap **Test & Save** to check access with a fixed movie search in that language
+without using a download. A failed check leaves both saved values unchanged.
+Successful verification stores the key and language together in Expo SecureStore
+on this device and removes
 the old mobile settings value. Verify an existing key once to migrate it.
 Turning search off keeps the key. Server-locked credentials retain priority.
 
 Open **Media options → Subtitles** on a movie or episode without subtitle
 tracks. **Search on OpenSubtitles** sends the IMDb ID when available, otherwise
 the movie title and year or the series name. Episode searches include season
-and episode numbers when known. The subtitle preference takes priority over
-the Jellyfin account preference and then the app language.
+and episode numbers when known. Direct OpenSubtitles searches, including player
+fallbacks, request and display only the saved language (`en` or `de`).
+Jellyfin server searches keep their own language selection.
 
 Select a release to download and select its SRT file. Saved tracks can be
 selected again from the sheet without another download. The file stays in

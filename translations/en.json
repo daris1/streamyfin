@@ -1,5 +1,7 @@
 {
   "open_subtitles": {
+    "english": "English",
+    "german": "German",
     "save": "Test & Save",
     "hint": "Test your API key and save the settings.",
     "saved": "API key verified and saved.",

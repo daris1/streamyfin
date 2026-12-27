@@ -157,7 +157,7 @@ export function useRemoteSubtitles({
    * Search for subtitles via OpenSubtitles direct API
    */
   const searchOpenSubtitles = useCallback(
-    async (language: string): Promise<SubtitleSearchResult[]> => {
+    async (): Promise<SubtitleSearchResult[]> => {
       if (!openSubtitlesApi) {
         throw new Error("OpenSubtitles API key not configured");
       }
@@ -165,7 +165,7 @@ export function useRemoteSubtitles({
       const episode = item.Type === "Episode";
       const imdbId = item.ProviderIds?.Imdb?.replace(/^tt/i, "");
       const params: Parameters<OpenSubtitlesApi["search"]>[0] = {
-        languages: language,
+        languages: credential.language,
         type: episode ? "episode" : item.Type === "Movie" ? "movie" : undefined,
       };
       if (imdbId && /^\d+$/.test(imdbId)) {
@@ -196,7 +196,7 @@ export function useRemoteSubtitles({
         .map(openSubtitlesToResult)
         .filter((r): r is SubtitleSearchResult => r !== null);
     },
-    [openSubtitlesApi, item],
+    [openSubtitlesApi, item, credential.language],
   );
 
   /**
@@ -290,7 +290,7 @@ export function useRemoteSubtitles({
     }) => {
       // If user prefers OpenSubtitles and has API key, use it
       if (preferOpenSubtitles && hasOpenSubtitlesApiKey) {
-        return searchOpenSubtitles(language);
+        return searchOpenSubtitles();
       }
 
       // A user without the subtitle management permission gets a 403 from
@@ -298,7 +298,7 @@ export function useRemoteSubtitles({
       // failure: don't ask, and say so unless the client-side lookup can
       // take over.
       if (!canSearchServerSubtitles(user)) {
-        if (hasOpenSubtitlesApiKey) return searchOpenSubtitles(language);
+        if (hasOpenSubtitlesApiKey) return searchOpenSubtitles();
         throw markExpectedError(new SubtitleSearchNotAllowedError());
       }
 
@@ -307,13 +307,13 @@ export function useRemoteSubtitles({
         const results = await searchJellyfin(language);
         // If no results and we have OpenSubtitles fallback, try it
         if (results.length === 0 && hasOpenSubtitlesApiKey) {
-          return searchOpenSubtitles(language);
+          return searchOpenSubtitles();
         }
         return results;
       } catch (error) {
         // If Jellyfin fails (no provider configured) and we have fallback, use it
         if (hasOpenSubtitlesApiKey) {
-          return searchOpenSubtitles(language);
+          return searchOpenSubtitles();
         }
         // The stored policy can be older than the server's.
         if (isAxiosError(error) && error.response?.status === 403) {
@@ -346,6 +346,7 @@ export function useRemoteSubtitles({
   });
 
   return {
+    language: credential.language,
     keyPending: credential.pending,
     keyFailed: credential.failed,
     // State

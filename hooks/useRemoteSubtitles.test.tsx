@@ -31,7 +31,7 @@ jest.mock("@jellyfin/sdk/lib/utils/api", () => ({
   }),
 }));
 jest.mock("./useOpenSubtitlesKey", () => ({
-  useOpenSubtitlesKey: () => ({ key: mockOpenSubtitlesApiKey }),
+  useOpenSubtitlesKey: () => ({ key: mockOpenSubtitlesApiKey, language: "de" }),
 }));
 jest.mock("@/utils/atoms/settings", () => ({
   useSettings: () => ({
@@ -158,7 +158,7 @@ describe("useRemoteSubtitles — who may search on the server", () => {
     });
     await act(async () => {
       await result.current.searchAsync({
-        language: "de",
+        language: "en",
         preferOpenSubtitles: true,
       });
     });

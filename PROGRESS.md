@@ -100,7 +100,9 @@
   share Auto, Low, Medium and Max. Old limits migrate on read. Verify profile
   switching and Jellyfin stream negotiation on a device.
 - [Mobile OpenSubtitles](docs/settings.md#opensubtitles) verifies keys before
-  saving in SecureStore. Media options offers direct search for movies and
+  saving the key and Subtitle language together in SecureStore. Direct lookups
+  and player fallbacks request and filter for English (default) or German.
+  Media options offers direct search for movies and
   episodes without tracks. Selected SRT files play from the device cache.
   Native flex gaps keep wrapped labels and actions separate. Media options
   scrolls the title and changing subtitle results together within the sheet.

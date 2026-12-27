@@ -1,13 +1,11 @@
 import { Ionicons, MaterialIcons } from "@expo/vector-icons";
 import type { BaseItemDto } from "@jellyfin/sdk/lib/generated-client";
-import { useAtomValue } from "jotai";
 import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { ActivityIndicator, TouchableOpacity, View } from "react-native";
 import { toast } from "sonner-native";
 import { Text } from "@/components/common/Text";
 import { subtitleFileName, type SubtitleSearchResult, useRemoteSubtitles } from "@/hooks/useRemoteSubtitles";
-import { userAtom } from "@/providers/JellyfinProvider";
 import { useSettings } from "@/utils/atoms/settings";
 import { subtitleErrorKey } from "@/utils/opensubtitles/api";
 import { savedSubtitleFiles } from "@/utils/subtitles/savedSubtitles";
@@ -21,9 +19,8 @@ export function OpenSubtitlesSearch({ item, selected, onSelect }: {
   selected: number;
   onSelect: (index: number, path?: string) => void;
 }) {
-  const { t, i18n } = useTranslation();
+  const { t } = useTranslation();
   const { settings } = useSettings();
-  const user = useAtomValue(userAtom);
   const itemId = item.Id ?? "";
   const remote = useRemoteSubtitles({ item, itemId, saveForPlayback: true });
   const [files, setFiles] = useState(() => savedSubtitleFiles(itemId));
@@ -37,11 +34,6 @@ export function OpenSubtitlesSearch({ item, selected, onSelect }: {
     };
   }, []);
 
-  const language =
-    settings.defaultSubtitleLanguage?.TwoLetterISOLanguageName ||
-    settings.defaultSubtitleLanguage?.ThreeLetterISOLanguageName ||
-    user?.Configuration?.SubtitleLanguagePreference ||
-    i18n.language.split(/[-_]/)[0];
   const identified = /^(tt)?\d+$/i.test(item.ProviderIds?.Imdb ?? "");
   const searchable =
     itemId &&
@@ -73,7 +65,10 @@ export function OpenSubtitlesSearch({ item, selected, onSelect }: {
     setBusy(result?.id ?? "search");
     try {
       if (!result) {
-        const matches = await remote.searchAsync({ language, preferOpenSubtitles: true });
+        const matches = await remote.searchAsync({
+          language: remote.language,
+          preferOpenSubtitles: true,
+        });
         if (!mounted.current) return;
         if (matches.length) toast.success(t("open_subtitles.found"));
         else toast.error(t("open_subtitles.none"));
