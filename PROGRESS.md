@@ -110,8 +110,9 @@
 - Mobile movie and series pages crop artwork from the top using safe areas
   and the measured title and action rows. Download, Favorite and Watched
   follow playback before Next Up. Series Play uses the resumable or first
-  unplayed episode. Shuffle sits by series ratings. Cast and similar rows
-  are hidden. Movie actor recommendations reuse embedded people when available.
+  unplayed episode. Mobile series pages omit Shuffle and the season-wide
+  Download and Watched buttons. Individual episode downloads remain available.
+  Cast and similar rows are hidden. Movie actor recommendations reuse embedded people when available.
   Verify small screens, large text, search header dismissal, download progress,
   version changes and series toggles on devices.
 - Device verification pending for gestures, account switching, TV focus,

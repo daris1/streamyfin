@@ -2,15 +2,10 @@ import { useLocalSearchParams, useNavigation } from "expo-router";
 import { useAtom } from "jotai";
 import type React from "react";
 import { useEffect, useMemo, useRef } from "react";
-import { useTranslation } from "react-i18next";
 import { Platform, useWindowDimensions, View } from "react-native";
 import { AddToFavorites } from "@/components/AddToFavorites";
 import { OutputButton } from "@/components/cast/OutputButton";
-import {
-  HeaderButton,
-  HeaderButtonGroup,
-} from "@/components/common/HeaderButton";
-import { HeaderIcon } from "@/components/common/HeaderIcon";
+import { HeaderButtonGroup } from "@/components/common/HeaderButton";
 import { Image } from "@/components/common/ServerImage";
 import { Text } from "@/components/common/Text";
 import { SeriesPlayback } from "@/components/item/DetailPlayback";
@@ -29,7 +24,7 @@ import { TVSeriesPage } from "@/components/series/TVSeriesPage";
 import { useSeriesQueries } from "@/components/series/useSeriesQueries";
 import { LOGO_HEIGHT } from "@/constants/Images";
 import { useLeaveWhenGone } from "@/hooks/useLeaveWhenGone";
-import { playableQueueItems, useShuffleQueue } from "@/hooks/useShuffleQueue";
+import { playableQueueItems } from "@/hooks/useShuffleQueue";
 import { apiAtom } from "@/providers/JellyfinProvider";
 import { OfflineModeProvider } from "@/providers/OfflineModeProvider";
 import { getItemImageUrl } from "@/utils/jellyfin/image/getItemImageUrl";
@@ -42,7 +37,6 @@ const HEADER_HEIGHT = 400;
 const page: React.FC = () => {
   const cover = useDetailCover();
   const navigation = useNavigation();
-  const { t } = useTranslation();
   const { width: windowWidth } = useWindowDimensions();
   const params = useLocalSearchParams();
   const {
@@ -65,7 +59,6 @@ const page: React.FC = () => {
   }, [seasonIndex]);
 
   const [api] = useAtom(apiAtom);
-  const { startShuffle } = useShuffleQueue();
 
   // The series and its episodes, from the server or, offline, from the
   // downloads. Covered by components/series/useSeriesQueries.test.tsx.
@@ -168,20 +161,7 @@ const page: React.FC = () => {
     );
   }
 
-  // Counted the way the queue is built: a series of placeholders for
-  // missing episodes has nothing to shuffle, and one episode is no shuffle.
-  const playable = playableQueueItems(allEpisodes ?? []);
-  const target = getSeriesPlaybackTarget(playable);
-  const shuffleButton =
-    allEpisodes && playable.length > 1 ? (
-      <HeaderButton
-        onPress={() => startShuffle(allEpisodes, { isOffline })}
-        accessibilityRole='button'
-        accessibilityLabel={t("player.shuffle")}
-      >
-        <HeaderIcon name='shuffle' />
-      </HeaderButton>
-    ) : null;
+  const target = getSeriesPlaybackTarget(playableQueueItems(allEpisodes ?? []));
 
   return (
     <OfflineModeProvider isOffline={isOffline}>
@@ -229,7 +209,7 @@ const page: React.FC = () => {
       >
         <View className='flex flex-col'>
           <View className='pt-4' onLayout={cover.measureActions}>
-            <SeriesHeader item={item}>{shuffleButton}</SeriesHeader>
+            <SeriesHeader item={item} />
             {target && <SeriesPlayback key={target.Id} episode={target} />}
             {!isOffline && !isLoading && (
               <DetailActions

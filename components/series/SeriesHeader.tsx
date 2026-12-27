@@ -7,11 +7,10 @@ import { Ratings } from "../Ratings";
 import { ItemActions } from "./SeriesActions";
 
 interface Props {
-  children?: React.ReactNode;
   item: BaseItemDto;
 }
 
-export const SeriesHeader = ({ item, children }: Props) => {
+export const SeriesHeader = ({ item }: Props) => {
   const startYear = useMemo(() => {
     if (item?.StartDate) {
       return new Date(item.StartDate)
@@ -69,9 +68,8 @@ export const SeriesHeader = ({ item, children }: Props) => {
       )}
       {/* Top-aligned: the actions are taller than the badges, and centring
           them pulled the badge row up towards the year. */}
-      <View className='flex flex-row items-start justify-between mb-2'>
-        <Ratings item={item} className='flex-1 mr-2' />
-        {children}
+      <View className='flex flex-row items-start justify-between gap-2 mb-2'>
+        <Ratings item={item} className='flex-1' />
         <ItemActions item={item} />
       </View>
     </View>

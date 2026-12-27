@@ -31,14 +31,9 @@ import { buildItemCards, type CardData } from "../cards/CardData";
 import { CardListRow } from "../cards/CardListRow";
 import { CardPill } from "../cards/CardPill";
 import { useItemCardBehavior } from "../cards/useItemCardBehavior";
-import {
-  SeasonDownloadedIcon,
-  SeasonDownloadIcon,
-} from "../common/DownloadIcons";
 import { Text } from "../common/Text";
-import { DownloadItems, DownloadSingleItem } from "../DownloadItem";
+import { DownloadSingleItem } from "../DownloadItem";
 import { Loader } from "../Loader";
-import { PlayedStatus } from "../PlayedStatus";
 import { episodeRowState } from "./episodeRowState";
 
 type Props = {
@@ -260,17 +255,7 @@ export const SeasonPicker: React.FC<Props> = ({ item, initialSeasonIndex }) => {
           }}
         />
         {episodes?.length && !isOffline ? (
-          <View className='flex flex-row items-center' style={{ gap: 8 }}>
-            <DownloadItems
-              title={t("item_card.download.download_season")}
-              className='ml-2'
-              items={episodes || []}
-              MissingDownloadIconComponent={SeasonDownloadIcon}
-              DownloadedIconComponent={SeasonDownloadedIcon}
-            />
-            <PlayedStatus items={episodes || []} />
-            <SyncPlayQueueButton items={episodes || []} variant='icon' />
-          </View>
+          <SyncPlayQueueButton items={episodes} variant='icon' />
         ) : null}
         {requestMore && (
           <TouchableOpacity
