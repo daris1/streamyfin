@@ -6,12 +6,16 @@ import {
 import React, { useMemo } from "react";
 import { useTranslation } from "react-i18next";
 import {
+  ActivityIndicator,
   Linking,
   Platform,
   TouchableOpacity,
   View,
   type ViewProps,
 } from "react-native";
+import { toast } from "sonner-native";
+import { useOpenSubtitlesKey } from "@/hooks/useOpenSubtitlesKey";
+import { subtitleErrorKey } from "@/utils/opensubtitles/api";
 import { Input } from "@/components/common/Input";
 import { SettingSwitch } from "@/components/common/SettingSwitch";
 import { Stepper } from "@/components/inputs/Stepper";
@@ -619,38 +623,7 @@ export const SubtitleToggles: React.FC<Props> = React.memo(
               }
             />
           </ListItem>
-          <View className='p-4'>
-            <Text className='text-xs text-gray-400 mb-2'>
-              {t("home.settings.subtitles.opensubtitles_api_key")}
-            </Text>
-            <Input
-              editable={!pluginSettings?.openSubtitlesApiKey?.locked}
-              accessibilityLabel={t(
-                "home.settings.subtitles.opensubtitles_api_key",
-              )}
-              extraClassName='border border-neutral-700'
-              placeholder={t(
-                "home.settings.subtitles.opensubtitles_api_key_placeholder",
-              )}
-              value={settings.openSubtitlesApiKey ?? ""}
-              onChangeText={(openSubtitlesApiKey) =>
-                updateSettings({ openSubtitlesApiKey })
-              }
-              autoCapitalize='none'
-              autoCorrect={false}
-              secureTextEntry
-            />
-            <Text
-              accessibilityRole='link'
-              className='mt-3'
-              style={{ color: Colors.primaryLightRGB }}
-              onPress={() =>
-                Linking.openURL("https://www.opensubtitles.com/en/consumers")
-              }
-            >
-              {t("preferences.api_link")}
-            </Text>
-          </View>
+          <OpenSubtitlesKeyField />
         </ListGroup>
       </View>
     );
@@ -658,3 +631,81 @@ export const SubtitleToggles: React.FC<Props> = React.memo(
 );
 
 SubtitleToggles.displayName = "SubtitleToggles";
+
+function OpenSubtitlesKeyField() {
+  const { t } = useTranslation();
+  const { key, locked, pending, failed, verifyAndSave } = useOpenSubtitlesKey();
+  const [draft, setDraft] = React.useState<string>();
+  const [busy, setBusy] = React.useState(false);
+  const testing = React.useRef(false);
+  const candidate = (draft ?? key ?? "").trim();
+  const disabled = !candidate || busy || pending || locked;
+
+  async function save() {
+    if (disabled || testing.current) return;
+    testing.current = true;
+    setBusy(true);
+    try {
+      await verifyAndSave(candidate);
+      setDraft(undefined);
+      toast.success(t("open_subtitles.saved"));
+    } catch (error) {
+      toast.error(t(subtitleErrorKey(error, "storage")));
+    } finally {
+      testing.current = false;
+      setBusy(false);
+    }
+  }
+
+  return (
+    <View className='p-4'>
+      <Text className='text-xs text-gray-400 mb-2'>
+        {t("home.settings.subtitles.opensubtitles_api_key")}
+      </Text>
+      <Input
+        editable={!locked && !busy && !pending}
+        accessibilityLabel={t(
+          "home.settings.subtitles.opensubtitles_api_key",
+        )}
+        extraClassName='border border-neutral-700'
+        placeholder={t(
+          "home.settings.subtitles.opensubtitles_api_key_placeholder",
+        )}
+        value={draft ?? key ?? ""}
+        onChangeText={setDraft}
+        autoCapitalize='none'
+        autoCorrect={false}
+        secureTextEntry
+      />
+      <Text
+        accessibilityRole='link'
+        className='mt-3'
+        style={{ color: Colors.primaryLightRGB }}
+        onPress={() =>
+          Linking.openURL("https://www.opensubtitles.com/en/consumers")
+        }
+      >
+        {t("preferences.api_link")}
+      </Text>
+      {!locked && (
+        <TouchableOpacity
+          accessibilityRole='button'
+          disabled={disabled}
+          onPress={save}
+          className='mt-4 flex-row items-center justify-center gap-2 rounded-xl border border-purple-400 py-3'
+          style={{ opacity: disabled && !busy ? 0.5 : 1 }}
+        >
+          {busy ? (
+            <ActivityIndicator color='#c084fc' />
+          ) : (
+            <Ionicons name='checkmark' size={20} color='#c084fc' />
+          )}
+          <Text>{t("open_subtitles.save")}</Text>
+        </TouchableOpacity>
+      )}
+      <Text className='mt-2 text-xs text-neutral-400'>
+        {t(failed ? "open_subtitles.storage" : "open_subtitles.hint")}
+      </Text>
+    </View>
+  );
+}

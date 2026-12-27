@@ -1,4 +1,4 @@
-import type { UserDto, UserPolicy } from "@jellyfin/sdk/lib/generated-client";
+import type { BaseItemDto, UserDto, UserPolicy } from "@jellyfin/sdk/lib/generated-client";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { act, renderHook } from "@testing-library/react-native";
 import { AxiosError, type AxiosResponse } from "axios";
@@ -29,6 +29,9 @@ jest.mock("@jellyfin/sdk/lib/utils/api", () => ({
   getSubtitleApi: () => ({
     searchRemoteSubtitles: mockSearchRemoteSubtitles,
   }),
+}));
+jest.mock("./useOpenSubtitlesKey", () => ({
+  useOpenSubtitlesKey: () => ({ key: mockOpenSubtitlesApiKey }),
 }));
 jest.mock("@/utils/atoms/settings", () => ({
   useSettings: () => ({
@@ -67,7 +70,10 @@ const forbidden = () =>
     { status: 403, headers: {}, data: "", config: {} } as AxiosResponse,
   );
 
-const renderRemoteSubtitles = async (itemId = "item-1") => {
+const renderRemoteSubtitles = async (
+  itemId = "item-1",
+  item: BaseItemDto = {},
+) => {
   // No garbage collection timer nor retry: either keeps Jest from exiting.
   const client = new QueryClient({
     defaultOptions: {
@@ -78,7 +84,7 @@ const renderRemoteSubtitles = async (itemId = "item-1") => {
   // A store per render: the user atom is read once per store.
   const store = createStore();
   const { result } = await renderHook(
-    () => useRemoteSubtitles({ itemId, item: { Id: itemId } }),
+    () => useRemoteSubtitles({ itemId, item: { Id: itemId, ...item } }),
     {
       wrapper: ({ children }: { children: React.ReactNode }) => (
         <QueryClientProvider client={client}>
@@ -138,6 +144,32 @@ describe("useRemoteSubtitles — who may search on the server", () => {
     expect(await search()).toEqual([]);
     expect(mockSearchRemoteSubtitles).not.toHaveBeenCalled();
     expect(mockOpenSubtitlesSearch).toHaveBeenCalledTimes(1);
+  });
+
+  test("direct search uses the series title and keeps season zero", async () => {
+    mockUser = withPermission;
+    mockOpenSubtitlesApiKey = "key";
+    const result = await renderRemoteSubtitles("special", {
+      Type: "Episode",
+      SeriesName: "Example series",
+      Name: "Behind the scenes",
+      ParentIndexNumber: 0,
+      IndexNumber: 2,
+    });
+    await act(async () => {
+      await result.current.searchAsync({
+        language: "de",
+        preferOpenSubtitles: true,
+      });
+    });
+    expect(mockSearchRemoteSubtitles).not.toHaveBeenCalled();
+    expect(mockOpenSubtitlesSearch).toHaveBeenCalledWith({
+      languages: "de",
+      type: "episode",
+      query: "Example series",
+      seasonNumber: 0,
+      episodeNumber: 2,
+    });
   });
 
   // The stored policy can be older than the one on the server.

@@ -6,6 +6,7 @@ import { Directory, File, Paths } from "expo-file-system";
 import { useAtomValue } from "jotai";
 import { useCallback, useMemo } from "react";
 import { Platform } from "react-native";
+import { useOpenSubtitlesKey } from "@/hooks/useOpenSubtitlesKey";
 import { SAVED_SUBTITLES_CACHE_DIR } from "@/constants/Playback";
 import { isPlainFileName, safeNamePart } from "@/providers/Downloads/utils";
 import { apiAtom, userAtom } from "@/providers/JellyfinProvider";
@@ -43,10 +44,33 @@ export interface SubtitleSearchResult {
   source: "jellyfin" | "opensubtitles";
 }
 
+export function subtitleFileName(itemId: string, fileId: number) {
+  return `${safeNamePart(itemId)}_${fileId}.srt`;
+}
+
+function metadataFor(
+  itemId: string,
+  result: SubtitleSearchResult,
+  filePath: string,
+  mobile = true,
+): DownloadedSubtitle {
+  return {
+    id: result.id,
+    itemId,
+    filePath,
+    name: mobile ? `${result.language.toUpperCase()} · ${result.name}` : result.name,
+    language: result.language,
+    format: mobile ? "srt" : result.format,
+    source: "opensubtitles",
+    downloadedAt: Date.now(),
+  };
+}
+
 interface UseRemoteSubtitlesOptions {
   itemId: string;
   item: BaseItemDto;
   mediaSourceId?: string | null;
+  saveForPlayback?: boolean;
 }
 
 /**
@@ -56,7 +80,13 @@ function openSubtitlesToResult(
   sub: OpenSubtitlesResult,
 ): SubtitleSearchResult | null {
   const firstFile = sub.attributes.files[0];
-  if (!firstFile) return null;
+  if (
+    !firstFile ||
+    !Number.isSafeInteger(firstFile.file_id) ||
+    firstFile.file_id <= 0 ||
+    !sub.attributes.language
+  )
+    return null;
 
   return {
     id: sub.id,
@@ -86,15 +116,15 @@ export function useRemoteSubtitles({
   itemId,
   item,
   mediaSourceId: _mediaSourceId,
+  saveForPlayback = false,
 }: UseRemoteSubtitlesOptions) {
   const api = useAtomValue(apiAtom);
   const user = useAtomValue(userAtom);
   const { settings } = useSettings();
+  const credential = useOpenSubtitlesKey();
   // Turning the lookup off keeps a stored key but stops direct client lookups.
   const openSubtitlesApiKey =
-    settings.openSubtitlesEnabled === false
-      ? undefined
-      : settings.openSubtitlesApiKey?.trim();
+    settings.openSubtitlesEnabled === false ? undefined : credential.key;
 
   // Check if we can use OpenSubtitles fallback
   const hasOpenSubtitlesApiKey = Boolean(openSubtitlesApiKey);
@@ -132,31 +162,37 @@ export function useRemoteSubtitles({
         throw new Error("OpenSubtitles API key not configured");
       }
 
-      // Get IMDB ID from item if available
-      const imdbId = item.ProviderIds?.Imdb;
-
-      // Build search params
+      const episode = item.Type === "Episode";
+      const imdbId = item.ProviderIds?.Imdb?.replace(/^tt/i, "");
       const params: Parameters<OpenSubtitlesApi["search"]>[0] = {
         languages: language,
+        type: episode ? "episode" : item.Type === "Movie" ? "movie" : undefined,
       };
-
-      if (imdbId) {
+      if (imdbId && /^\d+$/.test(imdbId)) {
         params.imdbId = imdbId;
+      } else if (episode) {
+        params.query = item.SeriesName ?? undefined;
       } else {
-        // Fall back to title search
-        params.query = item.Name || "";
-        params.year = item.ProductionYear || undefined;
+        params.query = item.Name ?? undefined;
+        params.year = item.ProductionYear ?? undefined;
       }
-
-      // For TV episodes, add season/episode info
-      if (item.Type === "Episode") {
-        params.seasonNumber = item.ParentIndexNumber || undefined;
-        params.episodeNumber = item.IndexNumber || undefined;
+      if (episode) {
+        params.seasonNumber = item.ParentIndexNumber ?? undefined;
+        params.episodeNumber = item.IndexNumber ?? undefined;
       }
-
       const response = await openSubtitlesApi.search(params);
 
       return response.data
+        .filter(({ attributes }) => {
+          const details = attributes.feature_details;
+          if (!episode || !details) return true;
+          return (
+            (params.seasonNumber == null || details.season_number == null ||
+              details.season_number === params.seasonNumber) &&
+            (params.episodeNumber == null || details.episode_number == null ||
+              details.episode_number === params.episodeNumber)
+          );
+        })
         .map(openSubtitlesToResult)
         .filter((r): r is SubtitleSearchResult => r !== null);
     },
@@ -182,10 +218,7 @@ export function useRemoteSubtitles({
   /**
    * Download subtitle via OpenSubtitles API (returns local file path)
    *
-   * On TV: Downloads to cache directory and persists metadata in MMKV
-   * On mobile: Downloads to cache directory (ephemeral, no persistence)
-   *
-   * Uses a flat filename structure with itemId prefix to avoid tvOS permission issues
+   * TV and Media options keep metadata so playback can resolve local tracks.
    */
   const downloadOpenSubtitles = useCallback(
     async (
@@ -196,8 +229,18 @@ export function useRemoteSubtitles({
         throw new Error("OpenSubtitles API key not configured");
       }
 
-      // Get download link
-      const response = await openSubtitlesApi.download(fileId);
+      // Reusing a local file does not consume another daily download.
+      const subtitlesDir = new Directory(Paths.cache, SAVED_SUBTITLES_CACHE_DIR);
+      if (!subtitlesDir.exists) subtitlesDir.create();
+      if (saveForPlayback) {
+        const saved = new File(subtitlesDir, subtitleFileName(itemId, fileId));
+        if (saved.exists && saved.size) {
+          const subtitle = metadataFor(itemId, result, saved.uri);
+          addDownloadedSubtitle(subtitle);
+          return { path: saved.uri, subtitle };
+        }
+      }
+      const response = await openSubtitlesApi.download(fileId, saveForPlayback);
       // The name is OpenSubtitles' to choose, and whatever sits at the destination is deleted
       // before the write: only its last segment is used, so the file stays in the cache.
       const suggestedFileName = response.file_name?.split(/[/\\]/).pop();
@@ -205,60 +248,39 @@ export function useRemoteSubtitles({
         ? suggestedFileName
         : `subtitle_${fileId}.srt`;
 
-      // Use cache directory for both platforms (tvOS has permission issues with documents)
-      // TV: Uses itemId prefix for organization and persists metadata
-      // Mobile: Simple filename, no persistence
-      const subtitlesDir = new Directory(
-        Paths.cache,
-        SAVED_SUBTITLES_CACHE_DIR,
-      );
-
-      // Ensure directory exists
-      if (!subtitlesDir.exists) {
-        subtitlesDir.create();
-      }
-
-      // TV: Prefix filename with itemId for organization
-      // Mobile: Use original filename
-      const fileName = Platform.isTV
-        ? `${safeNamePart(itemId)}_${originalFileName}`
-        : originalFileName;
-
-      // Create file and download
+      const fileName = saveForPlayback
+        ? subtitleFileName(itemId, fileId)
+        : Platform.isTV
+          ? `${safeNamePart(itemId)}_${originalFileName}`
+          : originalFileName;
       const destination = new File(subtitlesDir, fileName);
-
-      // Delete existing file if it exists (re-download)
-      if (destination.exists) {
-        destination.delete();
+      if (!response.link?.startsWith("https://"))
+        throw new Error("Missing download URL");
+      if (destination.exists) destination.delete();
+      try {
+        await File.downloadFileAsync(response.link, destination);
+        if (saveForPlayback && !destination.size) throw new Error("Empty subtitle");
+      } catch (error) {
+        if (destination.exists) destination.delete();
+        throw error;
       }
 
-      await File.downloadFileAsync(response.link, destination);
-
-      // TV: Persist metadata for future sessions
-      if (Platform.isTV) {
-        const subtitleMetadata: DownloadedSubtitle = {
-          id: result.id,
-          itemId,
-          filePath: destination.uri,
-          name: result.name,
-          language: result.language,
-          format: result.format,
-          source: "opensubtitles",
-          downloadedAt: Date.now(),
-        };
+      if (Platform.isTV || saveForPlayback) {
+        const subtitleMetadata = metadataFor(itemId, result, destination.uri, saveForPlayback);
         addDownloadedSubtitle(subtitleMetadata);
         return { path: destination.uri, subtitle: subtitleMetadata };
       }
 
       return { path: destination.uri };
     },
-    [openSubtitlesApi, itemId],
+    [openSubtitlesApi, itemId, saveForPlayback],
   );
 
   /**
    * Search mutation - tries Jellyfin first, falls back to OpenSubtitles
    */
   const searchMutation = useMutation({
+    ...(saveForPlayback && { retry: false, networkMode: "always" as const }),
     mutationFn: async ({
       language,
       preferOpenSubtitles = false,
@@ -306,6 +328,7 @@ export function useRemoteSubtitles({
    * Download mutation
    */
   const downloadMutation = useMutation({
+    ...(saveForPlayback && { retry: false, networkMode: "always" as const }),
     mutationFn: async (result: SubtitleSearchResult) => {
       if (result.source === "jellyfin") {
         await downloadJellyfin(result.id);
@@ -323,6 +346,8 @@ export function useRemoteSubtitles({
   });
 
   return {
+    keyPending: credential.pending,
+    keyFailed: credential.failed,
     // State
     hasOpenSubtitlesApiKey,
     isSearching: searchMutation.isPending,

@@ -8,6 +8,7 @@
 const OPENSUBTITLES_API_URL = "https://api.opensubtitles.com/api/v1";
 
 export interface OpenSubtitlesSearchParams {
+  type?: "movie" | "episode";
   /** IMDB ID (without "tt" prefix) */
   imdbId?: string;
   /** Title for text search */
@@ -76,6 +77,27 @@ export interface OpenSubtitlesDownloadResponse {
   reset_time_utc: string;
 }
 
+export function subtitleErrorKey(
+  error: unknown,
+  fallback: "storage" | "download_error" | "api",
+) {
+  if (error instanceof OpenSubtitlesNetworkError) return "open_subtitles.network";
+  if (!(error instanceof OpenSubtitlesApiError))
+    return `open_subtitles.${fallback}` as const;
+  switch (error.statusCode) {
+    case 401:
+    case 403:
+      return "open_subtitles.auth";
+    case 406:
+    case 429:
+      return "open_subtitles.limit";
+    default:
+      return "open_subtitles.api";
+  }
+}
+
+export class OpenSubtitlesNetworkError extends Error {}
+
 export class OpenSubtitlesApiError extends Error {
   constructor(
     message: string,
@@ -135,6 +157,10 @@ const ISO_639_REVERSE: Record<string, string> = Object.fromEntries(
  * OpenSubtitles REST API uses 2-letter codes
  */
 function toIso6391(code: string): string {
+  code = code.toLowerCase();
+  if (code === "deu") return "de";
+  if (code === "fra") return "fr";
+  if (code === "zho") return "zh";
   if (code.length === 2) return code;
   return ISO_639_REVERSE[code.toLowerCase()] || code;
 }
@@ -163,39 +189,40 @@ export class OpenSubtitlesApi {
       ...options.headers,
     };
 
-    const response = await fetch(url, {
-      ...options,
-      headers,
-    });
-
-    if (!response.ok) {
-      const errorBody = await response.text();
-      throw new OpenSubtitlesApiError(
-        `OpenSubtitles API error: ${response.status} ${response.statusText}`,
-        response.status,
-        errorBody,
-      );
+    const controller = new AbortController();
+    const timeout = setTimeout(() => controller.abort(), 15000);
+    try {
+      const response = await fetch(url, {
+        ...options,
+        headers,
+        signal: controller.signal,
+      });
+      if (!response.ok)
+        throw new OpenSubtitlesApiError("API request rejected", response.status);
+      return await response.json();
+    } catch (error) {
+      if (error instanceof OpenSubtitlesApiError) throw error;
+      if (error instanceof SyntaxError)
+        throw new OpenSubtitlesApiError("Invalid API response");
+      throw new OpenSubtitlesNetworkError();
+    } finally {
+      clearTimeout(timeout);
     }
-
-    return response.json();
   }
 
-  /**
-   * Search for subtitles
-   * Rate limit: 40 requests / 10 seconds
-   */
+  // Exercise the protected search endpoint without requesting a download.
+  async verify() {
+    await this.search({ imdbId: "0133093", languages: "en", type: "movie" });
+  }
+
   async search(
     params: OpenSubtitlesSearchParams,
   ): Promise<OpenSubtitlesSearchResponse> {
     const queryParams = new URLSearchParams();
 
-    if (params.imdbId) {
-      // Ensure IMDB ID has "tt" prefix
-      const imdbId = params.imdbId.startsWith("tt")
-        ? params.imdbId
-        : `tt${params.imdbId}`;
-      queryParams.set("imdb_id", imdbId);
-    }
+    if (params.type) queryParams.set("type", params.type);
+    if (params.imdbId)
+      queryParams.set("imdb_id", params.imdbId.replace(/^tt/i, ""));
     if (params.query) {
       queryParams.set("query", params.query);
     }
@@ -217,21 +244,24 @@ export class OpenSubtitlesApi {
       queryParams.set("episode_number", params.episodeNumber.toString());
     }
 
-    return this.request<OpenSubtitlesSearchResponse>(
+    const result = await this.request<OpenSubtitlesSearchResponse>(
       `/subtitles?${queryParams.toString()}`,
     );
+    if (!Array.isArray(result?.data))
+      throw new OpenSubtitlesApiError("Invalid search response");
+    return result;
   }
 
-  /**
-   * Get download link for a subtitle file
-   * Rate limits:
-   * - Anonymous: 5 downloads/day
-   * - Authenticated: 10 downloads/day (can be increased)
-   */
-  async download(fileId: number): Promise<OpenSubtitlesDownloadResponse> {
+  async download(
+    fileId: number,
+    asSrt = false,
+  ): Promise<OpenSubtitlesDownloadResponse> {
     return this.request<OpenSubtitlesDownloadResponse>("/download", {
       method: "POST",
-      body: JSON.stringify({ file_id: fileId }),
+      body: JSON.stringify({
+        file_id: fileId,
+        sub_format: asSrt ? "srt" : undefined,
+      }),
     });
   }
 }

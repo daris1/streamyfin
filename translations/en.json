@@ -1,4 +1,27 @@
 {
+  "open_subtitles": {
+    "save": "Test & Save",
+    "hint": "Test your API key and save the settings.",
+    "saved": "API key verified and saved.",
+    "storage": "Could not access secure storage.",
+    "auth": "OpenSubtitles denied access. Check your API key or account permissions.",
+    "limit": "OpenSubtitles request or download limit reached. Try again later.",
+    "api": "OpenSubtitles could not process the request.",
+    "network": "Could not reach OpenSubtitles. Check your connection.",
+    "download_error": "Could not download or save the subtitle file.",
+    "disabled": "Enable OpenSubtitles in Audio & subtitles.",
+    "missing": "Set up your OpenSubtitles API key in Audio & subtitles.",
+    "empty": "No subtitles included",
+    "description": "This file doesn't contain any subtitles.",
+    "search": "Search on OpenSubtitles",
+    "searching": "Searching...",
+    "looking": "Looking for subtitles on OpenSubtitles.",
+    "pending": "An OpenSubtitles request is already in progress.",
+    "found": "Subtitles found!",
+    "none": "No subtitles found.",
+    "metadata": "Missing movie or episode information.",
+    "downloaded": "Subtitle downloaded and selected."
+  },
   "tmdb": {
     "explore": "Explore genres",
     "search_genres": "Search genres",
