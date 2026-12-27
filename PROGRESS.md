@@ -64,7 +64,10 @@
   recommendation reasons and related titles remain available.
 - [Explore genres](docs/diskovarr.md#explore-genres) opens below Top rated
   in Popular. It uses TMDB movie and TV genres, a 100-vote minimum, the
-  current media filter and the saved rating threshold. The device remembers
+  saved rating threshold and its own All / Movies / Series tabs (default All).
+  Live search narrows visible genre names. The genre grid stays on the stack
+  beneath title details. Verify scroll and page retention with both native
+  header back and Android system back. The device remembers
   All genres or Selected genres. Selected reads the account's Diskovarr taste
   cache. Check live localization, preference changes, pagination and native
   header and sheet behavior on devices. Automated checks and builds remain open.

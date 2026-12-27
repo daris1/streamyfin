@@ -39,7 +39,9 @@ Weekly uses TMDB `trending/{all|movie|tv}/week` in source order, showing up to t
 
 ## Explore genres
 
-In **Discover → Popular**, tap **Explore genres** below Top rated. The page uses the media tab selected in Discover and the saved rating filter. Tap a genre heading to see its three-column grid. Further results load on scroll. If loading fails, tap the error to retry.
+In **Discover → Popular**, tap **Explore genres** below Top rated. The page starts on **All** and uses the saved rating filter. Switch to **Movies** or **Series** to narrow both the categories and their results independently of Discover. Tap the magnifying glass beside the sliders to filter displayed genre names as you type. Search respects **All genres** and **Selected genres** and ignores title names. Close search to clear the query.
+
+Tap a genre heading to see its three-column grid. After opening a title from the grid, use the header back button or Android system back to return to the same scroll position and loaded pages. Go back again to see the filtered genre list. Further results load on scroll. If loading fails, tap the error to retry.
 
 Use the sliders in the header to choose **All genres** (default) or **Selected genres**. The device remembers the choice. All genres works with the existing TMDB credential alone for genre data. Selected genres reads the current Diskovarr account's preferred genres. Saving Taste preferences in the app updates the selection immediately. If no favorites are set, the page links to Taste preferences. A preference may have no corresponding genre for the selected media type.
 
