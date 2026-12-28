@@ -945,9 +945,9 @@ export default function DirectPlayerPage() {
     repeat();
   });
 
-  const currentPlayStateInfo = useCallback(():
-    | PlaybackProgressInfo
-    | undefined => {
+  const currentPlayStateInfo = useCallback((
+    positionTicks = getSessionPositionTicks(),
+  ): PlaybackProgressInfo | undefined => {
     if (!stream || !item?.Id) return;
 
     return {
@@ -958,7 +958,7 @@ export default function DirectPlayerPage() {
       AudioStreamIndex: currentAudioIndex,
       SubtitleStreamIndex: toServerSubtitleIndex(currentSubtitleIndex),
       MediaSourceId: mediaSourceId,
-      PositionTicks: getSessionPositionTicks(),
+      PositionTicks: positionTicks,
       // Read through the ref, not the isPlaying state: this is called from
       // handlers that may have been created before the last transition, and a
       // report must describe the state at the moment it is built.
@@ -1097,7 +1097,9 @@ export default function DirectPlayerPage() {
       if (!shouldReportProgress) return;
       lastProgressReportTimeRef.current = now;
 
-      const progressInfo = currentPlayStateInfo();
+      // progress.set is asynchronous across threads. Report this decoder
+      // sample directly instead of reading back the previous UI position.
+      const progressInfo = currentPlayStateInfo(msToTicks(currentTime));
       if (!progressInfo) return;
       void reportProgressRef.current(progressInfo);
     },
@@ -1369,6 +1371,22 @@ export default function DirectPlayerPage() {
   const pause = useCallback(() => {
     videoRef.current?.pause?.();
   }, []);
+
+  const seekBy = useCallback(
+    (seconds: number) => {
+      const player = videoRef.current;
+      if (!player || !stream || isLiveTvItem(item) || !Number.isFinite(seconds))
+        return;
+      // A late tracks-ready callback must not restore the resume point over
+      // an explicit skip. Seeking preserves the engine's play/pause state.
+      initialSeekDoneRef.current = true;
+      markSeekEnded();
+      void player.seekBy(seconds).catch((error) => {
+        writeToLog("ERROR", "Relative video seek failed", error);
+      });
+    },
+    [item, stream, markSeekEnded],
+  );
 
   const seek = useCallback(
     (position: number) => {
@@ -2156,6 +2174,7 @@ export default function DirectPlayerPage() {
                   play={play}
                   pause={pause}
                   seek={seek}
+                  seekBy={seekBy}
                   enableTrickplay={true}
                   aspectRatio={aspectRatio}
                   isZoomedToFill={isZoomedToFill}

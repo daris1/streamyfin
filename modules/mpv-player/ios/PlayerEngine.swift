@@ -27,6 +27,7 @@ final class MPVPlayerEngine: NSObject, PlayerEngine {
 	private var cachedPosition: Double = 0
 	private var cachedDuration: Double = 0
 	private var loadGeneration: UInt = 0
+	private var skipGeneration: UInt = 0
 	/// Main thread: positions of a replaced file dropped since the last current one.
 	private var droppedReplacedFileUpdates = 0
 	private(set) var intendedPlayState: Bool = false
@@ -433,11 +434,16 @@ final class MPVPlayerEngine: NSObject, PlayerEngine {
 	}
 
 	func seekBy(offset: Double) {
+		seekBy(offset: offset, exact: false)
+	}
+
+	func seekBy(offset: Double, exact: Bool) {
+		if exact { skipGeneration &+= 1 }
 		// Update cached position and Now Playing immediately for smooth Control Center feedback
 		let newPosition = max(0, min(cachedPosition + offset, cachedDuration))
 		cachedPosition = newPosition
 		syncNowPlaying(isPlaying: !isPaused())
-		renderer?.seek(by: offset)
+		renderer?.seek(by: offset, exact: exact)
 	}
 
 	/// Seeks from the lock screen, Control Center and PiP go through the
@@ -742,9 +748,10 @@ extension MPVPlayerEngine: MPVLayerRendererDelegate {
 		cachedPosition = position
 		cachedDuration = duration
 
+		let skip = skipGeneration
 		DispatchQueue.main.async { [weak self] in
-			// A loadVideo() can land between the two hops.
-			guard let self, loadGeneration == self.loadGeneration else { return }
+			// A load or another skip can land between the two hops.
+			guard let self, loadGeneration == self.loadGeneration, skip == self.skipGeneration else { return }
 
 			if self.pipController?.isPictureInPictureActive == true {
 				self.pipController?.setCurrentTimeFromSeconds(position)

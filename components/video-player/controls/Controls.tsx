@@ -88,7 +88,8 @@ interface Props {
   togglePlay: () => void;
   setShowControls: (shown: boolean) => void;
   mediaSource?: MediaSourceInfo | null;
-  seek: (ticks: number) => void;
+  seek: (milliseconds: number) => void;
+  seekBy: (seconds: number) => void;
   startPictureInPicture?: () => Promise<void>;
   play: () => void;
   pause: () => void;
@@ -127,6 +128,7 @@ const HOLD_SPEED_DIM_CONFIG = {
 export const Controls: FC<Props> = ({
   item,
   seek,
+  seekBy,
   startPictureInPicture,
   play,
   pause,
@@ -307,12 +309,7 @@ export const Controls: FC<Props> = ({
     handleSeekForward,
     handleSkipBackward,
     handleSkipForward,
-  } = useVideoNavigation({
-    progress,
-    isPlaying,
-    seek,
-    play,
-  });
+  } = useVideoNavigation(seekBy);
 
   useKeyEventListener((e) => {
     if (e?.eventType !== "press") return;
@@ -775,16 +772,7 @@ export const Controls: FC<Props> = ({
           <GestureOverlay
             onZoomToggle={onZoomToggle}
             isZoomedToFill={isZoomedToFill}
-            onDoubleTapSeek={
-              isLiveTvItem(item)
-                ? undefined
-                : (seconds) => {
-                    const target =
-                      progress.value +
-                      seconds * CONTROLS_CONSTANTS.PROGRESS_UNIT_MS;
-                    seek(Math.max(0, Math.min(maxMs || Infinity, target)));
-                  }
-            }
+            onDoubleTapSeek={isLiveTvItem(item) ? undefined : seekBy}
             showControls={showControls}
             onToggleControls={toggleControls}
             onSkipForward={handleSkipForward}

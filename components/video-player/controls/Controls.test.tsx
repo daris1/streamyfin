@@ -212,6 +212,7 @@ const advanceFrom = async (route: Record<string, string>) => {
       play={() => {}}
       pause={() => {}}
       seek={() => {}}
+      seekBy={() => {}}
       progress={makeSharedValue(60_000) as any}
       isSeeking={makeSharedValue(false) as any}
       cacheProgress={makeSharedValue(0) as any}

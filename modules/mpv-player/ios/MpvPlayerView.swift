@@ -13,7 +13,7 @@ import UIKit
 // job is only RN embedding: layer hosting, layout, and mapping engine delegate
 // callbacks 1:1 onto the JS EventDispatchers.
 class MpvPlayerView: ExpoView {
-	private let engine: PlayerEngine = MPVPlayerEngine()
+	private let engine = MPVPlayerEngine()
 	private var videoContainer: UIView!
 	let onLoad = EventDispatcher()
 	let onPlaybackStateChange = EventDispatcher()
@@ -140,7 +140,7 @@ class MpvPlayerView: ExpoView {
 	}
 
 	func seekBy(offset: Double) {
-		engine.seekBy(offset: offset)
+		engine.seekBy(offset: offset, exact: true)
 	}
 
 	func setSpeed(speed: Double) {

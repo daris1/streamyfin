@@ -128,7 +128,7 @@ class MpvPlayerModule : Module() {
 
             // Async function to seek by offset
             AsyncFunction("seekBy") { view: MpvPlayerView, offset: Double ->
-                view.seekBy(offset)
+                view.seekBy(offset, exact = true)
             }
 
             // Async function to set playback speed

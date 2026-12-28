@@ -94,6 +94,7 @@ const TestControls = ({
       play={() => {}}
       pause={() => {}}
       seek={() => {}}
+      seekBy={() => {}}
       progress={progress}
       isSeeking={isSeeking}
       cacheProgress={cacheProgress}

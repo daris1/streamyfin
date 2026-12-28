@@ -168,6 +168,7 @@ class MPVLayerRenderer(
     // This optimization reduced CPU usage by ~50% for downloaded file playback.
     private var lastProgressUpdateTime: Long = 0
     private var _isSeeking: Boolean = false
+    @Volatile private var exactSkip = false
     @Volatile private var seekReportGeneration = 0L
     @Volatile private var seekReportRequestId: Long? = null
     @Volatile private var activeSeekReportRequestId: Long? = null
@@ -897,17 +898,24 @@ class MPVLayerRenderer(
     }
 
     private fun invalidateSeekReports() {
+        exactSkip = false
         seekReportGeneration++
         seekReportRequestId = null
         activeSeekReportRequestId = null
         _isSeeking = false
     }
     
-    override fun seekBy(seconds: Double) {
+    override fun seekBy(seconds: Double) = seekBy(seconds, exact = false)
+
+    fun seekBy(seconds: Double, exact: Boolean) {
+        // mpv adds queued relative seeks and uses its own clock between them.
+        // Override hr-seek=no just for the Classic skip controls.
+        if (exact) seekReportGeneration++
+        exactSkip = exact
         seekReportRequestId = null
         val newPosition = maxOf(0.0, cachedPosition + seconds)
         cachedPosition = newPosition
-        mpv?.command(arrayOf("seek", seconds.toString(), "relative"))
+        mpv?.command(arrayOf("seek", seconds.toString(), if (exact) "relative+exact" else "relative"))
     }
     
     override fun setSpeed(speed: Double) {
@@ -1396,8 +1404,10 @@ class MPVLayerRenderer(
     
     /** Reports the cached position, unless a load() landed since [generation] was current. */
     private fun postPosition(generation: Long) {
+        if (exactSkip && _isSeeking) return
+        val seekGeneration = seekReportGeneration
         mainHandler.post {
-            if (loadGenerations.isLatest(generation)) {
+            if (seekGeneration == seekReportGeneration && loadGenerations.isLatest(generation)) {
                 delegate?.onPositionChanged(cachedPosition, cachedDuration, cachedCacheSeconds)
             }
         }
@@ -1473,6 +1483,10 @@ class MPVLayerRenderer(
                 val position = if (clock != null && loadGenerations.ifCurrent { cachedPosition = clock } != null) clock else null
                 val duration = cachedDuration
                 val cache = cachedCacheSeconds
+                // Intermediate decode positions are not progress. A restart
+                // already superseded by another skip must not publish its clock.
+                if (exactSkip && mpv?.getPropertyBoolean("seeking") == true) return
+                exactSkip = false
                 val wasLoading = _isLoading
                 _isSeeking = false
                 activeSeekReportRequestId = null

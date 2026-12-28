@@ -536,8 +536,8 @@ class MpvPlayerView(context: Context, appContext: AppContext) : ExpoView(context
         renderer?.seekTo(position)
     }
 
-    fun seekBy(offset: Double) {
-        renderer?.seekBy(offset)
+    fun seekBy(offset: Double, exact: Boolean = false) {
+        renderer?.seekBy(offset, exact)
     }
 
     fun setSpeed(speed: Double) {

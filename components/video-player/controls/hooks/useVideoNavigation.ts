@@ -1,115 +1,36 @@
-import { useCallback, useRef } from "react";
-import type { SharedValue } from "react-native-reanimated";
+import { useCallback } from "react";
 import { useHaptic } from "@/hooks/useHaptic";
 import { useSettings } from "@/utils/atoms/settings";
-import { writeToLog } from "@/utils/log";
-import { secondsToMs } from "@/utils/time";
 
-interface UseVideoNavigationProps {
-  progress: SharedValue<number>;
-  isPlaying: boolean;
-  seek: (value: number) => void;
-  play: () => void;
-}
-
-/**
- * Hook to manage video navigation (seeking forward/backward).
- * MPV player uses milliseconds for time values.
- */
-export function useVideoNavigation({
-  progress,
-  isPlaying,
-  seek,
-  play,
-}: UseVideoNavigationProps) {
+// Relative commands stay in seconds all the way to the engine. The UI clock
+// only ticks once a second and cannot be the base for consecutive presses.
+export function useVideoNavigation(seekBy: (seconds: number) => void) {
   const { settings } = useSettings();
   const lightHapticFeedback = useHaptic("light");
-  const wasPlayingRef = useRef(false);
+  const forward = settings?.forwardSkipTime;
+  const backward = settings?.rewindSkipTime;
 
   const handleSeekBackward = useCallback(
-    async (seconds: number) => {
-      wasPlayingRef.current = isPlaying;
-      try {
-        const curr = progress.value;
-        if (curr !== undefined) {
-          // MPV uses ms
-          const newTime = Math.max(0, curr - secondsToMs(seconds));
-          seek(newTime);
-        }
-      } catch (error) {
-        writeToLog("ERROR", "Error seeking video backwards", error);
-      }
-    },
-    [isPlaying, seek, progress],
+    (seconds: number) => seekBy(-seconds),
+    [seekBy],
   );
 
-  const handleSeekForward = useCallback(
-    async (seconds: number) => {
-      wasPlayingRef.current = isPlaying;
-      try {
-        const curr = progress.value;
-        if (curr !== undefined) {
-          // MPV uses ms
-          const newTime = curr + secondsToMs(seconds);
-          seek(Math.max(0, newTime));
-        }
-      } catch (error) {
-        writeToLog("ERROR", "Error seeking video forwards", error);
-      }
-    },
-    [isPlaying, seek, progress],
-  );
-
-  const handleSkipBackward = useCallback(async () => {
-    if (!settings?.rewindSkipTime) {
-      return;
-    }
-    wasPlayingRef.current = isPlaying;
+  const handleSkipBackward = useCallback(() => {
+    if (!backward) return;
     lightHapticFeedback();
-    try {
-      const curr = progress.value;
-      if (curr !== undefined) {
-        // MPV uses ms
-        const newTime = Math.max(
-          0,
-          curr - secondsToMs(settings.rewindSkipTime),
-        );
-        seek(newTime);
-        if (wasPlayingRef.current) {
-          play();
-        }
-      }
-    } catch (error) {
-      writeToLog("ERROR", "Error seeking video backwards", error);
-    }
-  }, [settings, isPlaying, play, seek, progress, lightHapticFeedback]);
+    seekBy(-backward);
+  }, [backward, lightHapticFeedback, seekBy]);
 
-  const handleSkipForward = useCallback(async () => {
-    if (!settings?.forwardSkipTime) {
-      return;
-    }
-    wasPlayingRef.current = isPlaying;
+  const handleSkipForward = useCallback(() => {
+    if (!forward) return;
     lightHapticFeedback();
-    try {
-      const curr = progress.value;
-      if (curr !== undefined) {
-        // MPV uses ms
-        const newTime = curr + secondsToMs(settings.forwardSkipTime);
-        seek(Math.max(0, newTime));
-        if (wasPlayingRef.current) {
-          play();
-        }
-      }
-    } catch (error) {
-      writeToLog("ERROR", "Error seeking video forwards", error);
-    }
-  }, [settings, isPlaying, play, seek, progress, lightHapticFeedback]);
+    seekBy(forward);
+  }, [forward, lightHapticFeedback, seekBy]);
 
   return {
     handleSeekBackward,
-    handleSeekForward,
+    handleSeekForward: seekBy,
     handleSkipBackward,
     handleSkipForward,
-    wasPlayingRef,
   };
 }

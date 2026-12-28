@@ -163,6 +163,8 @@ final class MPVLayerRenderer {
     private var _isLoading: Bool = false
     private var _isReadyToSeek: Bool = false
     private var _isSeeking: Bool = false
+    // Accessed only on the serial mpv queue.
+    private var exactSkip = false
     /// Queue-confined: loads whose file mpv has not started yet, oldest first.
     /// The playlist entry mpv made for each comes with the loadfile reply,
     /// ahead of its MPV_EVENT_START_FILE. A load replaced before mpv got to its
@@ -1145,6 +1147,7 @@ final class MPVLayerRenderer {
             // See https://github.com/streamyfin/streamyfin/issues/1902
             detectHDRMode(requireActiveVideo: true)
         case MPV_EVENT_START_FILE:
+            exactSkip = false
             #if os(iOS)
             videoToolboxRecovery = VideoToolboxRecovery()
             #endif
@@ -1236,7 +1239,26 @@ final class MPVLayerRenderer {
             }
             
         case MPV_EVENT_PLAYBACK_RESTART:
-            // Video playback has started/restarted (including after seek)
+            // Paused skips may never emit another time-pos. Publish the
+            // settled decoder clock, not the keyframe used for pre-roll.
+            if exactSkip, !isLoadPending, let handle = mpv {
+                var seeking: Int32 = 0
+                if getProperty(handle: handle, name: "seeking", format: MPV_FORMAT_FLAG, value: &seeking) >= 0,
+                   seeking != 0 { break }
+                var clock = Double(0)
+                if getProperty(handle: handle, name: "time-pos", format: MPV_FORMAT_DOUBLE, value: &clock) >= 0,
+                   clock.isFinite, clock >= 0 {
+                    cachedPosition = clock
+                    let generation = activeLoadGeneration
+                    let position = clock
+                    DispatchQueue.main.async { [weak self] in
+                        guard let self else { return }
+                        self.delegate?.renderer(self, didUpdatePosition: position, duration: self.cachedDuration,
+                                                cacheSeconds: self.cachedCacheSeconds, loadGeneration: generation)
+                    }
+                }
+            }
+            exactSkip = false
             isSeeking = false
             #if os(iOS)
             // The decoder in use may not be known yet at the first reconfigure.
@@ -1361,7 +1383,7 @@ final class MPVLayerRenderer {
                 // A live stream's duration is how far mpv has read, and it moves
                 // many times a second: posting each one sent JS a full tick for
                 // nothing. Its position still ticks with time-pos.
-                guard !currentIsLive else { break }
+                guard !currentIsLive, !(exactSkip && isSeeking) else { break }
                 let generation = activeLoadGeneration
                 DispatchQueue.main.async { [weak self] in
                     guard let self else { return }
@@ -1379,7 +1401,7 @@ final class MPVLayerRenderer {
                 cachedPosition = value
                 // Always update immediately when seeking, otherwise throttle to once per second
                 let now = CFAbsoluteTimeGetCurrent()
-                let shouldUpdate = isSeeking || (now - lastProgressUpdateTime >= 1.0)
+                let shouldUpdate = isSeeking ? !exactSkip : (now - lastProgressUpdateTime >= 1.0)
                 if shouldUpdate {
                     lastProgressUpdateTime = now
                     let generation = activeLoadGeneration
@@ -1594,13 +1616,14 @@ final class MPVLayerRenderer {
 
 
 
-    func seek(by seconds: Double) {
+    func seek(by seconds: Double, exact: Bool = false) {
         guard mpv != nil else { return }
         let newPosition = max(0, cachedPosition + seconds)
         cachedPosition = newPosition
         onQueue { [weak self] in
             guard let self, let handle = self.mpv else { return }
-            self.commandSync(handle, ["seek", String(seconds), "relative"])
+            let mode = exact ? "relative+exact" : "relative"
+            self.exactSkip = self.commandSync(handle, ["seek", String(seconds), mode]) >= 0 && exact
         }
     }
 
