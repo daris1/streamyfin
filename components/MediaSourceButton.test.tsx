@@ -9,10 +9,12 @@ import { render } from "@testing-library/react-native";
 import type React from "react";
 import { View } from "react-native";
 import { MediaSourceButton } from "@/components/MediaSourceButton";
+import type { OptionGroup } from "./PlatformDropdown";
+import { OpenSubtitlesSearch } from "./item/OpenSubtitlesSearch";
 import { stubReactNative } from "@/test-utils/reactNative";
 
 // What the button hands the dropdown: the native label is the part under test.
-let mockDropdownProps: { nativeLabel?: React.ReactNode } = {};
+let mockDropdownProps: { nativeLabel?: React.ReactNode; groups?: OptionGroup[] } = {};
 jest.mock("./PlatformDropdown", () => ({
   PlatformDropdown: (props: { nativeLabel?: React.ReactNode }) => {
     mockDropdownProps = props;
@@ -58,6 +60,34 @@ beforeEach(() => {
 });
 
 describe("MediaSourceButton", () => {
+  test.each([undefined, false, true])(
+    "offers subtitle search with IsExternal=%s or no track",
+    async (external) => {
+      const mediaSource = {
+        Id: "source-1",
+        MediaStreams: external === undefined ? [] : [
+          { Type: "Subtitle", Index: 2, IsExternal: external, Language: "eng" },
+        ],
+      };
+      await render(
+        <MediaSourceButton
+          item={MOVIE}
+          selectedOptions={{ mediaSource, subtitleIndex: 2 } as never}
+          setSelectedOptions={jest.fn()}
+          colors={COLORS}
+        />,
+      );
+      const group = mockDropdownProps.groups?.find(
+        ({ title }) => title === "item_card.subtitles.label",
+      );
+      expect(group?.options).toHaveLength(external === undefined ? 0 : 2);
+      expect(group?.renderContent?.(group.options)).toMatchObject({
+        type: OpenSubtitlesSearch,
+        props: { options: group?.options },
+      });
+    },
+  );
+
   // A React Native trigger inside the SwiftUI menu is hosted in a view whose
   // frame both layout engines set, and the button could be left below its
   // place on the page. A label drawn by SwiftUI has nothing to be hosted.

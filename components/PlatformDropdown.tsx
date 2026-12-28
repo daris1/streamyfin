@@ -52,7 +52,7 @@ export type Option = RadioOption | ToggleOption | ActionOption;
 
 // Option group structure
 export type OptionGroup = {
-  content?: React.ReactNode;
+  renderContent?: (options: Option[]) => React.ReactNode;
   title?: string;
   options: Option[];
 };
@@ -112,6 +112,8 @@ const OptionItem: React.FC<{ option: Option; isLast?: boolean }> = ({
     <>
       <TouchableOpacity
         onPress={handlePress}
+        accessibilityRole={option.type === "radio" ? "radio" : undefined}
+        accessibilityState={option.type === "radio" ? { checked: option.selected } : undefined}
         disabled={option.disabled}
         className={`px-4 py-3 flex flex-row items-center justify-between ${option.disabled ? "opacity-50" : ""}`}
       >
@@ -136,6 +138,24 @@ const OptionItem: React.FC<{ option: Option; isLast?: boolean }> = ({
   );
 };
 
+export const OptionCard = ({ options }: { options: Option[] }) => (
+  <View
+    style={{
+      borderRadius: 12,
+      overflow: "hidden",
+    }}
+    className='bg-neutral-800 rounded-xl overflow-hidden'
+  >
+    {options.map((option, index) => (
+      <OptionItem
+        key={index}
+        option={option}
+        isLast={index === options.length - 1}
+      />
+    ))}
+  </View>
+);
+
 const OptionGroupComponent: React.FC<{ group: OptionGroup }> = ({ group }) => (
   <View className='mb-6'>
     {group.title && (
@@ -143,22 +163,11 @@ const OptionGroupComponent: React.FC<{ group: OptionGroup }> = ({ group }) => (
         {group.title}
       </Text>
     )}
-    <View
-      style={{
-        borderRadius: 12,
-        overflow: "hidden",
-      }}
-      className='bg-neutral-800 rounded-xl overflow-hidden'
-    >
-      {group.content}
-      {group.options.map((option, index) => (
-        <OptionItem
-          key={index}
-          option={option}
-          isLast={index === group.options.length - 1}
-        />
-      ))}
-    </View>
+    {group.renderContent ? (
+      group.renderContent(group.options)
+    ) : (
+      <OptionCard options={group.options} />
+    )}
   </View>
 );
 
@@ -208,7 +217,7 @@ const BottomSheetContent: React.FC<{
     <OptionGroupComponent key={index} group={group} />
   ));
 
-  if (groups.some((group) => group.content != null)) {
+  if (groups.some((group) => group.renderContent != null)) {
     // Keep the title inset and changing results in one measured scroll child.
     // Only the sheet viewport is capped, never the height of the content.
     return (
@@ -255,7 +264,7 @@ const PlatformDropdownComponent = ({
   const { showModal, hideModal, isVisible } = useGlobalModal();
 
   // Interactive content (e.g. live subtitle results) needs a sheet on iOS too.
-  const customSheet = groups.some((group) => group.content != null);
+  const customSheet = groups.some((group) => group.renderContent != null);
   const useSheet = Platform.OS === "android" || customSheet;
 
   useEffect(() => {

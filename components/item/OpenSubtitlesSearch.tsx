@@ -1,9 +1,10 @@
-import { Ionicons, MaterialIcons } from "@expo/vector-icons";
+import { Ionicons } from "@expo/vector-icons";
 import type { BaseItemDto, MediaSourceInfo } from "@jellyfin/sdk/lib/generated-client";
 import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { ActivityIndicator, TouchableOpacity, View } from "react-native";
 import { toast } from "sonner-native";
+import { type Option, OptionCard } from "@/components/PlatformDropdown";
 import { Text } from "@/components/common/Text";
 import { subtitleFileName, type SubtitleSearchResult, useRemoteSubtitles } from "@/hooks/useRemoteSubtitles";
 import { useSettings } from "@/utils/atoms/settings";
@@ -15,9 +16,10 @@ import { localSubtitleIndex, SUBTITLES_OFF } from "@/utils/subtitles/subtitleInd
 // A sheet can be dismissed and reopened while its request is still in flight.
 const pendingItems = new Set<string>();
 
-export function OpenSubtitlesSearch({ item, mediaSource, selected, onSelect }: {
+export function OpenSubtitlesSearch({ item, mediaSource, options, selected, onSelect }: {
   item: BaseItemDto;
   mediaSource?: MediaSourceInfo;
+  options: Option[];
   selected: number;
   onSelect: (index: number, path?: string) => void;
 }) {
@@ -58,7 +60,12 @@ export function OpenSubtitlesSearch({ item, mediaSource, selected, onSelect }: {
   }
 
   async function run(result?: SubtitleSearchResult) {
-    if (busy || hint()) return;
+    if (busy || remote.keyPending) return;
+    const message = hint();
+    if (message) {
+      toast.info(message);
+      return;
+    }
     if (pendingItems.has(itemId)) {
       toast.info(t("open_subtitles.pending"));
       return;
@@ -101,57 +108,50 @@ export function OpenSubtitlesSearch({ item, mediaSource, selected, onSelect }: {
     filePath.endsWith(`/${subtitleFileName(itemId, fileId)}`),
   );
   const languageLabel = t(remote.language === "de" ? "open_subtitles.german" : "open_subtitles.english");
+  const tracks: Option[] = options.map((option) =>
+    option.type === "radio" ? { ...option, selected: picked === option.value } : option,
+  );
+  if (files.length && !tracks.length) {
+    tracks.push({
+      type: "radio",
+      label: t("common.none"),
+      value: SUBTITLES_OFF,
+      selected: picked === SUBTITLES_OFF,
+      disabled: !!busy,
+      onPress: () => select(SUBTITLES_OFF),
+    });
+  }
+  files.forEach(({ name, filePath }, position) => {
+    const index = localSubtitleIndex(position);
+    tracks.push({
+      type: "radio",
+      label: name,
+      value: index,
+      selected: picked === index,
+      disabled: !!busy,
+      onPress: () => select(index, filePath),
+    });
+  });
+
   return (
-    <View style={{ padding: 16, rowGap: 12 }}>
-      {files.length > 0 && [
-        { name: t("common.none"), filePath: "" },
-        ...files,
-      ].map(({ name, filePath }, row) => {
-        const index = row ? localSubtitleIndex(row - 1) : SUBTITLES_OFF;
-        return (
-          <TouchableOpacity
-            key={filePath}
-            accessibilityRole='radio'
-            accessibilityState={{ checked: picked === index }}
-            disabled={!!busy}
-            onPress={() => select(index, filePath || undefined)}
-            className='flex-row items-center py-2'
-            style={{ columnGap: 12 }}
-          >
-            <Text className='flex-1'>{name}</Text>
-            <Ionicons name={picked === index ? "checkmark-circle" : "ellipse-outline"}
-              color={picked === index ? "#ad65ef" : "#aaa"} size={22} />
-          </TouchableOpacity>
-        );
-      })}
-      {(searching || !files.length) && (
-        <View className='flex-row items-center' style={{ columnGap: 16 }}>
-          <MaterialIcons name='closed-caption' size={26} color='#d8b4fe' />
-          <View style={{ flex: 1, minWidth: 0, rowGap: 4 }}>
-            <Text>{t(searching ? "open_subtitles.searching" : "open_subtitles.empty")}</Text>
-            <Text className='text-sm text-neutral-400'>
-              {t(searching ? "open_subtitles.looking" : "open_subtitles.description")}
-            </Text>
-          </View>
-          {searching && <ActivityIndicator color='#c084fc' />}
-        </View>
-      )}
-      {remote.keyPending ? <ActivityIndicator color='#c084fc' /> : message ? (
-        <Text className='text-sm text-purple-300'>{message}</Text>
-      ) : !searching && (
-        <View style={{ rowGap: 12 }}>
-          <TouchableOpacity
-            accessibilityRole='button'
-            disabled={!!busy}
-            onPress={() => void run()}
-            className='flex-row items-center justify-center bg-purple-800 rounded-xl p-3'
-            style={{ columnGap: 8 }}
-          >
-            <Ionicons name='search' color='white' size={20} />
-            <Text style={{ flexShrink: 1, textAlign: "center" }}>
-              {t("open_subtitles.search")}
-            </Text>
-          </TouchableOpacity>
+    <View style={{ rowGap: 12 }}>
+      {tracks.length > 0 && <OptionCard options={tracks} />}
+      <TouchableOpacity
+        accessibilityRole='button'
+        disabled={!!busy || remote.keyPending}
+        onPress={() => void run()}
+        className='flex-row items-center justify-center bg-purple-800 rounded-xl p-3'
+        style={{ columnGap: 8 }}
+      >
+        {searching ? <ActivityIndicator color='white' /> : (
+          <Ionicons name='search' color='white' size={20} />
+        )}
+        <Text style={{ flexShrink: 1, textAlign: "center" }}>
+          {t(searching ? "open_subtitles.searching" : "open_subtitles.search")}
+        </Text>
+      </TouchableOpacity>
+      {!remote.keyPending && !message && !searching && (
+        <>
           {remote.searchResults?.length === 0 && (
             <Text className='text-sm text-neutral-400'>
               {t("open_subtitles.no_match")}
@@ -174,7 +174,7 @@ export function OpenSubtitlesSearch({ item, mediaSource, selected, onSelect }: {
               )}
             </TouchableOpacity>
           )}
-        </View>
+        </>
       )}
     </View>
   );

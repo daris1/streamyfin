@@ -52,8 +52,8 @@ on this device and removes
 the old mobile settings value. Verify an existing key once to migrate it.
 Turning search off keeps the key. Server-locked credentials retain priority.
 
-Open **Media options → Subtitles** on a movie or episode without subtitle
-tracks. **Search on OpenSubtitles** sends the IMDb ID when available, otherwise
+Open **Media options → Subtitle** on a movie or episode. Search is available
+with or without existing tracks. **Search on OpenSubtitles** sends the IMDb ID when available, otherwise
 the movie title and year or the series name. Episode searches include season
 and episode numbers when known. Direct OpenSubtitles searches, including player
 fallbacks, request and display only the saved language (`en` or `de`).

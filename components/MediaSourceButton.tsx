@@ -167,8 +167,8 @@ export const MediaSourceButton: React.FC<Props> = ({
       });
     }
 
-    if (subtitleRows.some((r) => r.kind === "server")) {
-      const [noneOption, ...subtitleOptions] = subtitleRows.map((row) => ({
+    if (item) {
+      const subtitleOptions = subtitleRows.map((row) => ({
         type: "radio" as const,
         label: row.label,
         value: row.index,
@@ -188,18 +188,14 @@ export const MediaSourceButton: React.FC<Props> = ({
 
       groups.push({
         title: t("item_card.subtitles.label"),
-        options: [noneOption, ...subtitleOptions],
-      });
-    } else if (item) {
-      groups.push({
-        title: t("item_card.subtitles.label"),
-        options: [],
-        content: (
+        options: subtitleRows.some((row) => row.kind === "server") ? subtitleOptions : [],
+        renderContent: (options) => (
           <OpenSubtitlesSearch
             key={`${item.Id}:${selectedOptions.mediaSource?.Id}`}
             item={item}
             mediaSource={selectedOptions.mediaSource}
-            selected={selectedOptions.subtitleIndex}
+            options={options}
+            selected={selectedOptions.subtitleIndex ?? SUBTITLES_OFF}
             onSelect={(subtitleIndex, subtitlePath) =>
               setSelectedOptions((prev) =>
                 prev && { ...prev, subtitleIndex, subtitlePath },

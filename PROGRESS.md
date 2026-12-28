@@ -102,7 +102,9 @@
 - [Mobile OpenSubtitles](docs/settings.md#opensubtitles) verifies keys before
   saving the key and Subtitle language together in SecureStore. Direct lookups
   and player fallbacks request and filter for English (default) or German.
-  Media options offers one Best match or a no-match message. A single
+  Media options shows the search button below Subtitle or its track card.
+  Server tracks and cached downloads share one selection. Search offers
+  one Best match or a no-match message. A single
   response is ranked by available movie hash, identity, episode and release
   evidence before popularity. Selected SRT files play from the device cache.
   Native flex gaps keep wrapped labels and actions separate. Media options
