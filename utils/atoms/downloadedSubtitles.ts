@@ -89,9 +89,9 @@ export function addDownloadedSubtitle(subtitle: DownloadedSubtitle): void {
     data.byItemId[subtitle.itemId] = [];
   }
 
-  // Check if subtitle with same id already exists and update it
+  // Match old mobile entries by path when migrating from release IDs to file IDs.
   const existingIndex = data.byItemId[subtitle.itemId].findIndex(
-    (s) => s.id === subtitle.id,
+    (s) => s.id === subtitle.id || s.filePath === subtitle.filePath,
   );
 
   if (existingIndex !== -1) {

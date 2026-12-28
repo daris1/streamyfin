@@ -106,12 +106,41 @@ export class OpenSubtitlesApiError extends Error {
   constructor(
     message: string,
     public statusCode?: number,
-    public response?: unknown,
+    public stage = "API",
   ) {
     super(message);
     this.name = "OpenSubtitlesApiError";
   }
 }
+
+// Keep only known categories. Server text may echo credentials or signed links.
+function rejection(status: number, body: unknown) {
+  const { message, errors, error } = (body ?? {}) as Record<string, unknown>;
+  const detail = [message, error, ...(Array.isArray(errors) ? errors : [])]
+    .filter((value) => typeof value === "string").join(" ");
+  if (status === 429) return "Rate limit reached";
+  if (status === 406 || /quota|download limit|maximum downloads/i.test(detail))
+    return "Daily download quota exhausted";
+  if (/api[-_ ]?key|consumer/i.test(detail)) return "API key rejected";
+  if (/user[-_ ]?agent/i.test(detail)) return "User-Agent rejected";
+  if (/file[-_ ]?id/i.test(detail)) return "Invalid or unavailable file_id";
+  if (/sub_format|unsupported format/i.test(detail)) return "Subtitle format rejected";
+  if (/token|log ?in|authenticat/i.test(detail) || status === 401)
+    return "Sign in again in Audio & subtitles";
+  if (status === 403) return "Permission denied";
+  if (status === 404) return "Resource not found";
+  if (status >= 500) return "Service unavailable";
+  return "Request rejected";
+}
+
+export function subtitleDiagnostic(error: unknown) {
+  if (!(error instanceof OpenSubtitlesApiError)) return "";
+  const status = error.statusCode ? ` HTTP ${error.statusCode}` : "";
+  return ` (${error.stage}${status} · ${error.message})`;
+}
+
+export type OpenSubtitlesAccount = { username: string; password: string };
+type Session = { token: string; base: string };
 
 /**
  * Mapping between ISO 639-1 (2-letter) and ISO 639-2B (3-letter) language codes
@@ -176,7 +205,13 @@ export class OpenSubtitlesApi {
   private apiKey: string;
   private userAgent: string;
 
-  constructor(apiKey: string, userAgent = "streamyfin v1.0") {
+  private session?: Session;
+
+  constructor(
+    apiKey: string,
+    userAgent = "Streamyfin v1.0",
+    private account?: OpenSubtitlesAccount,
+  ) {
     this.apiKey = apiKey;
     this.userAgent = userAgent;
   }
@@ -184,11 +219,15 @@ export class OpenSubtitlesApi {
   private async request<T>(
     endpoint: string,
     options: RequestInit = {},
+    session?: Session,
   ): Promise<T> {
-    const url = `${OPENSUBTITLES_API_URL}${endpoint}`;
+    const stage = endpoint.split("?")[0];
+    const url = `${session?.base ?? OPENSUBTITLES_API_URL}${endpoint}`;
     const headers: HeadersInit = {
       "Api-Key": this.apiKey,
-      "Content-Type": "application/json",
+      Accept: "application/json",
+      ...(options.body && { "Content-Type": "application/json" }),
+      ...(session && { Authorization: `Bearer ${session.token}` }),
       "User-Agent": this.userAgent,
       ...options.headers,
     };
@@ -201,13 +240,16 @@ export class OpenSubtitlesApi {
         headers,
         signal: controller.signal,
       });
+      const data = await response.json().catch(() => undefined);
       if (!response.ok)
-        throw new OpenSubtitlesApiError("API request rejected", response.status);
-      return await response.json();
+        throw new OpenSubtitlesApiError(rejection(response.status, data), response.status, stage);
+      if (!data || typeof data !== "object" || Array.isArray(data))
+        throw new OpenSubtitlesApiError("Invalid JSON response", response.status, stage);
+      if (stage === "/download" && !("link" in data))
+        throw new OpenSubtitlesApiError(rejection(response.status, data), response.status, stage);
+      return data as T;
     } catch (error) {
       if (error instanceof OpenSubtitlesApiError) throw error;
-      if (error instanceof SyntaxError)
-        throw new OpenSubtitlesApiError("Invalid API response");
       throw new OpenSubtitlesNetworkError();
     } finally {
       clearTimeout(timeout);
@@ -258,17 +300,66 @@ export class OpenSubtitlesApi {
     };
   }
 
-  async download(
-    fileId: number,
-    asSrt = false,
-  ): Promise<OpenSubtitlesDownloadResponse> {
-    return this.request<OpenSubtitlesDownloadResponse>("/download", {
+  async login() {
+    if (!this.account) return;
+    const { token, base_url } = await this.request<{ token: string; base_url?: string }>(
+      "/login",
+      { method: "POST", body: JSON.stringify(this.account) },
+    );
+    if (typeof token !== "string" || !token.trim())
+      throw new OpenSubtitlesApiError("Missing access token", undefined, "/login");
+    const host = typeof base_url === "string"
+      ? base_url.replace(/^https?:\/\//i, "").split("/")[0] : "";
+    const base = /^([a-z0-9-]+\.)+opensubtitles\.com$/i.test(host)
+      ? `https://${host}/api/v1` : OPENSUBTITLES_API_URL;
+    this.session = { token, base };
+  }
+
+  async download(fileId: number, asSrt = false): Promise<OpenSubtitlesDownloadResponse> {
+    if (!Number.isSafeInteger(fileId) || fileId <= 0)
+      throw new OpenSubtitlesApiError("Invalid file_id", undefined, "/download");
+    const send = () => this.request<OpenSubtitlesDownloadResponse>("/download", {
       method: "POST",
-      body: JSON.stringify({
-        file_id: fileId,
-        sub_format: asSrt ? "srt" : undefined,
-      }),
+      body: JSON.stringify({ file_id: fileId, sub_format: asSrt ? "srt" : undefined }),
+    }, this.session);
+    const previous = this.session;
+    if (this.account && !previous) await this.login();
+    // Only retry a rejected cached token. Replaying a timeout could spend quota twice.
+    const response = await send().catch(async (error) => {
+      if (!previous || !(error instanceof OpenSubtitlesApiError) || error.statusCode !== 401)
+        throw error;
+      await this.login();
+      return send();
     });
+    if (typeof response.link !== "string" || !/^https:\/\/[^/\s]+\//i.test(response.link))
+      throw new OpenSubtitlesApiError("Missing or invalid HTTPS link", undefined, "/download");
+    return response;
+  }
+
+  // Never send API credentials to the temporary file host.
+  async fetchSrt(link: string) {
+    const controller = new AbortController();
+    const timeout = setTimeout(() => controller.abort(), 30000);
+    try {
+      const response = await fetch(link, {
+        headers: { "User-Agent": this.userAgent },
+        credentials: "omit",
+        signal: controller.signal,
+      });
+      if (!response.ok)
+        throw new OpenSubtitlesApiError("File request failed", response.status, "GET file");
+      const bytes = new Uint8Array(await response.arrayBuffer());
+      // Check for a timed cue without re-encoding non-UTF8 subtitle text.
+      const prefix = String.fromCharCode(...bytes.subarray(0, 4096));
+      if (!/\d+:\d{2}:\d{2}[,.]\d+\s*-->\s*\d+:\d{2}:\d{2}/.test(prefix))
+        throw new OpenSubtitlesApiError("Invalid SRT data", response.status, "GET file");
+      return bytes;
+    } catch (error) {
+      if (error instanceof OpenSubtitlesApiError) throw error;
+      throw new OpenSubtitlesNetworkError();
+    } finally {
+      clearTimeout(timeout);
+    }
   }
 }
 

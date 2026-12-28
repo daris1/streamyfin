@@ -70,9 +70,14 @@ selected again from the sheet without another download. The file stays in
 the device cache and can disappear if the cache is cleared. Local tracks
 are available for playback on this device only.
 
-The API key identifies a consumer application. This integration does not sign
-in to an OpenSubtitles user account. A successful search does not guarantee
-download access. Anonymous downloads can be limited by IP, and the service
-can require account authentication or enforce a daily quota. A shared
-network may share the same allowance. Request throttling can also affect
-search and verification. See the [API documentation](https://opensubtitles.stoplight.io/docs/opensubtitles-api).
+The API key identifies the application. To use your own download allowance,
+enter your OpenSubtitles username and password in **Audio & subtitles** and
+tap **Test & Save**. Login is verified before storing credentials in device
+SecureStore. The token stays in memory. Clear both account fields and save
+to return to anonymous downloads, which may share an IP quota. Account
+fields are unavailable for server-locked keys and TV.
+
+The sheet reports the failing step and HTTP status when available. Check
+login or permissions for 401/403, daily quota for 406 and request throttling
+for 429. Key verification does not consume quota or guarantee download access.
+See the [API documentation](https://opensubtitles.stoplight.io/docs/opensubtitles-api).

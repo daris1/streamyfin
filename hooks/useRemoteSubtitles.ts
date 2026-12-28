@@ -56,7 +56,7 @@ function metadataFor(
   mobile = true,
 ): DownloadedSubtitle {
   return {
-    id: result.id,
+    id: mobile && result.fileId ? `opensubtitles-file-${result.fileId}` : result.id,
     itemId,
     filePath,
     name: mobile ? `${result.language.toUpperCase()} · ${result.name}` : result.name,
@@ -135,8 +135,8 @@ export function useRemoteSubtitles({
   // Create OpenSubtitles API client when API key is available
   const openSubtitlesApi = useMemo(() => {
     if (!openSubtitlesApiKey) return null;
-    return new OpenSubtitlesApi(openSubtitlesApiKey);
-  }, [openSubtitlesApiKey]);
+    return credential.client ?? new OpenSubtitlesApi(openSubtitlesApiKey, undefined, credential.account);
+  }, [openSubtitlesApiKey, credential.client, credential.account]);
 
   /**
    * Search for subtitles via Jellyfin API
@@ -239,8 +239,7 @@ export function useRemoteSubtitles({
         }
       }
       const response = await openSubtitlesApi.download(fileId, saveForPlayback);
-      // The name is OpenSubtitles' to choose, and whatever sits at the destination is deleted
-      // before the write: only its last segment is used, so the file stays in the cache.
+      // Only accept the last path segment of a provider-supplied filename.
       const suggestedFileName = response.file_name?.split(/[/\\]/).pop();
       const originalFileName = isPlainFileName(suggestedFileName)
         ? suggestedFileName
@@ -254,10 +253,13 @@ export function useRemoteSubtitles({
       const destination = new File(subtitlesDir, fileName);
       if (!response.link?.startsWith("https://"))
         throw new Error("Missing download URL");
-      if (destination.exists) destination.delete();
+      const bytes = saveForPlayback ? await openSubtitlesApi.fetchSrt(response.link) : null;
+      if (destination.exists && (!saveForPlayback || !destination.size)) destination.delete();
+      if (bytes) destination.create();
       try {
-        await File.downloadFileAsync(response.link, destination);
-        if (saveForPlayback && !destination.size) throw new Error("Empty subtitle");
+        if (bytes) destination.write(bytes);
+        else await File.downloadFileAsync(response.link, destination);
+        if (bytes && destination.size !== bytes.length) throw new Error("Incomplete subtitle");
       } catch (error) {
         if (destination.exists) destination.delete();
         throw error;

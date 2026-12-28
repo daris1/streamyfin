@@ -8,7 +8,7 @@ import { type Option, OptionCard } from "@/components/PlatformDropdown";
 import { Text } from "@/components/common/Text";
 import { subtitleFileName, type SubtitleSearchResult, useRemoteSubtitles } from "@/hooks/useRemoteSubtitles";
 import { useSettings } from "@/utils/atoms/settings";
-import { subtitleErrorKey } from "@/utils/opensubtitles/api";
+import { subtitleDiagnostic, subtitleErrorKey } from "@/utils/opensubtitles/api";
 import { movieHash } from "@/utils/opensubtitles/bestMatch";
 import { savedSubtitleFiles } from "@/utils/subtitles/savedSubtitles";
 import { localSubtitleIndex, SUBTITLES_OFF } from "@/utils/subtitles/subtitleIndex";
@@ -93,7 +93,7 @@ export function OpenSubtitlesSearch({ item, mediaSource, options, selected, onSe
       toast.success(t("open_subtitles.downloaded"));
     } catch (error) {
       if (mounted.current)
-        toast.error(t(subtitleErrorKey(error, result ? "download_error" : "api")));
+        toast.error(t(subtitleErrorKey(error, result ? "download_error" : "api")) + subtitleDiagnostic(error));
     } finally {
       pendingItems.delete(itemId);
       if (mounted.current) setBusy(undefined);

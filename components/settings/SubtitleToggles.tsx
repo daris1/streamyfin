@@ -15,7 +15,7 @@ import {
 } from "react-native";
 import { toast } from "sonner-native";
 import { useOpenSubtitlesKey } from "@/hooks/useOpenSubtitlesKey";
-import { type OpenSubtitlesLanguage, subtitleErrorKey } from "@/utils/opensubtitles/api";
+import { type OpenSubtitlesLanguage, subtitleDiagnostic, subtitleErrorKey } from "@/utils/opensubtitles/api";
 import { Input } from "@/components/common/Input";
 import { SettingSwitch } from "@/components/common/SettingSwitch";
 import { Stepper } from "@/components/inputs/Stepper";
@@ -634,7 +634,7 @@ SubtitleToggles.displayName = "SubtitleToggles";
 
 function OpenSubtitlesKeyField() {
   const { t } = useTranslation();
-  const { key, language, locked, pending, failed, verifyAndSave } =
+  const { key, language, account, locked, pending, failed, verifyAndSave } =
     useOpenSubtitlesKey();
   const [draftLanguage, setDraftLanguage] = React.useState<OpenSubtitlesLanguage>();
   const selectedLanguage = draftLanguage ?? language;
@@ -642,19 +642,25 @@ function OpenSubtitlesKeyField() {
   const [busy, setBusy] = React.useState(false);
   const testing = React.useRef(false);
   const candidate = (draft ?? key ?? "").trim();
-  const disabled = !candidate || busy || pending || locked;
+  const [userDraft, setUserDraft] = React.useState<string>();
+  const [passwordDraft, setPasswordDraft] = React.useState<string>();
+  const username = (userDraft ?? account?.username ?? "").trim();
+  const password = passwordDraft ?? account?.password ?? "";
+  const disabled = !candidate || busy || pending || locked || !!username !== !!password;
 
   async function save() {
     if (disabled || testing.current) return;
     testing.current = true;
     setBusy(true);
     try {
-      await verifyAndSave(candidate, selectedLanguage);
+      await verifyAndSave(candidate, selectedLanguage, username ? { username, password } : undefined);
+      setUserDraft(undefined);
+      setPasswordDraft(undefined);
       setDraftLanguage(undefined);
       setDraft(undefined);
       toast.success(t("open_subtitles.saved"));
     } catch (error) {
-      toast.error(t(subtitleErrorKey(error, "storage")));
+      toast.error(t(subtitleErrorKey(error, "storage")) + subtitleDiagnostic(error));
     } finally {
       testing.current = false;
       setBusy(false);
@@ -690,6 +696,32 @@ function OpenSubtitlesKeyField() {
       >
         {t("preferences.api_link")}
       </Text>
+      {!locked && (
+        <>
+          <Text className='text-xs text-gray-400'>{t("open_subtitles.account")}</Text>
+          <Input
+            editable={!busy && !pending}
+            accessibilityLabel={t("open_subtitles.username")}
+            placeholder={t("open_subtitles.username")}
+            extraClassName='border border-neutral-700'
+            autoCapitalize='none'
+            autoCorrect={false}
+            value={userDraft ?? account?.username ?? ""}
+            onChangeText={setUserDraft}
+          />
+          <Input
+            editable={!busy && !pending}
+            accessibilityLabel={t("open_subtitles.password")}
+            placeholder={t("open_subtitles.password")}
+            extraClassName='border border-neutral-700'
+            autoCapitalize='none'
+            autoCorrect={false}
+            secureTextEntry
+            value={password}
+            onChangeText={setPasswordDraft}
+          />
+        </>
+      )}
       {!locked && (
         <View style={{ rowGap: 8 }} accessibilityRole='radiogroup'>
           <Text className='text-xs text-gray-400'>

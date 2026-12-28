@@ -100,7 +100,11 @@
   share Auto, Low, Medium and Max. Old limits migrate on read. Verify profile
   switching and Jellyfin stream negotiation on a device.
 - [Mobile OpenSubtitles](docs/settings.md#opensubtitles) verifies keys before
-  saving the key and Subtitle language together in SecureStore. Direct lookups
+  saving the key, language and optional account in SecureStore. Downloads
+  use the selected file_id and an in-memory bearer token if configured.
+  A stale token gets one refresh on 401. The sheet reports the failed step,
+  HTTP status and a safe category. It validates SRT cues before saving.
+  The original failure status was discarded and remains unknown. Direct lookups
   and player fallbacks request and filter for English (default) or German.
   Media options shows the search button below Subtitle or its track card.
   Server tracks and cached downloads share one selection. Search offers
